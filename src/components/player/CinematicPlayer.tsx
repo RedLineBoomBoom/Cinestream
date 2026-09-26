@@ -34,7 +34,7 @@ import {
   MessageSquare,
 } from 'lucide-react';
 import type { MediaItem, Server, Episode } from '../../types/media';
-import { formatTime, parseDurationToSeconds, formatServerName, getDefaultServer, isIndonesianMedia } from '../../utils/formatters';
+import { formatTime, parseDurationToSeconds, formatServerName, getDefaultServer, ensureDirectHlsServer, extractTmdbId, isIndonesianMedia } from '../../utils/formatters';
 import { useWatchlist } from '../../context/WatchlistContext';
 import { useSound } from '../../context/SoundContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -446,7 +446,10 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
   }, [language, playClick]);
 
   // Available servers for failover and quick switching
-  const availableServers = servers || currentEpisode?.servers || media.servers || [activeServer];
+  const rawAvailableServers = servers || currentEpisode?.servers || media.servers || [activeServer];
+  const availableServers = React.useMemo(() => {
+    return ensureDirectHlsServer(rawAvailableServers, media, currentEpisode);
+  }, [rawAvailableServers, media, currentEpisode]);
 
   // Always prioritize the selected active server's URL with automatic subtitle language selection
   const isDirectHlsActive = Boolean(activeServer?.isDirectHls);
@@ -1120,7 +1123,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
     setDirectHlsError(null);
     setDirectStreamQuality(null);
 
-    const tmdbId = media.tmdbId || (media.id && !isNaN(Number(media.id)) ? Number(media.id) : undefined);
+    const tmdbId = media.tmdbId || extractTmdbId(media, currentEpisode) || (media.id && !isNaN(Number(media.id)) ? Number(media.id) : undefined);
     if (!tmdbId) {
       setDirectHlsError(language === 'en' ? 'TMDB ID not found for extraction' : 'TMDB ID tidak ditemukan untuk ekstraksi');
       setIsExtractingDirectHls(false);

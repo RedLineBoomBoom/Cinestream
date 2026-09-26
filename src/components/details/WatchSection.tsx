@@ -60,7 +60,7 @@ import {
   type PortalReviewItem,
 } from '../../services/portalReviews';
 import { useAutoTranslateSynopsis, translateText } from '../../services/translator';
-import { getSeriesStatus, formatGenre, getMediaTitle, getDefaultServer, formatServerName, parseDurationToSeconds, formatAudioTracks, formatSubtitles } from '../../utils/formatters';
+import { getSeriesStatus, formatGenre, getMediaTitle, getDefaultServer, ensureDirectHlsServer, formatServerName, parseDurationToSeconds, formatAudioTracks, formatSubtitles } from '../../utils/formatters';
 import { getAbsoluteWatchUrl, getMediaWatchUrl } from '../../utils/navigation';
 import {
   getAdjacentEpisodes,
@@ -236,13 +236,23 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
   const [activeServer, setActiveServer] = useState<Server>(() => {
     if (media.type !== 'movie') {
       const targetEp = getTargetEpisode(media);
-      if (targetEp?.servers?.length) return getDefaultServer(targetEp.servers, media.servers, media);
+      const epServers = ensureDirectHlsServer(targetEp?.servers, media, targetEp);
+      return getDefaultServer(epServers, media.servers, media);
     }
-    return getDefaultServer(media.servers, undefined, media);
+    const movieServers = ensureDirectHlsServer(media.servers, media);
+    return getDefaultServer(movieServers, undefined, media);
   });
   const [currentEpisode, setCurrentEpisode] = useState<Episode | undefined>(() => {
-    return getTargetEpisode(media);
+    const ep = getTargetEpisode(media);
+    if (!ep) return undefined;
+    return {
+      ...ep,
+      servers: ensureDirectHlsServer(ep.servers, media, ep),
+    };
   });
+  const currentServers = React.useMemo(() => {
+    return ensureDirectHlsServer(currentEpisode?.servers || activeMedia.servers, activeMedia, currentEpisode);
+  }, [currentEpisode, activeMedia]);
   const [copiedLink, setCopiedLink] = useState(false);
   const [isTheaterMode, setIsTheaterMode] = useState(false);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
@@ -402,14 +412,16 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
 
       const resolvedSNum = resolveEpisodeSeasonNumber(ep, activeMedia.seasons);
       const resolvedEpNum = resolveEpisodeNumber(ep);
+      const safeEpServers = ensureDirectHlsServer(ep.servers, activeMedia, { ...ep, seasonNumber: resolvedSNum, episodeNumber: resolvedEpNum });
       const safeEp: Episode = {
         ...ep,
         seasonNumber: resolvedSNum,
         episodeNumber: resolvedEpNum,
+        servers: safeEpServers,
       };
 
-      const currentServers = currentEpisode?.servers || activeMedia.servers;
-      const activeIndex = currentServers.findIndex((s) => s.id === activeServer.id);
+      const currServers = ensureDirectHlsServer(currentEpisode?.servers || activeMedia.servers, activeMedia, currentEpisode);
+      const activeIndex = currServers.findIndex((s) => s.id === activeServer.id);
       const sameSrv = safeEp.servers?.find((s) => s.id === activeServer.id)
         || (activeIndex >= 0 && safeEp.servers && safeEp.servers[activeIndex]);
       const targetServer = sameSrv || getDefaultServer(safeEp.servers, activeMedia.servers, activeMedia);
@@ -495,7 +507,11 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
   useEffect(() => {
     if (activeMedia.type === 'movie') {
       setCurrentEpisode(undefined);
-      setActiveServer(getDefaultServer(activeMedia.servers, undefined, activeMedia));
+      const mServers = ensureDirectHlsServer(activeMedia.servers, activeMedia);
+      setActiveServer((prev) => {
+        const found = mServers.find((s) => s.id === prev?.id);
+        return found || getDefaultServer(mServers, undefined, activeMedia);
+      });
       return;
     }
 
@@ -508,31 +524,40 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
         currentEpisode.episodeNumber
       );
       if (matched) {
-        setCurrentEpisode((prev) => (prev ? { ...prev, ...matched } : matched));
-        if (matched.servers?.length) {
-          setActiveServer((prevSrv) => {
-            const foundSrv = matched.servers.find((s) => s.id === prevSrv.id);
-            return foundSrv || getDefaultServer(matched.servers, activeMedia.servers, activeMedia);
-          });
-        }
+        const epServers = ensureDirectHlsServer(matched.servers, activeMedia, matched);
+        const enrichedEp: Episode = {
+          ...matched,
+          servers: epServers,
+        };
+        setCurrentEpisode((prev) => (prev ? { ...prev, ...enrichedEp } : enrichedEp));
+        setActiveServer((prevSrv) => {
+          const foundSrv = epServers.find((s) => s.id === prevSrv.id);
+          return foundSrv || getDefaultServer(epServers, activeMedia.servers, activeMedia);
+        });
         return;
       }
     }
 
     const targetEp = getTargetEpisode(activeMedia);
-    setCurrentEpisode(targetEp);
     if (targetEp) {
-      setActiveServer(getDefaultServer(targetEp.servers, activeMedia.servers, activeMedia));
+      const epServers = ensureDirectHlsServer(targetEp.servers, activeMedia, targetEp);
+      const safeTargetEp: Episode = {
+        ...targetEp,
+        servers: epServers,
+      };
+      setCurrentEpisode(safeTargetEp);
+      setActiveServer(getDefaultServer(epServers, activeMedia.servers, activeMedia));
       try {
-        const targetUrl = getMediaWatchUrl(activeMedia.id, targetEp.id);
+        const targetUrl = getMediaWatchUrl(activeMedia.id, safeTargetEp.id);
         window.history.replaceState(
-          { type: 'watch', mediaId: activeMedia.id, episodeId: targetEp.id },
+          { type: 'watch', mediaId: activeMedia.id, episodeId: safeTargetEp.id },
           '',
           targetUrl
         );
       } catch {}
     } else {
-      setActiveServer(getDefaultServer(activeMedia.servers, undefined, activeMedia));
+      const mServers = ensureDirectHlsServer(activeMedia.servers, activeMedia);
+      setActiveServer(getDefaultServer(mServers, undefined, activeMedia));
     }
   }, [resumeEpisodeId, activeMedia.id, activeMedia.seasons, activeMedia.type]);
 
@@ -1237,7 +1262,7 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
               media={activeMedia}
               currentEpisode={currentEpisode}
               activeServer={activeServer}
-              servers={currentEpisode?.servers || activeMedia.servers}
+              servers={currentServers}
               onSelectServer={(srv) => {
                 setActiveServer(srv);
               }}
@@ -1454,7 +1479,7 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
               }`}
             >
               <ServerSelector
-                servers={currentEpisode?.servers || media.servers}
+                servers={currentServers}
                 activeServerId={activeServer.id}
                 media={activeMedia}
                 onSelectServer={(srv) => {

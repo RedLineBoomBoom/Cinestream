@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import type { MediaItem, PlayProgress, WatchHistoryItem, Episode } from '../types/media';
 import { MOCK_CATALOG, createTvServers } from '../data/mockCatalog';
-import { parseDurationToSeconds } from '../utils/formatters';
+import { parseDurationToSeconds, ensureDirectHlsServer } from '../utils/formatters';
 import { supabase, isSupabaseConfigured } from '../services/supabase';
 import {
   fetchWatchlistFromCloud,
@@ -207,7 +207,13 @@ export const WatchlistProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             const key = it.historyId || getHistoryItemKey(it.mediaId, it.episodeId, it.episodeNumber, it.seasonNumber);
             if (!seen.has(key)) {
               seen.add(key);
-              deduped.push({ ...it, historyId: key });
+              const upgradedMedia = it.media
+                ? {
+                    ...it.media,
+                    servers: ensureDirectHlsServer(it.media.servers, it.media),
+                  }
+                : it.media;
+              deduped.push({ ...it, media: upgradedMedia, historyId: key });
             }
           }
           return deduped;
@@ -590,7 +596,10 @@ export const WatchlistProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       const updatedItem: WatchHistoryItem = {
         historyId: targetKey,
         mediaId: media.id,
-        media,
+        media: {
+          ...media,
+          servers: ensureDirectHlsServer(media.servers, media),
+        },
         episodeId: isMovie ? undefined : epId,
         episodeTitle: isMovie ? undefined : (validatedEp?.title || (existing?.episodeId === epId ? existing?.episodeTitle : undefined)),
         episodeThumbnail: isMovie ? undefined : (validatedEp?.thumbnail || (existing?.episodeId === epId ? existing?.episodeThumbnail : undefined)),

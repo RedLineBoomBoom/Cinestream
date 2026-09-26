@@ -1,10 +1,17 @@
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import type { Server, MediaItem } from '../../types/media';
 import { Server as ServerIcon, ShieldCheck, Loader2 } from 'lucide-react';
 import { useSound } from '../../context/SoundContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { resolveBestServer } from '../../services/serverResolver';
-import { formatServerName, getServerBadgeInfo, getDefaultServer, isAnimeMedia, isIndonesianMedia } from '../../utils/formatters';
+import {
+  formatServerName,
+  getServerBadgeInfo,
+  getDefaultServer,
+  ensureDirectHlsServer,
+  isAnimeMedia,
+  isIndonesianMedia,
+} from '../../utils/formatters';
 
 interface ServerSelectorProps {
   servers: Server[];
@@ -28,17 +35,25 @@ export const ServerSelector: React.FC<ServerSelectorProps> = ({
 
   const isIndo = isIndonesianMedia(media);
   const isAnime = isAnimeMedia(media);
-  const activeServer = servers.find((s) => s.id === activeServerId) || getDefaultServer(servers, undefined, media);
+
+  // Guarantee that Server 0 (Direct HLS) is ALWAYS present at index 0
+  const effectiveServers = useMemo(() => {
+    return ensureDirectHlsServer(servers, media);
+  }, [servers, media]);
+
+  const activeServer =
+    effectiveServers.find((s) => s.id === activeServerId) ||
+    getDefaultServer(effectiveServers, undefined, media);
 
   const handleSmartFailover = async () => {
-    if (servers.length <= 1 || isResolving) return;
+    if (effectiveServers.length <= 1 || isResolving) return;
     playClick();
     setIsResolving(true);
     failedServerIdsRef.current.add(activeServerId);
 
     try {
       const result = await resolveBestServer({
-        servers,
+        servers: effectiveServers,
         currentServerId: activeServerId,
         media,
         failedServerIds: failedServerIdsRef.current,
@@ -47,16 +62,16 @@ export const ServerSelector: React.FC<ServerSelectorProps> = ({
       onSelectServer(result.bestServer);
     } catch (err) {
       console.warn('Smart server resolution fallback in ServerSelector:', err);
-      const currIdx = servers.findIndex((s) => s.id === activeServerId);
-      const nextIdx = (currIdx + 1) % servers.length;
-      onSelectServer(servers[nextIdx]);
+      const currIdx = effectiveServers.findIndex((s) => s.id === activeServerId);
+      const nextIdx = (currIdx + 1) % effectiveServers.length;
+      onSelectServer(effectiveServers[nextIdx]);
     } finally {
       setIsResolving(false);
     }
   };
 
   // If only 1 server exists (Single High-Performance Engine mode requested by user)
-  if (servers.length <= 1 && activeServer) {
+  if (effectiveServers.length <= 1 && activeServer) {
     return (
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-cinema-900/60 border border-white/[0.06] rounded-2xl px-4 sm:px-6 py-3.5 backdrop-blur-xl">
         <div className="flex items-center gap-3">
@@ -98,7 +113,7 @@ export const ServerSelector: React.FC<ServerSelectorProps> = ({
             <h4 className="font-sans font-bold text-white text-xs sm:text-sm tracking-wide uppercase flex items-center gap-2">
               {t('serverStreamingRoutes')}
               <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-sans normal-case font-semibold">
-                {servers.length} {language === 'en' ? 'Engines Online' : 'Mesin Aktif'}
+                {effectiveServers.length} {language === 'en' ? 'Engines Online' : 'Mesin Aktif'}
               </span>
             </h4>
             <p className="text-[11px] text-slate-400 font-normal">
@@ -132,8 +147,8 @@ export const ServerSelector: React.FC<ServerSelectorProps> = ({
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-        {servers.map((server, idx) => {
-          const isActive = server.id === activeServerId;
+        {effectiveServers.map((server, idx) => {
+          const isActive = server.id === activeServerId || server.id === activeServer?.id;
           const isDirect = Boolean(server.isDirectHls);
           const badge = getServerBadgeInfo(server, language, isAnime, isIndo);
           const srvNumMatch = server.name.match(/Server (\d+)/);

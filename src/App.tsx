@@ -40,7 +40,7 @@ import { MOCK_CATALOG } from './data/mockCatalog';
 import { CURATED_HIGHLIGHTS_CATALOG } from './data/curatedHighlightsCatalog';
 import type { MediaItem, Episode } from './types/media';
 import { fetchPopularHeroItems, fetchFullMediaItem, fetchDirectHlsCollection } from './services/tmdb';
-import { formatGenre, getMediaTitle, deduplicateCatalog } from './utils/formatters';
+import { formatGenre, getMediaTitle, deduplicateCatalog, ensureDirectHlsServer } from './utils/formatters';
 import {
   parseCurrentRoute,
   getMediaWatchUrl,
@@ -488,7 +488,11 @@ const MainContent: React.FC = () => {
     setIsTheaterMode(false);
     setIsMiniPlayer(false);
     setIsFullscreen(false);
-    setSelectedMedia(media);
+    const healedMedia = {
+      ...media,
+      servers: ensureDirectHlsServer(media.servers, media),
+    };
+    setSelectedMedia(healedMedia);
 
     let targetEp: Episode | undefined;
     let targetSeasonNum: number | undefined;
@@ -644,7 +648,10 @@ const MainContent: React.FC = () => {
       heroDisplayItemsRef.current.find((m) => m.id.toLowerCase() === lowerId);
 
     if (found) {
-      setSelectedMedia(found);
+      setSelectedMedia({
+        ...found,
+        servers: ensureDirectHlsServer(found.servers, found),
+      });
       setIsMiniPlayer(false);
       setIsMediaLoading(false);
       if (syncUrl) {
@@ -660,7 +667,10 @@ const MainContent: React.FC = () => {
         const customList: MediaItem[] = JSON.parse(customRaw);
         const inCustom = customList.find((m) => m.id.toLowerCase() === lowerId);
         if (inCustom) {
-          setSelectedMedia(inCustom);
+          setSelectedMedia({
+            ...inCustom,
+            servers: ensureDirectHlsServer(inCustom.servers, inCustom),
+          });
           setIsMiniPlayer(false);
           setIsMediaLoading(false);
           return;
@@ -670,14 +680,21 @@ const MainContent: React.FC = () => {
 
     // 2.5 Check in watchlistMediaMap or historyItems
     if (watchlistMediaMap && watchlistMediaMap[lowerId]) {
-      setSelectedMedia(watchlistMediaMap[lowerId]);
+      const wMedia = watchlistMediaMap[lowerId];
+      setSelectedMedia({
+        ...wMedia,
+        servers: ensureDirectHlsServer(wMedia.servers, wMedia),
+      });
       setIsMiniPlayer(false);
       setIsMediaLoading(false);
       return;
     }
     const inHistoryMedia = historyItems.find((h) => h.mediaId.toLowerCase() === lowerId)?.media;
     if (inHistoryMedia) {
-      setSelectedMedia(inHistoryMedia);
+      setSelectedMedia({
+        ...inHistoryMedia,
+        servers: ensureDirectHlsServer(inHistoryMedia.servers, inHistoryMedia),
+      });
       setIsMiniPlayer(false);
       setIsMediaLoading(false);
       return;

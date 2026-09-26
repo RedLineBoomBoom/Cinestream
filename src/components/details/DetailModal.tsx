@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   X,
   Star,
@@ -26,7 +26,7 @@ import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { useSound } from '../../context/SoundContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { getImdbUrl } from '../../services/imdb';
-import { getSeriesStatus, formatGenre, getMediaTitle, getMediaSynopsis, getDefaultServer, formatAudioTracks, formatSubtitles } from '../../utils/formatters';
+import { getSeriesStatus, formatGenre, getMediaTitle, getMediaSynopsis, getDefaultServer, ensureDirectHlsServer, formatAudioTracks, formatSubtitles } from '../../utils/formatters';
 import { getAbsoluteWatchUrl } from '../../utils/navigation';
 import {
   getAdjacentEpisodes,
@@ -74,10 +74,21 @@ export const DetailModal: React.FC<DetailModalProps> = ({
   };
 
   const [activeTab, setActiveTab] = useState<'info' | 'episodes' | 'reviews'>('info');
-  const [activeServer, setActiveServer] = useState<Server>(() => getDefaultServer(media.servers, undefined, media));
-  const [currentEpisode, setCurrentEpisode] = useState<Episode | undefined>(
-    media.seasons?.[0]?.episodes?.[0]
-  );
+  const [activeServer, setActiveServer] = useState<Server>(() => {
+    const srvs = ensureDirectHlsServer(media.servers, media);
+    return getDefaultServer(srvs, undefined, media);
+  });
+  const [currentEpisode, setCurrentEpisode] = useState<Episode | undefined>(() => {
+    const ep = media.seasons?.[0]?.episodes?.[0];
+    if (!ep) return undefined;
+    return {
+      ...ep,
+      servers: ensureDirectHlsServer(ep.servers, media, ep),
+    };
+  });
+  const currentServers = useMemo(() => {
+    return ensureDirectHlsServer(currentEpisode?.servers || media.servers, media, currentEpisode);
+  }, [currentEpisode, media]);
   const [copiedLink, setCopiedLink] = useState(false);
 
   // Community Reviews count state
@@ -153,15 +164,16 @@ export const DetailModal: React.FC<DetailModalProps> = ({
     }
     const resolvedSNum = resolveEpisodeSeasonNumber(ep, media.seasons);
     const resolvedEpNum = resolveEpisodeNumber(ep);
+    const safeEpServers = ensureDirectHlsServer(ep.servers, media, { ...ep, seasonNumber: resolvedSNum, episodeNumber: resolvedEpNum });
     const safeEp: Episode = {
       ...ep,
       seasonNumber: resolvedSNum,
       episodeNumber: resolvedEpNum,
+      servers: safeEpServers,
     };
 
-    const currentServers = currentEpisode?.servers || media.servers;
-    const activeIndex = currentServers.findIndex((s) => s.id === activeServer.id);
-    const sameSrv = safeEp.servers?.find((s) => s.id === activeServer.id)
+    const activeIndex = currentServers.findIndex((s: Server) => s.id === activeServer.id);
+    const sameSrv = safeEp.servers?.find((s: Server) => s.id === activeServer.id)
       || (activeIndex >= 0 && safeEp.servers && safeEp.servers[activeIndex]);
     const targetServer = sameSrv || getDefaultServer(safeEp.servers, media.servers, media);
     setCurrentEpisode(safeEp);
@@ -257,7 +269,7 @@ export const DetailModal: React.FC<DetailModalProps> = ({
               media={media}
               currentEpisode={currentEpisode}
               activeServer={activeServer}
-              servers={currentEpisode?.servers || media.servers}
+              servers={currentServers}
               onSelectServer={(srv) => setActiveServer(srv)}
               autoPlay={autoPlayNext}
               isTheaterMode={isTheaterMode}
@@ -270,7 +282,7 @@ export const DetailModal: React.FC<DetailModalProps> = ({
 
             {/* Server Selector Bar */}
             <ServerSelector
-              servers={currentEpisode?.servers || media.servers}
+              servers={currentServers}
               activeServerId={activeServer.id}
               media={media}
               onSelectServer={(srv) => setActiveServer(srv)}

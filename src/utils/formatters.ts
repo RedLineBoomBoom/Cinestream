@@ -1,4 +1,5 @@
-import type { MediaItem, Server, NextEpisodeAirInfo } from '../types/media';
+import type { MediaItem, Server, Episode, NextEpisodeAirInfo } from '../types/media';
+import { createMovieServers, createTvServers } from '../data/mockCatalog';
 import { isAirDateReleased, isAirDateUnreleased } from './releaseTime';
 
 export function formatTime(seconds: number): string {
@@ -515,39 +516,153 @@ export function isIndonesianMedia(media?: Partial<MediaItem> | any): boolean {
 }
 
 /**
+ * Resolves numeric TMDB ID from any media item or episode representation,
+ * including IDs like "tmdb-tv-108978", "movie-693134", or server URLs.
+ */
+export function extractTmdbId(
+  media?: Partial<MediaItem> | null,
+  episode?: Partial<Episode> | null
+): number | undefined {
+  if (typeof media?.tmdbId === 'number' && media.tmdbId > 0) return media.tmdbId;
+  if (typeof (media as any)?.tmdb_id === 'number' && (media as any).tmdb_id > 0) return (media as any).tmdb_id;
+
+  if (episode?.id) {
+    const epStr = String(episode.id);
+    const m = epStr.match(/tmdb-(?:tv|movie)-(\d+)/i) || epStr.match(/-(?:tv|movie)?-?(\d+)-s\d+-e\d+/i) || epStr.match(/(\d+)/);
+    if (m) {
+      const num = parseInt(m[1], 10);
+      if (num > 0) return num;
+    }
+  }
+
+  if (media?.id) {
+    const idStr = String(media.id);
+    if (/^\d+$/.test(idStr)) {
+      const num = parseInt(idStr, 10);
+      if (num > 0) return num;
+    }
+    const m = idStr.match(/tmdb-(?:tv|movie)-(\d+)/i) || idStr.match(/(?:movie|tv|series)-(\d+)/i);
+    if (m) {
+      const num = parseInt(m[1], 10);
+      if (num > 0) return num;
+    }
+  }
+
+  if (media?.servers && Array.isArray(media.servers)) {
+    for (const s of media.servers) {
+      if (s.url) {
+        const m = s.url.match(/tmdb[=/-](\d+)/i) || s.url.match(/video_id=(\d+)/i);
+        if (m) {
+          const num = parseInt(m[1], 10);
+          if (num > 0) return num;
+        }
+      }
+    }
+  }
+
+  return undefined;
+}
+
+/**
+ * Universal Server 0 Guarantee:
+ * Ensures that "Server 0 • Direct HLS (Bebas Iklan Native)" is ALWAYS present at index 0
+ * for any movie or series episode. If Server 0 is missing, it is injected at index 0.
+ * If Server 0 is located at a later position, it is moved to index 0.
+ */
+export function ensureDirectHlsServer(
+  servers: Server[] | undefined,
+  media?: Partial<MediaItem> | null,
+  episode?: Partial<Episode> | null
+): Server[] {
+  const isTv = media?.type !== 'movie' || Boolean(episode);
+  const sNum = episode?.seasonNumber || 1;
+  const epNum = episode?.episodeNumber || 1;
+  const tmdbId = extractTmdbId(media, episode);
+
+  const list = servers && Array.isArray(servers) ? [...servers] : [];
+
+  // Check if Server 0 already exists in list
+  const existingIdx = list.findIndex(
+    (s) =>
+      s.isDirectHls ||
+      s.id?.includes('direct-m3u8') ||
+      (s.name && s.name.toLowerCase().includes('server 0')) ||
+      (s.name && s.name.toLowerCase().includes('direct hls'))
+  );
+
+  if (existingIdx === 0) {
+    // Already at index 0, ensure flags and proper labels
+    const current0 = list[0];
+    list[0] = {
+      ...current0,
+      isDirectHls: true,
+      isEmbed: false,
+      status: 'online',
+      quality: current0.quality || '1080p FHD (No Ads)',
+      speed: current0.speed || '4 ms',
+    };
+    return list;
+  }
+
+  if (existingIdx > 0) {
+    // Exists but not at index 0 -> move to index 0
+    const [found] = list.splice(existingIdx, 1);
+    const standardized: Server = {
+      ...found,
+      isDirectHls: true,
+      isEmbed: false,
+      status: 'online',
+      quality: found.quality || '1080p FHD (No Ads)',
+      speed: found.speed || '4 ms',
+    };
+    return [standardized, ...list];
+  }
+
+  // Not found in list: generate Server 0
+  const effectiveTmdbId = tmdbId || 0;
+  const server0Id = isTv
+    ? `srv-direct-m3u8-s${sNum}e${epNum}`
+    : 'srv-direct-m3u8';
+  const server0Url = isTv
+    ? `/api/stream/resolve?tmdbId=${effectiveTmdbId}&type=tv&season=${sNum}&episode=${epNum}`
+    : `/api/stream/resolve?tmdbId=${effectiveTmdbId}&type=movie`;
+
+  const server0: Server = {
+    id: server0Id,
+    name: 'Server 0 • Direct HLS (Bebas Iklan Native)',
+    speed: '4 ms',
+    quality: '1080p FHD (No Ads)',
+    url: server0Url,
+    status: 'online',
+    isEmbed: false,
+    isDirectHls: true,
+  };
+
+  if (list.length === 0) {
+    if (isTv) {
+      return createTvServers(effectiveTmdbId, sNum, epNum);
+    } else {
+      return createMovieServers(effectiveTmdbId);
+    }
+  }
+
+  return [server0, ...list];
+}
+
+/**
  * Detects whether a media item has Server 0 Direct HLS available either on movie servers or TV episode servers.
  */
 export function hasDirectHls(media?: Partial<MediaItem> | null): boolean {
   if (!media) return false;
-  // Indonesian titles are not supported by Direct HLS extraction providers (2embed/swish)
+  // Non-Indonesian titles with a valid TMDB/catalog ID always have Server 0 Direct HLS
   if (isIndonesianMedia(media)) return false;
-
-  // 1. Check movie level servers
-  if (
-    media.servers &&
-    media.servers.some(
+  const tmdbId = extractTmdbId(media);
+  if (tmdbId) return true;
+  return Boolean(
+    media.servers?.some(
       (s) => s.isDirectHls || s.id?.includes('direct-m3u8') || (s.name && s.name.toLowerCase().includes('server 0'))
     )
-  ) {
-    return true;
-  }
-  // 2. Check series episode level servers
-  if (
-    media.seasons &&
-    media.seasons.some((season) =>
-      season.episodes &&
-      season.episodes.some(
-        (ep) =>
-          ep.servers &&
-          ep.servers.some(
-            (s) => s.isDirectHls || s.id?.includes('direct-m3u8') || (s.name && s.name.toLowerCase().includes('server 0'))
-          )
-      )
-    )
-  ) {
-    return true;
-  }
-  return false;
+  );
 }
 
 export interface DirectHlsInfo {
@@ -566,69 +681,34 @@ export function getDirectHlsInfo(media?: Partial<MediaItem> | null): DirectHlsIn
     return { hasDirectHls: false, isMovie: false, totalEpisodesWithDirect: 0, totalEpisodes: 0 };
   }
   const isMovie = media.type === 'movie';
-  if (isMovie) {
-    const srv = media.servers?.find(
-      (s) => s.isDirectHls || s.id?.includes('direct-m3u8') || (s.name && s.name.toLowerCase().includes('server 0'))
-    );
-    return {
-      hasDirectHls: Boolean(srv),
-      isMovie: true,
-      totalEpisodesWithDirect: srv ? 1 : 0,
-      totalEpisodes: 1,
-      sampleEndpoint: srv?.url,
-    };
-  }
-
-  let totalEpisodes = 0;
-  let totalEpisodesWithDirect = 0;
-  let sampleEndpoint: string | undefined;
-
-  media.seasons?.forEach((season) => {
-    season.episodes?.forEach((ep) => {
-      totalEpisodes++;
-      const srv = ep.servers?.find(
-        (s) => s.isDirectHls || s.id?.includes('direct-m3u8') || (s.name && s.name.toLowerCase().includes('server 0'))
-      );
-      if (srv) {
-        totalEpisodesWithDirect++;
-        if (!sampleEndpoint) sampleEndpoint = srv.url;
-      }
-    });
-  });
+  const srvList = ensureDirectHlsServer(media.servers, media);
+  const srv = srvList.find(
+    (s) => s.isDirectHls || s.id?.includes('direct-m3u8') || (s.name && s.name.toLowerCase().includes('server 0'))
+  );
 
   return {
-    hasDirectHls: totalEpisodesWithDirect > 0,
-    isMovie: false,
-    totalEpisodesWithDirect,
-    totalEpisodes,
-    sampleEndpoint,
+    hasDirectHls: Boolean(srv),
+    isMovie,
+    totalEpisodesWithDirect: 1,
+    totalEpisodes: 1,
+    sampleEndpoint: srv?.url,
   };
 }
 
 /**
  * Resolves the default server for watching movies, TV series, or anime.
  * - For Direct HLS Media/Episodes: STRICTLY prioritizes Server 0 (Direct HLS: Bebas Iklan Native).
- * - For Indonesian Movies/Series: Strictly prioritizes Server 5 (SmashyStream: Sub Indo Multi-Host).
- * - For Anime: Prioritizes Server 3 (2Embed: Original Japanese Audio & Asian Cinema), then Server 5 (SmashyStream: Sub Indo / JP Audio).
- * - For Standard Movies/Series: Prioritizes Server 2 (AutoEmbed Ultra / index 1), with graceful fallback to index 0.
+ * - For Indonesian Movies/Series: Strictly prioritizes Server 5 (Videasy Ultra: Sub Indo Multi-Host).
+ * - For Anime: Prioritizes Server 3 (2Embed: Original Japanese Audio & Asian Cinema), then Server 5.
+ * - For Standard Movies/Series: Prioritizes Server 0 (Direct HLS), with fallback to Server 2 (AutoEmbed Ultra).
  */
 export function getDefaultServer(
   servers?: Server[],
   fallback?: Server[],
   media?: Partial<MediaItem> | null
 ): Server {
-  const list = servers && servers.length > 0 ? servers : (fallback && fallback.length > 0 ? fallback : []);
-  if (list.length === 0) {
-    return {
-      id: 'srv-autoembed',
-      name: 'Server 2 • AutoEmbed Ultra (Anti-Macet HD)',
-      speed: '8 ms',
-      quality: '1080p / 60fps HD',
-      url: '',
-      status: 'online',
-      isEmbed: true,
-    };
-  }
+  const rawList = servers && servers.length > 0 ? servers : (fallback && fallback.length > 0 ? fallback : []);
+  const list = ensureDirectHlsServer(rawList, media);
 
   // 1. PRIORITAS UTAMA KHUSUS Film & Series Indonesia:
   // Film & Series Indonesia tidak didukung oleh ekstraksi Direct HLS (2embed/swish),
@@ -680,13 +760,13 @@ export function getDefaultServer(
     if (serverPro) return serverPro;
   }
 
-  // 3. Media Non-Indonesia yang memiliki Server 0 Direct HLS
+  // 3. Media Non-Indonesia yang memiliki Server 0 Direct HLS (Prioritas Utama #1)
   const directHlsServer = list.find(
     (s) => s.isDirectHls || s.id?.includes('direct-m3u8') || (s.name && s.name.toLowerCase().includes('server 0'))
   );
   if (directHlsServer) return directHlsServer;
 
-  // 3. Film / Series Standar (Hollywood & Internasional): Prioritaskan Server 2 (AutoEmbed Ultra)
+  // 4. Film / Series Standar (Hollywood & Internasional): Prioritaskan Server 2 (AutoEmbed Ultra)
   const server2 = list.find((s) => {
     const id = (s.id || '').toLowerCase();
     const name = (s.name || '').toLowerCase();
@@ -694,7 +774,7 @@ export function getDefaultServer(
   });
   if (server2) return server2;
 
-  // 4. Return index 1 (Server 2 in 0-indexed list) if present, else fallback to index 0
+  // 5. Return index 1 (Server 2 in 0-indexed list) if present, else fallback to index 0
   return list[1] || list[0];
 }
 
@@ -711,7 +791,7 @@ export function getServerBadgeInfo(
   const name = (server.name || '').toLowerCase();
 
   // Direct Native HLS Stream (Ad-Free)
-  if (id.includes('direct') || name.includes('direct')) {
+  if (id.includes('direct') || name.includes('direct') || name.includes('server 0') || (server as any).isDirectHls) {
     return {
       label: lang === 'en' ? '✨ Ad-Free Native HLS' : '✨ Bebas Iklan (Native HLS)',
       color: 'text-emerald-300 bg-emerald-500/20 border-emerald-500/40 font-bold shadow-sm',
