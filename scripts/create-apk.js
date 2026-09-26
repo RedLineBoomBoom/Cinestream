@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { execSync } from 'child_process';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -111,7 +112,20 @@ const versionedApkPath = path.join(publicDir, `Cinestream-v${appVersion}.apk`);
 
 // If canonical Cinestream.apk exists and is a real binary APK (>1MB), synchronize to versioned file
 if (fs.existsSync(canonicalApkPath) && fs.statSync(canonicalApkPath).size > 1000000) {
-  fs.copyFileSync(canonicalApkPath, versionedApkPath);
+  const distDir = path.resolve(__dirname, '../dist');
+  if (fs.existsSync(distDir) && process.platform === 'win32') {
+    try {
+      const psScript = path.resolve(__dirname, 'update-apk-assets.ps1');
+      if (fs.existsSync(psScript)) {
+        execSync(`powershell -ExecutionPolicy Bypass -File "${psScript}"`, { stdio: 'inherit' });
+      }
+    } catch (err) {
+      console.warn('Could not inject dist assets into APK via powershell:', err);
+      fs.copyFileSync(canonicalApkPath, versionedApkPath);
+    }
+  } else {
+    fs.copyFileSync(canonicalApkPath, versionedApkPath);
+  }
   console.log(`Successfully synced real APK (${(fs.statSync(canonicalApkPath).size / 1024 / 1024).toFixed(2)} MB) to Cinestream-v${appVersion}.apk and Cinestream.apk`);
 } else {
   const manifestXml = `<?xml version="1.0" encoding="utf-8"?>

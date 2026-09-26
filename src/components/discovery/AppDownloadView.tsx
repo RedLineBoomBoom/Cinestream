@@ -40,9 +40,10 @@ export const AppDownloadView: React.FC<AppDownloadViewProps> = ({ onBackToHome }
   const guideSectionRef = useRef<HTMLDivElement>(null);
 
   // Download URLs
-  const apkDownloadUrl = '/Cinestream.apk';
-  const githubReleaseUrl = 'https://github.com/RedLineBoomBoom/Cinestream/releases';
-  const githubMirrorUrl = 'https://github.com/RedLineBoomBoom/Cinestream/releases/latest/download/app-debug.apk';
+  const apkDownloadUrl = `/Cinestream-v${APP_VERSION}.apk`;
+  const canonicalDownloadUrl = '/Cinestream.apk';
+  const githubReleaseUrl = 'https://github.com/RedLineBoomBoom/Cinestream';
+  const githubMirrorUrl = `https://github.com/RedLineBoomBoom/Cinestream/raw/main/public/Cinestream-v${APP_VERSION}.apk`;
 
   // Generate QR code for the current URL
   useEffect(() => {
@@ -59,26 +60,10 @@ export const AppDownloadView: React.FC<AppDownloadViewProps> = ({ onBackToHome }
       .catch((err) => console.warn('Failed to render QR Code:', err));
   }, []);
 
-  const handleDownloadApk = () => {
-    playClick();
-    setDownloadStarted(true);
-
-    // Trigger download anchor
-    const a = document.createElement('a');
-    a.href = apkDownloadUrl;
-    a.download = `Cinestream-v${APP_VERSION}.apk`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-
-    setTimeout(() => {
-      setDownloadStarted(false);
-    }, 6000);
-  };
 
   const handleCopyLink = () => {
     playClick();
-    const url = typeof window !== 'undefined' ? `${window.location.origin}/app` : 'https://cinestream.app/app';
+    const url = typeof window !== 'undefined' ? `${window.location.origin}/Cinestream-v${APP_VERSION}.apk` : 'https://cinestream-nova.vercel.app/Cinestream-v1.5.0.apk';
     navigator.clipboard.writeText(url).then(() => {
       playSuccess();
       setCopiedLink(true);
@@ -289,11 +274,17 @@ export const AppDownloadView: React.FC<AppDownloadViewProps> = ({ onBackToHome }
               {/* Main Action Buttons */}
               <div className="space-y-3 pt-2">
                 <div className="flex flex-col sm:flex-row gap-3">
-                  {/* Primary APK Download Button */}
-                  <button
-                    onClick={handleDownloadApk}
+                  {/* Primary APK Download Button - Native Anchor Tag for 100% Mobile Browser Reliability */}
+                  <a
+                    href={apkDownloadUrl}
+                    download={`Cinestream-v${APP_VERSION}.apk`}
+                    onClick={() => {
+                      playClick();
+                      setDownloadStarted(true);
+                      setTimeout(() => setDownloadStarted(false), 6000);
+                    }}
                     onMouseEnter={playHover}
-                    className="flex-1 flex items-center justify-center gap-3 py-3.5 px-6 rounded-2xl bg-gradient-to-r from-[#E50914] via-red-600 to-rose-600 hover:from-red-600 hover:to-rose-500 text-white font-bold text-sm tracking-wide shadow-xl shadow-red-950/60 hover:shadow-red-900/80 transition-all transform active:scale-98 cursor-pointer group"
+                    className="flex-1 flex items-center justify-center gap-3 py-3.5 px-6 rounded-2xl bg-gradient-to-r from-[#E50914] via-red-600 to-rose-600 hover:from-red-600 hover:to-rose-500 text-white font-bold text-sm tracking-wide shadow-xl shadow-red-950/60 hover:shadow-red-900/80 transition-all transform active:scale-98 cursor-pointer group no-underline"
                   >
                     <Download className="w-5 h-5 group-hover:translate-y-0.5 transition-transform" />
                     <div className="text-left">
@@ -304,7 +295,7 @@ export const AppDownloadView: React.FC<AppDownloadViewProps> = ({ onBackToHome }
                         {language === 'en' ? `Direct Download (v${APP_VERSION})` : `Unduh Langsung (v${APP_VERSION})`}
                       </div>
                     </div>
-                  </button>
+                  </a>
 
                   {/* Instant PWA Install Button */}
                   <button
@@ -318,17 +309,28 @@ export const AppDownloadView: React.FC<AppDownloadViewProps> = ({ onBackToHome }
                   </button>
                 </div>
 
-                {/* GitHub Official Mirror Links */}
+                {/* Official Mirror Links */}
                 <div className="flex items-center justify-between flex-wrap gap-2 text-xs text-slate-400 pt-1">
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-3 flex-wrap">
                     <a
-                      href={githubMirrorUrl}
-                      download={`Cinestream-v${APP_VERSION}.apk`}
+                      href={canonicalDownloadUrl}
+                      download="Cinestream.apk"
                       className="inline-flex items-center gap-1.5 text-slate-300 hover:text-emerald-400 font-medium transition-colors no-underline"
-                      title="Direct APK Mirror from GitHub Releases"
+                      title="Direct Canonical APK Download"
                     >
                       <Download className="w-3.5 h-3.5 text-emerald-400" />
-                      <span>{language === 'en' ? 'Server Mirror (GitHub)' : 'Server Mirror (GitHub)'}</span>
+                      <span>{language === 'en' ? 'Mirror 1 (CDN)' : 'Mirror 1 (CDN)'}</span>
+                    </a>
+                    <span className="text-white/20">•</span>
+                    <a
+                      href={githubMirrorUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-slate-300 hover:text-cyan-400 font-medium transition-colors no-underline"
+                      title="Direct APK Download from GitHub Repository"
+                    >
+                      <Download className="w-3.5 h-3.5 text-cyan-400" />
+                      <span>{language === 'en' ? 'Mirror 2 (GitHub)' : 'Mirror 2 (GitHub)'}</span>
                     </a>
                     <span className="text-white/20">•</span>
                     <a
@@ -338,7 +340,7 @@ export const AppDownloadView: React.FC<AppDownloadViewProps> = ({ onBackToHome }
                       className="inline-flex items-center gap-1.5 text-slate-400 hover:text-red-400 transition-colors no-underline"
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
-                      <span>{language === 'en' ? 'All Releases' : 'Semua Rilis'}</span>
+                      <span>{language === 'en' ? 'Source Repo' : 'Repositori'}</span>
                     </a>
                   </div>
 
@@ -408,12 +410,12 @@ export const AppDownloadView: React.FC<AppDownloadViewProps> = ({ onBackToHome }
                   {copiedLink ? (
                     <>
                       <Check className="w-3.5 h-3.5 text-emerald-400" />
-                      <span className="text-emerald-400">{language === 'en' ? 'Link Copied!' : 'Link Tersalin!'}</span>
+                      <span className="text-emerald-400">{language === 'en' ? 'Direct Link Copied!' : 'Link APK Tersalin!'}</span>
                     </>
                   ) : (
                     <>
                       <Copy className="w-3.5 h-3.5" />
-                      <span>{language === 'en' ? 'Copy Download Link' : 'Salin Link Download'}</span>
+                      <span>{language === 'en' ? 'Copy Direct APK Link' : 'Salin Link Download APK'}</span>
                     </>
                   )}
                 </button>

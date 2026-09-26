@@ -63,23 +63,34 @@ jobs:
           VERSION=$(node -p "require('./package.json').version")
           echo "VERSION=$VERSION" >> $GITHUB_OUTPUT
 
+      - name: Prepare Release Artifacts
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk Cinestream.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk Cinestream-v${{ steps.app_version.outputs.VERSION }}.apk
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         if: github.ref == 'refs/heads/main'
         with:
           tag_name: v${{ steps.app_version.outputs.VERSION }}
           name: Cinestream Android & TV App v${{ steps.app_version.outputs.VERSION }} (Full Production Release)
+          draft: false
+          prerelease: false
+          make_latest: true
           body: |
             ## 🎬 Cinestream App (Android & Android TV) • v${{ steps.app_version.outputs.VERSION }}
             Official production release package for Cinestream.
 
-            ### ✨ Key Features
-            - **100% Ad-Free**: No pop-ups, malicious redirects, or intrusive banner ads.
-            - **Multi-Server Streaming**: Automated failover between high-speed servers.
-            - **Android TV & Remote Navigation**: Full D-pad remote control support for TV boxes and Smart TVs.
-            - **Live Danmaku Comments**: Synchronized real-time bullet reactions across community viewers.
-            - **WebRTC Watch Party**: Host and join serverless synced watch sessions with in-player chat.
-            - **Lightweight**: Low battery usage with hardware GPU rendering.
-          files: android/app/build/outputs/apk/debug/app-debug.apk
+            ### ✨ Key Features in v${{ steps.app_version.outputs.VERSION }}
+            - **Native Server 0 Direct HLS**: Direct raw `.m3u8` master streaming with zero third-party player ads and auto subtitle integration.
+            - **Built-in Native AdBlock & AdGuard**: Network-level ad & pop-under interception in WebView across all servers.
+            - **Dynamic Stream Resolution Display**: Real-time detection and display of true stream resolution (1080p FHD, 720p HD, 480p SD, 4K UHD).
+            - **Enterprise Buffer Pipeline**: 120s buffer pool with self-healing stall watchdog and instant reverse scrubbing.
+            - **Android TV Remote Navigation**: Full D-pad controller support for TV boxes and Smart TVs.
+            - **WebRTC Watch Party**: Synchronized watch rooms with in-player chat.
+          files: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            Cinestream.apk
+            Cinestream-v${{ steps.app_version.outputs.VERSION }}.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
