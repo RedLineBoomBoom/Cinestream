@@ -1,11 +1,13 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { streamResolverPlugin } from './src/server/streamResolverPlugin.ts'
 
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
     react(),
+    streamResolverPlugin(),
     VitePWA({
       registerType: 'autoUpdate',
       devOptions: {
@@ -102,6 +104,7 @@ export default defineConfig({
         ],
       },
       workbox: {
+        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         cacheId: 'cinestream-pwa',
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff2}'],
         navigateFallback: '/index.html',

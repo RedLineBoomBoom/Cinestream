@@ -18,10 +18,18 @@ public class MainActivity extends BridgeActivity {
                 settings.setDatabaseEnabled(true);
                 settings.setMediaPlaybackRequiresUserGesture(false);
 
+                // Anti-Popup & Anti-Window Hijack settings
+                settings.setJavaScriptCanOpenWindowsAutomatically(false);
+                settings.setSupportMultipleWindows(false);
+
                 // Ensure third-party cookies are accepted for media and YouTube embeds
                 CookieManager cookieManager = CookieManager.getInstance();
                 cookieManager.setAcceptCookie(true);
                 cookieManager.setAcceptThirdPartyCookies(webView, true);
+
+                // Attach Built-in Native AdBlock & Anti-Popup Interceptors
+                webView.setWebViewClient(new AdBlockWebViewClient(getBridge()));
+                webView.setWebChromeClient(new AdBlockWebChromeClient(getBridge()));
 
                 // Strip "; wv" and "Version/4.0 " from UserAgent to prevent Google/YouTube bot verification challenges
                 String userAgent = settings.getUserAgentString();

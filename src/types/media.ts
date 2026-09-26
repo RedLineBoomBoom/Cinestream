@@ -6,6 +6,7 @@ export interface Server {
   url: string;
   status: 'online' | 'busy';
   isEmbed?: boolean;
+  isDirectHls?: boolean;
 }
 
 export interface Episode {
@@ -41,6 +42,15 @@ export interface Review {
   date: string;
   content: string;
   likes: number;
+}
+
+export interface MediaTrailerItem {
+  key: string;
+  name: string;
+  type: string;
+  official: boolean;
+  language?: string;
+  site?: string;
 }
 
 export interface MediaItem {
@@ -86,6 +96,7 @@ export interface MediaItem {
   seasons?: Season[];
   trailerUrl?: string;
   trailerYoutubeKey?: string;
+  allTrailers?: MediaTrailerItem[];
   logoUrl?: string;
   featured?: boolean;
   trending?: boolean;

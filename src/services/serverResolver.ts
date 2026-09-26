@@ -84,11 +84,15 @@ export async function resolveBestServer(options: {
   const scoredList = candidates.map((srv) => {
     const id = (srv.id || '').toLowerCase();
     const url = (srv.url || '').toLowerCase();
+    const name = (srv.name || '').toLowerCase();
     let baseScore = 50;
 
-    if (id.includes('smashy') || id.includes('vidsrc-pro') || url.includes('smashystream') || url.includes('anyembed')) {
-      // Server 5: SmashyStream (Sub Indo Multi-Host) - primary hub for Indonesian cinema & series
-      baseScore += isIndo ? 75 : isAnime ? 45 : isAsian ? 45 : 40;
+    if (srv.isDirectHls || id.includes('direct-m3u8') || name.includes('server 0')) {
+      // Server 0: Direct HLS (Bebas Iklan Native) - highest priority native stream, but NEVER for Indonesian media as Direct HLS providers do not host them
+      baseScore += isIndo ? -120 : 80;
+    } else if (id.includes('videasy') || id.includes('smashy') || id.includes('vidsrc-pro') || url.includes('videasy') || url.includes('anyembed')) {
+      // Server 5: Videasy Ultra (Sub Indo & Multi-Audio) - primary hub for Indonesian cinema & series
+      baseScore += isIndo ? 95 : isAnime ? 45 : isAsian ? 45 : 40;
     } else if (id.includes('autoembed') || url.includes('autoembed')) {
       // AutoEmbed: Great for Hollywood/Western, but does not catalog Indonesian cinema/indie titles (leads to 404)
       baseScore += isIndo ? -40 : isAnime ? -20 : isAsian ? 30 : 60;
@@ -143,12 +147,14 @@ export async function resolveBestServer(options: {
   const rawClean = winner.server.name.split('•')[1]?.trim() || winner.server.name;
   const cleanName = formatServerName(rawClean, lang);
   let reason = '';
-  if (isIndo && (winner.server.id.includes('smashy') || winner.server.url.includes('smashystream') || winner.server.id.includes('vidsrc'))) {
+  if (winner.server.isDirectHls || winner.server.id?.toLowerCase().includes('direct-m3u8') || winner.server.name?.toLowerCase().includes('server 0')) {
+    reason = lang === 'en' ? 'Direct HLS Native (Ad-Free High Speed)' : 'Direct HLS Native (Bebas Iklan & Buffer Kilat)';
+  } else if (isIndo && (winner.server.id.includes('videasy') || winner.server.id.includes('smashy') || winner.server.url.includes('videasy') || winner.server.id.includes('vidsrc'))) {
     reason = lang === 'en' ? 'Verified Indonesian Cinema Primary Stream' : 'Jalur Andalan Sinema & Serial Indonesia';
   } else if (isAnime && winner.server.id.includes('2embed')) {
     reason = lang === 'en' ? 'Original Japanese Audio (Subbed)' : 'Prioritas Audio Asli Jepang (Sub)';
-  } else if (winner.server.id.includes('smashy') || winner.server.url.includes('smashystream')) {
-    reason = lang === 'en' ? 'SmashyStream Sub Indo Multi-Host' : 'SmashyStream Sub Indo Multi-Host';
+  } else if (winner.server.id.includes('videasy') || winner.server.url.includes('videasy') || winner.server.id.includes('smashy')) {
+    reason = lang === 'en' ? 'Videasy Ultra (Sub Indo & Multi-Audio)' : 'Videasy Ultra (Sub Indo & Multi-Audio)';
   } else if (isAsian && (winner.server.id.includes('2embed') || winner.server.id.includes('vidlink'))) {
     reason = lang === 'en' ? 'Optimized for Asian Drama & Cinema' : 'Optimal untuk Drama & Sinema Asia';
   } else if (winner.latency < 700) {

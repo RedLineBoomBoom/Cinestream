@@ -1,0 +1,62 @@
+export interface DirectStreamInfo {
+  success: boolean;
+  provider?: string;
+  proxyStreamUrl?: string;
+  rawStreamUrl?: string;
+  quality?: string;
+  subtitles?: Array<{ file: string; label: string; kind: string; default?: boolean }>;
+  error?: string;
+}
+
+const streamCache = new Map<string, { data: DirectStreamInfo; timestamp: number }>();
+const CACHE_TTL_MS = 1000 * 60 * 30; // 30 minutes cache
+
+export async function fetchDirectStream(
+  tmdbId: number | string,
+  type: string = 'movie',
+  season: number = 1,
+  episode: number = 1
+): Promise<DirectStreamInfo> {
+  const normalizedType = type === 'movie' ? 'movie' : 'tv';
+  const cacheKey = `${normalizedType}-${tmdbId}-${season}-${episode}`;
+  const cached = streamCache.get(cacheKey);
+  if (cached && Date.now() - cached.timestamp < CACHE_TTL_MS && cached.data.success) {
+    return cached.data;
+  }
+
+  try {
+    const params = new URLSearchParams({
+      tmdbId: String(tmdbId),
+      type: normalizedType,
+      season: String(season),
+      episode: String(episode),
+    });
+
+    const res = await fetch(`/api/stream/resolve?${params.toString()}`, {
+      headers: {
+        Accept: 'application/json',
+      },
+      signal: AbortSignal.timeout(12000),
+    });
+
+    if (!res.ok) {
+      const errJson = await res.json().catch(() => ({}));
+      const failureResult: DirectStreamInfo = {
+        success: false,
+        error: errJson.error || `Stream resolver returned status ${res.status}`,
+      };
+      return failureResult;
+    }
+
+    const data: DirectStreamInfo = await res.json();
+    if (data.success) {
+      streamCache.set(cacheKey, { data, timestamp: Date.now() });
+    }
+    return data;
+  } catch (err: any) {
+    return {
+      success: false,
+      error: err?.message || 'Failed to reach stream resolver backend',
+    };
+  }
+}

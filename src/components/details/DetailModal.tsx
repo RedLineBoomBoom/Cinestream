@@ -161,10 +161,9 @@ export const DetailModal: React.FC<DetailModalProps> = ({
 
     const currentServers = currentEpisode?.servers || media.servers;
     const activeIndex = currentServers.findIndex((s) => s.id === activeServer.id);
-    const targetServer =
-      activeIndex >= 0 && safeEp.servers && safeEp.servers[activeIndex]
-        ? safeEp.servers[activeIndex]
-        : getDefaultServer(safeEp.servers, media.servers, media);
+    const sameSrv = safeEp.servers?.find((s) => s.id === activeServer.id)
+      || (activeIndex >= 0 && safeEp.servers && safeEp.servers[activeIndex]);
+    const targetServer = sameSrv || getDefaultServer(safeEp.servers, media.servers, media);
     setCurrentEpisode(safeEp);
     setActiveServer(targetServer);
   };
@@ -258,6 +257,8 @@ export const DetailModal: React.FC<DetailModalProps> = ({
               media={media}
               currentEpisode={currentEpisode}
               activeServer={activeServer}
+              servers={currentEpisode?.servers || media.servers}
+              onSelectServer={(srv) => setActiveServer(srv)}
               autoPlay={autoPlayNext}
               isTheaterMode={isTheaterMode}
               onToggleTheaterMode={() => setIsTheaterMode((prev) => !prev)}

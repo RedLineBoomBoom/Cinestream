@@ -37,16 +37,17 @@ import { PwaUpdateToast } from './components/layout/PwaUpdateToast';
 import { OfflineBanner } from './components/layout/OfflineBanner';
 import { VpnDnsNoticeModal } from './components/player/VpnDnsNoticeModal';
 import { MOCK_CATALOG } from './data/mockCatalog';
+import { CURATED_HIGHLIGHTS_CATALOG } from './data/curatedHighlightsCatalog';
 import type { MediaItem, Episode } from './types/media';
-import { fetchPopularHeroItems, fetchFullMediaItem } from './services/tmdb';
-import { formatGenre, getMediaTitle } from './utils/formatters';
+import { fetchPopularHeroItems, fetchFullMediaItem, fetchDirectHlsCollection } from './services/tmdb';
+import { formatGenre, getMediaTitle, hasDirectHls, deduplicateCatalog } from './utils/formatters';
 import {
   parseCurrentRoute,
   getMediaWatchUrl,
   getTabUrl,
   VALID_TABS,
 } from './utils/navigation';
-import { Bookmark, Users, ShieldAlert } from 'lucide-react';
+import { Bookmark, Users, ShieldAlert, Zap, Loader2 } from 'lucide-react';
 import { initCapacitorApp } from './utils/capacitorApp';
 import { isAdminUser } from './utils/admin';
 import { LegalModal } from './components/common/LegalModal';
@@ -249,9 +250,71 @@ const MainContent: React.FC = () => {
     };
   }, []);
 
+  // Dynamic TMDB-sourced Direct HLS items
+  const [tmdbDirectHlsItems, setTmdbDirectHlsItems] = useState<MediaItem[]>(() => {
+    try {
+      const cached = localStorage.getItem('cinestream_cached_direct_hls_v1');
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {}
+    return [];
+  });
+  const [directHlsPage, setDirectHlsPage] = useState(1);
+  const [isLoadingMoreDirectHls, setIsLoadingMoreDirectHls] = useState(false);
+
+  useEffect(() => {
+    let isMounted = true;
+    fetchDirectHlsCollection(1).then((items) => {
+      if (isMounted && items.length > 0) {
+        setTmdbDirectHlsItems((prev) => {
+          const merged = deduplicateCatalog([...prev, ...items]);
+          try {
+            localStorage.setItem('cinestream_cached_direct_hls_v1', JSON.stringify(merged.slice(0, 100)));
+          } catch {}
+          return merged;
+        });
+      }
+    });
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const handleLoadMoreDirectHls = async () => {
+    if (isLoadingMoreDirectHls) return;
+    playClick();
+    setIsLoadingMoreDirectHls(true);
+    const nextPage = directHlsPage + 1;
+    try {
+      const newItems = await fetchDirectHlsCollection(nextPage);
+      if (newItems.length > 0) {
+        setTmdbDirectHlsItems((prev) => {
+          const merged = deduplicateCatalog([...prev, ...newItems]);
+          try {
+            localStorage.setItem('cinestream_cached_direct_hls_v1', JSON.stringify(merged.slice(0, 120)));
+          } catch {}
+          return merged;
+        });
+        setDirectHlsPage(nextPage);
+      }
+    } catch (err) {
+      console.error('Failed to load more Direct HLS items:', err);
+    } finally {
+      setIsLoadingMoreDirectHls(false);
+    }
+  };
+
   const fullCatalog = useMemo(() => {
-    return [...customCatalog, ...MOCK_CATALOG];
-  }, [customCatalog]);
+    const raw = [
+      ...customCatalog,
+      ...MOCK_CATALOG,
+      ...CURATED_HIGHLIGHTS_CATALOG,
+      ...tmdbDirectHlsItems,
+    ];
+    return deduplicateCatalog(raw);
+  }, [customCatalog, tmdbDirectHlsItems]);
 
   const handlePlayCustomMedia = (media: MediaItem) => {
     setCustomCatalog((prev) => {
@@ -874,6 +937,7 @@ const MainContent: React.FC = () => {
       if (activeTab === 'series' && item.type !== 'series') return false;
       if (activeTab === 'anime' && item.type !== 'anime') return false;
       if (activeTab === 'drama' && item.type !== 'drama') return false;
+      if (activeTab === 'direct-hls' && !hasDirectHls(item)) return false;
 
       // Genre Filter
       if (selectedGenre !== 'Semua Genre' && selectedGenre !== 'All Genres') {
@@ -1142,18 +1206,28 @@ const MainContent: React.FC = () => {
         )}
 
         {/* VIEW 3: DEDICATED TABS */}
-        {(activeTab === 'movie' || activeTab === 'series' || activeTab === 'anime' || activeTab === 'drama') && (
+        {(activeTab === 'movie' || activeTab === 'series' || activeTab === 'anime' || activeTab === 'drama' || activeTab === 'direct-hls') && (
           <div className="pt-28 pb-16 px-4 sm:px-8 lg:px-12 3xl:px-16 max-w-[1720px] 2xl:max-w-[1880px] 3xl:max-w-[2200px] 4xl:max-w-[2600px] mx-auto space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/[0.06] pb-4">
               <div>
-                <h1 className="text-2xl sm:text-3xl font-display font-medium text-white tracking-wide uppercase">
+                <h1 className="text-2xl sm:text-3xl font-display font-medium text-white tracking-wide uppercase flex items-center gap-2">
                   {activeTab === 'movie' && t('catalogMovies')}
                   {activeTab === 'series' && t('catalogSeries')}
                   {activeTab === 'anime' && t('catalogAnime')}
                   {activeTab === 'drama' && t('catalogDrama')}
+                  {activeTab === 'direct-hls' && (
+                    <>
+                      <Zap className="w-6 h-6 text-amber-400 fill-amber-400 inline" />
+                      <span>{language === 'en' ? 'Direct HLS Cinema (Server 0)' : 'Koleksi Direct HLS (Server 0)'}</span>
+                    </>
+                  )}
                 </h1>
                 <p className="text-xs text-slate-400 font-light mt-1">
-                  {t('catalogDesc')}
+                  {activeTab === 'direct-hls'
+                    ? (language === 'en'
+                        ? 'Exclusive collection of movies & series with native Server 0 Direct HLS (m3u8) streaming, zero ads, and instant high-speed buffer.'
+                        : 'Koleksi film & serial dengan pemutaran native Server 0 Direct HLS (m3u8), bebas iklan, dan respons buffer kilat.')
+                    : t('catalogDesc')}
                 </p>
               </div>
               <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
@@ -1171,9 +1245,16 @@ const MainContent: React.FC = () => {
                     <span>{language === 'en' ? 'Playback Tips (VPN / DNS)' : 'Tips Video (VPN / DNS)'}</span>
                   </button>
                 )}
-                <span className="text-xs font-mono font-bold text-white bg-[#E50914]/20 px-3 py-1.5 rounded-full border border-[#E50914]/35">
-                  {filteredCatalog.length} {t('titlesRegistered')}
-                </span>
+                {activeTab === 'direct-hls' ? (
+                  <span className="flex items-center gap-1.5 text-xs font-mono font-bold text-amber-400 bg-amber-500/15 px-3 py-1.5 rounded-full border border-amber-500/35">
+                    <Zap className="w-3.5 h-3.5 fill-amber-400" />
+                    {filteredCatalog.length} {language === 'en' ? 'Direct Titles' : 'Judul Direct HLS'}
+                  </span>
+                ) : (
+                  <span className="text-xs font-mono font-bold text-white bg-[#E50914]/20 px-3 py-1.5 rounded-full border border-[#E50914]/35">
+                    {filteredCatalog.length} {t('titlesRegistered')}
+                  </span>
+                )}
               </div>
             </div>
 
@@ -1204,6 +1285,29 @@ const MainContent: React.FC = () => {
                 />
               ))}
             </div>
+
+            {activeTab === 'direct-hls' && (
+              <div className="flex justify-center pt-6 pb-2">
+                <button
+                  onClick={handleLoadMoreDirectHls}
+                  disabled={isLoadingMoreDirectHls}
+                  onMouseEnter={playHover}
+                  className="flex items-center gap-2.5 px-6 py-3 rounded-full bg-gradient-to-r from-amber-500/25 to-yellow-500/25 hover:from-amber-500/35 hover:to-yellow-500/35 border border-amber-500/40 hover:border-amber-400 text-amber-300 hover:text-white font-medium text-xs tracking-wider uppercase transition-all duration-300 hover:scale-105 active:scale-95 shadow-lg shadow-amber-500/10 cursor-pointer disabled:opacity-50"
+                >
+                  {isLoadingMoreDirectHls ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin text-amber-400" />
+                      <span>{language === 'en' ? 'Fetching More Titles...' : 'Mengambil Judul Tambahan...'}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Zap className="w-4 h-4 text-amber-400 fill-amber-400" />
+                      <span>{language === 'en' ? 'Load More Direct HLS Cinema' : 'Muat Lebih Banyak Sinema Direct HLS'}</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
           </div>
         )}
 

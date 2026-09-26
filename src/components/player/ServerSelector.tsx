@@ -134,7 +134,10 @@ export const ServerSelector: React.FC<ServerSelectorProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
         {servers.map((server, idx) => {
           const isActive = server.id === activeServerId;
+          const isDirect = Boolean(server.isDirectHls);
           const badge = getServerBadgeInfo(server, language, isAnime, isIndo);
+          const srvNumMatch = server.name.match(/Server (\d+)/);
+          const serverIndexLabel = isDirect ? 'Direct' : `S${srvNumMatch ? srvNumMatch[1] : idx}`;
           return (
             <button
               key={server.id}
@@ -146,14 +149,24 @@ export const ServerSelector: React.FC<ServerSelectorProps> = ({
               disabled={isLoading}
               className={`relative flex items-center justify-between p-3 rounded-xl border text-left transition-all duration-200 cursor-pointer ${
                 isActive
-                  ? 'bg-[#E50914]/15 border-[#E50914] text-white shadow-glow-red'
-                  : 'bg-white/[0.03] border-white/10 text-slate-300 hover:bg-white/[0.07] hover:border-white/20'
+                  ? isDirect
+                    ? 'bg-emerald-500/20 border-emerald-400 text-white shadow-lg shadow-emerald-500/20'
+                    : 'bg-[#E50914]/15 border-[#E50914] text-white shadow-glow-red'
+                  : isDirect
+                    ? 'bg-emerald-950/20 border-emerald-500/30 text-emerald-200 hover:bg-emerald-500/20 hover:border-emerald-400/50'
+                    : 'bg-white/[0.03] border-white/10 text-slate-300 hover:bg-white/[0.07] hover:border-white/20'
               }`}
             >
               <div className="flex items-center gap-2.5 min-w-0 flex-1">
                 <div
                   className={`w-2.5 h-2.5 rounded-full flex-shrink-0 transition-all ${
-                    isActive ? 'bg-[#E50914] shadow-glow-red scale-110' : 'bg-slate-600'
+                    isActive
+                      ? isDirect
+                        ? 'bg-emerald-400 shadow-lg shadow-emerald-400/60 scale-110'
+                        : 'bg-[#E50914] shadow-glow-red scale-110'
+                      : isDirect
+                        ? 'bg-emerald-500/60'
+                        : 'bg-slate-600'
                   }`}
                 />
                 <div className="truncate flex-1">
@@ -170,7 +183,7 @@ export const ServerSelector: React.FC<ServerSelectorProps> = ({
                     <span>•</span>
                     <span className="text-slate-400">{server.quality}</span>
                     <span>•</span>
-                    <span className="text-slate-400 font-mono">S{idx + 1}</span>
+                    <span className="text-slate-400 font-mono">{serverIndexLabel}</span>
                   </div>
                 </div>
               </div>

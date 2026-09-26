@@ -1,4 +1,4 @@
-import type { MediaItem, Season, Episode, CastMember, NextEpisodeAirInfo } from '../types/media';
+import type { MediaItem, Season, Episode, CastMember, NextEpisodeAirInfo, MediaTrailerItem } from '../types/media';
 import { createMovieServers, createTvServers } from '../data/mockCatalog';
 import { fetchImdbDetails, getImdbUrl } from './imdb';
 import { translateText } from './translator';
@@ -842,7 +842,7 @@ export async function fetchFullMediaItem(
 ): Promise<MediaItem | null> {
   const apiKey = getTmdbApiKey();
   const endpoint = type === 'movie' ? `/movie/${tmdbId}` : `/tv/${tmdbId}`;
-  const url = `${BASE_URL}${endpoint}?api_key=${apiKey}&language=en-US&append_to_response=credits,videos,external_ids,images&include_image_language=id,en,null`;
+  const url = `${BASE_URL}${endpoint}?api_key=${apiKey}&language=en-US&append_to_response=credits,videos,external_ids,images&include_image_language=id,en,null&include_video_language=en,id,null`;
 
   try {
     let res = await fetch(url);
@@ -1079,11 +1079,46 @@ export async function fetchFullMediaItem(
       }
     }
 
-    // Extract official YouTube trailer
+    // Extract official YouTube trailer and all alternative trailers
     let trailerUrl: string | undefined = undefined;
     let trailerYoutubeKey: string | undefined = undefined;
+    let allTrailers: MediaTrailerItem[] = [];
+
     if (data.videos?.results && Array.isArray(data.videos.results) && data.videos.results.length > 0) {
-      const ytTrailer = selectBestWidescreenTrailer(data.videos.results);
+      const isVerticalOrShortRegex = /#shorts|\bshorts\b|\btiktok\b|\breels\b|\bvertical\b/i;
+      allTrailers = data.videos.results
+        .filter(
+          (v: any) =>
+            v.site === 'YouTube' &&
+            typeof v.key === 'string' &&
+            !isVerticalOrShortRegex.test(v.name || '') &&
+            ['Trailer', 'Teaser', 'Clip'].includes(v.type)
+        )
+        .map((v: any) => ({
+          key: v.key,
+          name: v.name || 'Trailer',
+          type: v.type || 'Trailer',
+          official: Boolean(v.official),
+          language: v.iso_639_1,
+          site: v.site,
+        }));
+
+      allTrailers.sort((a, b) => {
+        const score = (v: MediaTrailerItem) => {
+          let s = 0;
+          if (v.type === 'Trailer') s += 100;
+          else if (v.type === 'Teaser') s += 50;
+          else if (v.type === 'Clip') s += 10;
+          if (v.official) s += 40;
+          if (/(official|main|theatrical|final)\s+trailer/i.test(v.name)) s += 30;
+          if (/trailer/i.test(v.name)) s += 15;
+          if (v.language === 'id') s += 20;
+          return s;
+        };
+        return score(b) - score(a);
+      });
+
+      const ytTrailer = selectBestWidescreenTrailer(data.videos.results) || allTrailers[0];
       if (ytTrailer?.key) {
         trailerYoutubeKey = ytTrailer.key;
         trailerUrl = `https://www.youtube.com/watch?v=${ytTrailer.key}`;
@@ -1262,6 +1297,7 @@ export async function fetchFullMediaItem(
       seasons,
       trailerUrl,
       trailerYoutubeKey,
+      allTrailers,
       logoUrl,
       audioTracks: ['Bahasa Asli (Dolby Atmos)', 'Bahasa Inggris 5.1'],
       subtitles: ['Indonesia (Otomatis)', 'English (CC)', 'Off'],
@@ -1473,6 +1509,12 @@ export async function fetchTmdbRecommendations(
   }
 }
 
+export interface TrailerFetchResult {
+  key?: string;
+  url: string;
+  allTrailers: MediaTrailerItem[];
+}
+
 /**
  * Fetch YouTube official trailer for any movie or TV series
  */
@@ -1480,27 +1522,69 @@ export async function fetchTrailerForMedia(
   tmdbId?: number,
   type?: string,
   title?: string
-): Promise<{ key?: string; url: string }> {
+): Promise<TrailerFetchResult> {
   const fallbackQuery = encodeURIComponent(`${title || 'Movie'} official trailer`);
   const fallbackUrl = `https://www.youtube.com/results?search_query=${fallbackQuery}`;
 
   if (!tmdbId) {
-    return { url: fallbackUrl };
+    return { url: fallbackUrl, allTrailers: [] };
   }
 
   const apiKey = getTmdbApiKey();
   const endpoint = type === 'movie' ? `/movie/${tmdbId}` : `/tv/${tmdbId}`;
 
   try {
-    const res = await fetch(`${BASE_URL}${endpoint}/videos?api_key=${apiKey}&language=en-US`);
+    // 1. Fetch videos including Indonesian, English, and null (international/region-free)
+    const url = `${BASE_URL}${endpoint}/videos?api_key=${apiKey}&include_video_language=en,id,null`;
+    let res = await fetch(url);
+    if (!res.ok) {
+      res = await fetch(`${BASE_URL}${endpoint}/videos?api_key=${apiKey}&language=en-US`);
+    }
+
     if (res.ok) {
       const data = await res.json();
       if (data.results && Array.isArray(data.results) && data.results.length > 0) {
-        const ytTrailer = selectBestWidescreenTrailer(data.results);
-        if (ytTrailer?.key) {
+        const isVerticalOrShortRegex = /#shorts|\bshorts\b|\btiktok\b|\breels\b|\bvertical\b/i;
+        const validVideos: MediaTrailerItem[] = data.results
+          .filter(
+            (v: any) =>
+              v.site === 'YouTube' &&
+              typeof v.key === 'string' &&
+              !isVerticalOrShortRegex.test(v.name || '') &&
+              ['Trailer', 'Teaser', 'Clip'].includes(v.type)
+          )
+          .map((v: any) => ({
+            key: v.key,
+            name: v.name || 'Trailer',
+            type: v.type || 'Trailer',
+            official: Boolean(v.official),
+            language: v.iso_639_1,
+            site: v.site,
+          }));
+
+        validVideos.sort((a, b) => {
+          const score = (v: MediaTrailerItem) => {
+            let s = 0;
+            if (v.type === 'Trailer') s += 100;
+            else if (v.type === 'Teaser') s += 50;
+            else if (v.type === 'Clip') s += 10;
+            if (v.official) s += 40;
+            if (/(official|main|theatrical|final)\s+trailer/i.test(v.name)) s += 30;
+            if (/trailer/i.test(v.name)) s += 15;
+            if (v.language === 'id') s += 20; // Prioritize Indonesian official release if available (never geo-blocked!)
+            return s;
+          };
+          return score(b) - score(a);
+        });
+
+        const ytTrailer = selectBestWidescreenTrailer(data.results) || validVideos[0];
+        const key = ytTrailer?.key || validVideos[0]?.key;
+
+        if (key) {
           return {
-            key: ytTrailer.key,
-            url: `https://www.youtube.com/watch?v=${ytTrailer.key}`,
+            key,
+            url: `https://www.youtube.com/watch?v=${key}`,
+            allTrailers: validVideos,
           };
         }
       }
@@ -1509,7 +1593,7 @@ export async function fetchTrailerForMedia(
     console.warn('Failed to fetch TMDB trailer:', err);
   }
 
-  return { url: fallbackUrl };
+  return { url: fallbackUrl, allTrailers: [] };
 }
 
 /**
@@ -1543,6 +1627,125 @@ export async function fetchLogoForMedia(
     console.warn('Failed to fetch TMDB logo:', err);
   }
   return undefined;
+}
+
+/**
+ * Fetch an expansive batch of trending and popular movies & series from TMDB,
+ * automatically equipped with Server 0 Direct HLS (and multi-engine backup servers).
+ */
+export async function fetchDirectHlsCollection(page = 1): Promise<MediaItem[]> {
+  const apiKey = getTmdbApiKey();
+
+  try {
+    const [moviesRes, tvRes] = await Promise.all([
+      fetch(`${BASE_URL}/trending/movie/week?api_key=${apiKey}&language=en-US&page=${page}`).then((r) =>
+        r.ok ? r.json() : { results: [] }
+      ).catch(() => ({ results: [] })),
+      fetch(`${BASE_URL}/trending/tv/week?api_key=${apiKey}&language=en-US&page=${page}`).then((r) =>
+        r.ok ? r.json() : { results: [] }
+      ).catch(() => ({ results: [] })),
+    ]);
+
+    const movies = moviesRes.results || [];
+    const tv = tvRes.results || [];
+
+    const interleaved: any[] = [];
+    const maxLen = Math.max(movies.length, tv.length);
+    for (let i = 0; i < maxLen; i++) {
+      if (movies[i]) interleaved.push({ ...movies[i], media_type: 'movie' });
+      if (tv[i]) interleaved.push({ ...tv[i], media_type: 'tv' });
+    }
+
+    const items: MediaItem[] = [];
+    for (const x of interleaved) {
+      if (!x.id || (!x.poster_path && !x.backdrop_path)) continue;
+
+      const isMovie = x.media_type === 'movie';
+      const dateStr = isMovie ? x.release_date : x.first_air_date;
+      const year = dateStr ? new Date(dateStr).getFullYear() : 2024;
+      const title = (isMovie ? x.title : x.name) || x.original_title || x.original_name || 'Sinema Pilihan';
+
+      let itemType: MediaItem['type'] = isMovie ? 'movie' : 'series';
+      if (!isMovie) {
+        const isAnime =
+          (x.genre_ids && x.genre_ids.includes(16)) &&
+          (x.origin_country?.includes('JP') || x.original_language === 'ja');
+        const isKdrama =
+          x.origin_country?.includes('KR') || x.original_language === 'ko';
+        if (isAnime) itemType = 'anime';
+        else if (isKdrama) itemType = 'drama';
+      }
+
+      const genres =
+        x.genre_ids && x.genre_ids.length > 0
+          ? getGenreNames(x.genre_ids)
+          : ['Sinema Pilihan'];
+
+      const isIndo =
+        x.original_language === 'id' ||
+        (Array.isArray(x.origin_country) && x.origin_country.includes('ID'));
+      const origTitle = isMovie ? x.original_title : x.original_name;
+
+      items.push({
+        id: isMovie ? `tmdb-movie-${x.id}` : `tmdb-tv-${x.id}`,
+        tmdbId: x.id,
+        type: itemType,
+        title,
+        originalTitle: origTitle || title,
+        synopsis: x.overview || `Tayangan ${title} tersedia dalam kualitas tinggi dengan pemutaran native Server 0 Direct HLS.`,
+        poster: x.poster_path
+          ? `${IMAGE_BASE_W500}${x.poster_path}`
+          : 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?q=80&w=600&auto=format&fit=crop',
+        backdrop: x.backdrop_path
+          ? `${IMAGE_BASE_ORIGINAL}${x.backdrop_path}`
+          : (x.poster_path ? `${IMAGE_BASE_ORIGINAL}${x.poster_path}` : 'https://images.unsplash.com/photo-1518173946687-a4c8a383392e?q=80&w=1280&auto=format&fit=crop'),
+        rating: x.vote_average ? Number(x.vote_average.toFixed(1)) : 8.0,
+        year: isNaN(year) ? 2024 : year,
+        releaseDate: dateStr || `${year}`,
+        duration: isMovie ? '2j 00m' : 'Serial TV',
+        quality: '1080p FHD',
+        ageRating: '13+',
+        genres,
+        country: isIndo ? 'Indonesia' : (x.origin_country?.[0] || 'Internasional'),
+        originCountry: x.origin_country || (isIndo ? ['ID'] : undefined),
+        originalLanguage: x.original_language || (isIndo ? 'id' : undefined),
+        director: 'Kreator Sinematik',
+        cast: [],
+        servers: isMovie ? createMovieServers(x.id) : createTvServers(x.id, 1, 1),
+        seasons: isMovie
+          ? undefined
+          : [
+              {
+                seasonNumber: 1,
+                title: 'Musim ke-1',
+                episodes: [
+                  {
+                    id: `tmdb-tv-${x.id}-s1-e1`,
+                    episodeNumber: 1,
+                    title: 'Episode 1',
+                    duration: '45 Menit',
+                    thumbnail: x.backdrop_path
+                      ? `${IMAGE_BASE_W500}${x.backdrop_path}`
+                      : x.poster_path
+                      ? `${IMAGE_BASE_W500}${x.poster_path}`
+                      : 'https://images.unsplash.com/photo-1536440136628-849c177e76a1?q=80&w=600&auto=format&fit=crop',
+                    synopsis: x.overview || `Episode 1 dari ${title}.`,
+                    videoUrl: `/api/stream/resolve?tmdbId=${x.id}&type=tv&season=1&episode=1`,
+                    servers: createTvServers(x.id, 1, 1),
+                  },
+                ],
+              },
+            ],
+        audioTracks: ['Bahasa Asli (Dolby 5.1)', 'Bahasa Inggris'],
+        subtitles: ['Indonesia (Otomatis)', 'English (CC)', 'Off'],
+      });
+    }
+
+    return items;
+  } catch (err) {
+    console.error('Failed to fetch Direct HLS collection from TMDB:', err);
+    return [];
+  }
 }
 
 

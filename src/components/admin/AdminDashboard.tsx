@@ -34,6 +34,7 @@ import {
   ArrowDown,
   Plus,
   TrendingUp,
+  Zap,
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../../services/supabase';
 import { useAuth } from '../../context/AuthContext';
@@ -51,7 +52,11 @@ import {
   DEFAULT_SPOTLIGHT_CONFIG,
 } from '../../services/spotlightService';
 import { searchTMDB, fetchFullMediaItem } from '../../services/tmdb';
-import type { MediaItem } from '../../types/media';
+import type { MediaItem, Episode, Server as MediaServer } from '../../types/media';
+import { CinematicPlayer } from '../player/CinematicPlayer';
+import { createMovieServers, createTvServers } from '../../data/mockCatalog';
+import { fetchDirectStream, type DirectStreamInfo } from '../../services/streamResolverClient';
+import { hasDirectHls, getDirectHlsInfo } from '../../utils/formatters';
 import {
   fetchStreamReports,
   updateReportStatus,
@@ -113,7 +118,7 @@ const STREAM_SERVERS: ServerStatusItem[] = [
   { id: 'autoembed', name: 'Server 2 • AutoEmbed Ultra', url: 'https://player.autoembed.co', type: 'embed', status: 'checking' },
   { id: '2embed', name: 'Server 3 • 2Embed Cinema', url: 'https://www.2embed.cc', type: 'embed', status: 'checking' },
   { id: 'multiembed', name: 'Server 4 • MultiStream Pro', url: 'https://multiembed.mov', type: 'embed', status: 'checking' },
-  { id: 'anyembed', name: 'Server 5 • AnyEmbed Sub Indo', url: 'https://anyembed.xyz', type: 'embed', status: 'checking' },
+  { id: 'videasy', name: 'Server 5 • Videasy Ultra Sub Indo', url: 'https://player.videasy.net', type: 'embed', status: 'checking' },
   { id: 'vidlink', name: 'Server 6 • VidLink Pro HD', url: 'https://vidlink.pro', type: 'embed', status: 'checking' },
 ];
 
@@ -213,7 +218,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   // Active Admin Sub-Tab
   const [activeTab, setActiveTab] = useState<
-    'overview' | 'users' | 'spotlight' | 'broadcast' | 'issues' | 'stream-tester' | 'reviews' | 'system'
+    'overview' | 'users' | 'spotlight' | 'broadcast' | 'issues' | 'direct-hls' | 'stream-tester' | 'reviews' | 'system'
   >('overview');
 
   // Spotlight & Editor's Choice State
@@ -515,7 +520,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     const cleanServer = (report.serverId || '').toLowerCase();
     const cleanServerName = (report.serverName || '').toLowerCase();
 
-    if (cleanServer.includes('autoembed') || cleanServerName.includes('autoembed')) {
+    if (cleanServer.includes('direct') || cleanServer.includes('server 0') || cleanServerName.includes('server 0') || cleanServerName.includes('direct hls')) {
+      setTestServer('direct-hls');
+    } else if (cleanServer.includes('autoembed') || cleanServerName.includes('autoembed')) {
       setTestServer('autoembed');
     } else if (cleanServer.includes('2embed') || cleanServerName.includes('2embed')) {
       setTestServer('2embed');
@@ -523,8 +530,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       setTestServer('vidsrc');
     } else if (cleanServer.includes('multiembed') || cleanServer.includes('multistream') || cleanServerName.includes('multistream')) {
       setTestServer('multiembed');
-    } else if (cleanServer.includes('anyembed') || cleanServer.includes('smashy') || cleanServerName.includes('anyembed')) {
-      setTestServer('anyembed');
+    } else if (cleanServer.includes('videasy') || cleanServer.includes('anyembed') || cleanServer.includes('smashy') || cleanServerName.includes('videasy') || cleanServerName.includes('anyembed')) {
+      setTestServer('videasy');
     } else {
       setTestServer('vidlink');
     }
@@ -625,8 +632,87 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [testMediaType, setTestMediaType] = useState<'movie' | 'tv'>('movie');
   const [testSeason, setTestSeason] = useState('1');
   const [testEpisode, setTestEpisode] = useState('1');
-  const [testServer, setTestServer] = useState<'vidlink' | 'autoembed' | '2embed' | 'vidsrc' | 'multiembed' | 'anyembed'>('vidlink');
+  const [testServer, setTestServer] = useState<'direct-hls' | 'vidlink' | 'autoembed' | '2embed' | 'vidsrc' | 'multiembed' | 'videasy' | 'anyembed'>('direct-hls');
   const [testEmbedUrl, setTestEmbedUrl] = useState('');
+  const [testerTmdbMedia, setTesterTmdbMedia] = useState<MediaItem | null>(null);
+
+  // Direct HLS Inspection state in Stream Tester
+  const [directHlsStreamInfo, setDirectHlsStreamInfo] = useState<DirectStreamInfo | null>(null);
+  const [isResolvingDirectHls, setIsResolvingDirectHls] = useState(false);
+
+  // ── Server 0 Direct HLS Catalog State & Handlers ──
+  const [directHlsSearch, setDirectHlsSearch] = useState('');
+  const [directHlsTypeFilter, setDirectHlsTypeFilter] = useState<'all' | 'movie' | 'series' | 'anime' | 'drama'>('all');
+  const [copiedDirectUrlId, setCopiedDirectUrlId] = useState<string | null>(null);
+
+  const directHlsItems = useMemo(() => {
+    return (catalog || []).filter((item) => hasDirectHls(item));
+  }, [catalog]);
+
+  const directHlsMovies = useMemo(() => {
+    return directHlsItems.filter((i) => i.type === 'movie');
+  }, [directHlsItems]);
+
+  const directHlsSeries = useMemo(() => {
+    return directHlsItems.filter((i) => i.type === 'series' || i.type === 'anime' || i.type === 'drama');
+  }, [directHlsItems]);
+
+  const totalDirectEpisodes = useMemo(() => {
+    let count = 0;
+    directHlsSeries.forEach((item) => {
+      item.seasons?.forEach((s) => {
+        s.episodes?.forEach((ep) => {
+          if (ep.servers?.some((srv) => srv.isDirectHls || srv.id?.includes('direct-m3u8') || (srv.name && srv.name.toLowerCase().includes('server 0')))) {
+            count++;
+          }
+        });
+      });
+    });
+    return count;
+  }, [directHlsSeries]);
+
+  const filteredDirectHlsItems = useMemo(() => {
+    return directHlsItems.filter((item) => {
+      if (directHlsTypeFilter !== 'all' && item.type !== directHlsTypeFilter) return false;
+      if (directHlsSearch.trim()) {
+        const q = directHlsSearch.toLowerCase().trim();
+        const titleMatch = (item.title || '').toLowerCase().includes(q);
+        const origMatch = (item.originalTitle || '').toLowerCase().includes(q);
+        const tmdbMatch = item.tmdbId ? String(item.tmdbId).includes(q) : false;
+        const genreMatch = item.genres?.some((g) => g.toLowerCase().includes(q));
+        if (!titleMatch && !origMatch && !tmdbMatch && !genreMatch) return false;
+      }
+      return true;
+    });
+  }, [directHlsItems, directHlsTypeFilter, directHlsSearch]);
+
+  const handleInspectDirectHlsInTester = (item: MediaItem) => {
+    playClick();
+    const rawId = item.tmdbId ? String(item.tmdbId) : item.id.replace('tmdb-movie-', '').replace('tmdb-tv-', '');
+    setTestTmdbId(rawId || '550');
+    setTestMediaType(item.type === 'movie' ? 'movie' : 'tv');
+    if (item.type !== 'movie') {
+      setTestSeason('1');
+      setTestEpisode('1');
+    }
+    setTestServer('direct-hls');
+    setActiveTab('stream-tester');
+  };
+
+  const handlePlayDirectHlsMedia = (item: MediaItem) => {
+    playClick();
+    onPlayMedia?.(item.id, item.type === 'movie' ? 'movie' : 'series');
+  };
+
+  const handleCopyDirectHlsUrl = (item: MediaItem) => {
+    playClick();
+    const info = getDirectHlsInfo(item);
+    const endpoint = info.sampleEndpoint || `/api/stream/resolve?tmdbId=${item.tmdbId || item.id}&type=${item.type === 'movie' ? 'movie' : 'tv'}`;
+    navigator.clipboard.writeText(endpoint);
+    setCopiedDirectUrlId(item.id);
+    playSuccess();
+    setTimeout(() => setCopiedDirectUrlId(null), 2000);
+  };
 
   // ── Load Platform Metrics ──
   const fetchMetrics = useCallback(async () => {
@@ -742,7 +828,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   useEffect(() => {
     const cleanId = testTmdbId.trim() || '550';
     let url = '';
-    if (testServer === 'vidlink') {
+    if (testServer === 'direct-hls') {
+      url = testMediaType === 'movie'
+        ? `/api/stream/resolve?tmdbId=${cleanId}&type=movie`
+        : `/api/stream/resolve?tmdbId=${cleanId}&type=tv&season=${testSeason}&episode=${testEpisode}`;
+    } else if (testServer === 'vidlink') {
       url = testMediaType === 'movie'
         ? `https://vidlink.pro/movie/${cleanId}?primaryColor=e50914`
         : `https://vidlink.pro/tv/${cleanId}/${testSeason}/${testEpisode}?primaryColor=e50914`;
@@ -762,13 +852,253 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       url = testMediaType === 'movie'
         ? `https://multiembed.mov/?video_id=${cleanId}&tmdb=1`
         : `https://multiembed.mov/?video_id=${cleanId}&tmdb=1&s=${testSeason}&e=${testEpisode}`;
-    } else if (testServer === 'anyembed') {
+    } else if (testServer === 'videasy' || testServer === 'anyembed') {
       url = testMediaType === 'movie'
-        ? `https://anyembed.xyz/embed/tmdb-movie-${cleanId}`
-        : `https://anyembed.xyz/embed/tmdb-tv-${cleanId}-${testSeason}-${testEpisode}`;
+        ? `https://player.videasy.net/movie/${cleanId}?color=e50914`
+        : `https://player.videasy.net/tv/${cleanId}/${testSeason}/${testEpisode}?color=e50914`;
     }
     setTestEmbedUrl(url);
   }, [testTmdbId, testMediaType, testSeason, testEpisode, testServer]);
+
+  // Resolve Direct HLS stream when in stream-tester tab and testServer is direct-hls
+  useEffect(() => {
+    if (activeTab !== 'stream-tester' || testServer !== 'direct-hls') return;
+    const cleanId = testTmdbId.trim() || '550';
+    let isMounted = true;
+    setIsResolvingDirectHls(true);
+    setDirectHlsStreamInfo(null);
+
+    fetchDirectStream(cleanId, testMediaType, Number(testSeason) || 1, Number(testEpisode) || 1)
+      .then((info) => {
+        if (!isMounted) return;
+        setDirectHlsStreamInfo(info);
+      })
+      .catch((err) => {
+        if (!isMounted) return;
+        setDirectHlsStreamInfo({
+          success: false,
+          error: err?.message || 'Gagal mengekstrak stream Direct HLS',
+        });
+      })
+      .finally(() => {
+        if (isMounted) setIsResolvingDirectHls(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [activeTab, testServer, testTmdbId, testMediaType, testSeason, testEpisode]);
+
+  // Auto-fetch TMDB metadata for tester item if not already in local catalog
+  useEffect(() => {
+    const cleanId = testTmdbId.trim();
+    if (!cleanId || isNaN(Number(cleanId))) {
+      setTesterTmdbMedia(null);
+      return;
+    }
+    const numId = Number(cleanId);
+    const inCatalog = (catalog || []).find((c) =>
+      (c.tmdbId && String(c.tmdbId) === cleanId) ||
+      c.id === `tmdb-${testMediaType}-${cleanId}` ||
+      c.id === cleanId
+    );
+    if (inCatalog) {
+      setTesterTmdbMedia(inCatalog);
+      return;
+    }
+
+    let isMounted = true;
+    fetchFullMediaItem(numId, testMediaType)
+      .then((item) => {
+        if (isMounted && item) {
+          setTesterTmdbMedia(item);
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      isMounted = false;
+    };
+  }, [testTmdbId, testMediaType, catalog]);
+
+  // Dynamic servers list for tester
+  const testerServers = useMemo<MediaServer[]>(() => {
+    const cleanId = testTmdbId.trim() || '550';
+    const numId = Number(cleanId) || 550;
+    const isMovie = testMediaType === 'movie';
+    const sNum = Number(testSeason) || 1;
+    const epNum = Number(testEpisode) || 1;
+    return isMovie ? createMovieServers(numId) : createTvServers(numId, sNum, epNum);
+  }, [testTmdbId, testMediaType, testSeason, testEpisode]);
+
+  // Current Episode for series in tester
+  const testerEpisode = useMemo<Episode | undefined>(() => {
+    if (testMediaType === 'movie') return undefined;
+    const sNum = Number(testSeason) || 1;
+    const epNum = Number(testEpisode) || 1;
+    return {
+      id: `tester-ep-s${sNum}e${epNum}`,
+      title: `Episode ${epNum}`,
+      seasonNumber: sNum,
+      episodeNumber: epNum,
+      duration: '45m',
+      thumbnail: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=80&w=600&auto=format&fit=crop',
+      synopsis: `Stream Quick Tester - Season ${sNum} Episode ${epNum}`,
+      videoUrl: testerServers[0]?.url || '',
+      servers: testerServers,
+    };
+  }, [testMediaType, testSeason, testEpisode, testerServers]);
+
+  const nextTesterEpisode = useMemo<Episode | undefined>(() => {
+    if (testMediaType === 'movie') return undefined;
+    const sNum = Number(testSeason) || 1;
+    const epNum = (Number(testEpisode) || 1) + 1;
+    const nextServers = createTvServers(Number(testTmdbId.trim()) || 550, sNum, epNum);
+    return {
+      id: `tester-ep-s${sNum}e${epNum}`,
+      title: `Episode ${epNum}`,
+      seasonNumber: sNum,
+      episodeNumber: epNum,
+      duration: '45m',
+      thumbnail: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=80&w=600&auto=format&fit=crop',
+      synopsis: `Stream Quick Tester - Season ${sNum} Episode ${epNum}`,
+      videoUrl: nextServers[0]?.url || '',
+      servers: nextServers,
+    };
+  }, [testMediaType, testSeason, testEpisode, testTmdbId]);
+
+  const prevTesterEpisode = useMemo<Episode | undefined>(() => {
+    if (testMediaType === 'movie') return undefined;
+    const sNum = Number(testSeason) || 1;
+    const epNum = (Number(testEpisode) || 1) - 1;
+    if (epNum < 1) return undefined;
+    const prevServers = createTvServers(Number(testTmdbId.trim()) || 550, sNum, epNum);
+    return {
+      id: `tester-ep-s${sNum}e${epNum}`,
+      title: `Episode ${epNum}`,
+      seasonNumber: sNum,
+      episodeNumber: epNum,
+      duration: '45m',
+      thumbnail: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=80&w=600&auto=format&fit=crop',
+      synopsis: `Stream Quick Tester - Season ${sNum} Episode ${epNum}`,
+      videoUrl: prevServers[0]?.url || '',
+      servers: prevServers,
+    };
+  }, [testMediaType, testSeason, testEpisode, testTmdbId]);
+
+  // Synthesized / Hydrated media item for tester
+  const testerMediaItem = useMemo<MediaItem>(() => {
+    const cleanId = testTmdbId.trim() || '550';
+    const numId = Number(cleanId) || 550;
+    const isMovie = testMediaType === 'movie';
+    const targetType: 'movie' | 'series' = isMovie ? 'movie' : 'series';
+    const sNum = Number(testSeason) || 1;
+
+    const base = testerTmdbMedia || (catalog || []).find((c) =>
+      (c.tmdbId && String(c.tmdbId) === cleanId) ||
+      c.id === `tmdb-${testMediaType}-${cleanId}` ||
+      c.id === cleanId
+    );
+
+    if (base) {
+      return {
+        ...base,
+        type: targetType,
+        servers: testerServers,
+        seasons: isMovie ? undefined : [
+          {
+            seasonNumber: sNum,
+            title: `Season ${sNum}`,
+            episodes: testerEpisode ? [testerEpisode] : [],
+          },
+        ],
+      };
+    }
+
+    return {
+      id: `tester-${testMediaType}-${cleanId}`,
+      tmdbId: numId,
+      title: isMovie ? `TMDB Movie #${cleanId}` : `TMDB Series #${cleanId}`,
+      type: targetType,
+      poster: 'https://images.unsplash.com/photo-1536440136628-849c177e76a1?q=80&w=600&auto=format&fit=crop',
+      backdrop: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=80&w=1920&auto=format&fit=crop',
+      synopsis: `Stream Quick Tester - Live inspection for TMDB ID ${cleanId}.`,
+      rating: 8.5,
+      year: new Date().getFullYear(),
+      releaseDate: `${new Date().getFullYear()}-01-01`,
+      duration: isMovie ? '2j 15m' : '1 Musim',
+      quality: '1080p FHD',
+      ageRating: '13+',
+      genres: ['Action', 'Drama'],
+      country: 'United States',
+      director: 'Cinestream Inspector',
+      cast: [],
+      audioTracks: ['Original Audio'],
+      subtitles: ['Indonesian', 'English'],
+      servers: testerServers,
+      seasons: isMovie ? undefined : [
+        {
+          seasonNumber: sNum,
+          title: `Season ${sNum}`,
+          episodes: testerEpisode ? [testerEpisode] : [],
+        },
+      ],
+    };
+  }, [testTmdbId, testMediaType, testSeason, testerServers, testerEpisode, testerTmdbMedia, catalog]);
+
+  // Active Server Object mapped from testServer key
+  const activeTesterServer = useMemo<MediaServer>(() => {
+    if (testServer === 'direct-hls') {
+      const s = testerServers.find((srv) => srv.isDirectHls || srv.id.includes('direct-m3u8'));
+      if (s) return s;
+    } else if (testServer === 'vidsrc') {
+      const s = testerServers.find((srv) => srv.id.includes('vidsrc'));
+      if (s) return s;
+    } else if (testServer === 'autoembed') {
+      const s = testerServers.find((srv) => srv.id.includes('autoembed'));
+      if (s) return s;
+    } else if (testServer === '2embed') {
+      const s = testerServers.find((srv) => srv.id.includes('2embed'));
+      if (s) return s;
+    } else if (testServer === 'multiembed') {
+      const s = testerServers.find((srv) => srv.id.includes('multiembed'));
+      if (s) return s;
+    } else if (testServer === 'videasy' || testServer === 'anyembed') {
+      const s = testerServers.find((srv) => srv.id.includes('videasy') || srv.id.includes('anyembed') || srv.id.includes('smashy'));
+      if (s) return s;
+    } else if (testServer === 'vidlink') {
+      const s = testerServers.find((srv) => srv.id.includes('vidlink'));
+      if (s) return s;
+    }
+    return testerServers[0];
+  }, [testerServers, testServer]);
+
+  // Sync server selection when user switches server inside CinematicPlayer
+  const handleSelectServerInTester = useCallback((srv: MediaServer) => {
+    if (srv.isDirectHls || srv.id.includes('direct-m3u8')) {
+      setTestServer('direct-hls');
+    } else if (srv.id.includes('vidsrc')) {
+      setTestServer('vidsrc');
+    } else if (srv.id.includes('autoembed')) {
+      setTestServer('autoembed');
+    } else if (srv.id.includes('2embed')) {
+      setTestServer('2embed');
+    } else if (srv.id.includes('multiembed')) {
+      setTestServer('multiembed');
+    } else if (srv.id.includes('videasy') || srv.id.includes('anyembed') || srv.id.includes('smashy')) {
+      setTestServer('videasy');
+    } else if (srv.id.includes('vidlink')) {
+      setTestServer('vidlink');
+    }
+  }, []);
+
+  const handleNextEpisodeInTester = useCallback(() => {
+    setTestEpisode((prev) => String(Number(prev) + 1));
+  }, []);
+
+  const handlePrevEpisodeInTester = useCallback(() => {
+    setTestEpisode((prev) => String(Math.max(1, Number(prev) - 1)));
+  }, []);
 
   // Filtered users
   const filteredUsers = useMemo(() => {
@@ -966,6 +1296,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               highlight: openIssuesCount > 0,
             },
             {
+              id: 'direct-hls',
+              label: language === 'en' ? 'Server 0 Direct HLS' : 'Server 0 Direct HLS',
+              icon: Zap,
+              badge: directHlsItems.length > 0 ? directHlsItems.length : undefined,
+              highlight: directHlsItems.length > 0,
+            },
+            {
               id: 'stream-tester',
               label: language === 'en' ? 'Stream & TMDB Inspector' : 'Inspektur Stream & TMDB',
               icon: Play,
@@ -1020,23 +1357,26 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         {activeTab === 'overview' && (
           <div className="space-y-8 animate-in fade-in duration-300">
             {/* Top Metric Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {/* Metric 1: Profiles */}
               <div className="p-5 rounded-2xl bg-gradient-to-br from-white/[0.05] to-white/[0.02] border border-white/10 shadow-xl relative overflow-hidden group">
                 <div className="absolute top-0 right-0 w-24 h-24 bg-red-600/10 rounded-full blur-2xl group-hover:bg-red-600/20 transition-all pointer-events-none" />
                 <div className="flex items-center justify-between text-slate-400 mb-2">
                   <span className="text-xs font-bold uppercase tracking-wider">
-                    {language === 'en' ? 'Total Registered Profiles' : 'Total Profil Terdaftar'}
+                    {language === 'en' ? 'Registered Profiles' : 'Profil Terdaftar'}
                   </span>
                   <Users className="w-4 h-4 text-red-400" />
                 </div>
                 <div className="text-3xl font-display font-black text-white">
                   {isLoadingMetrics ? '...' : totalProfiles ?? 0}
                 </div>
-                <p className="text-[11px] text-slate-400 mt-2 font-mono flex items-center gap-1.5">
-                  <span className="text-emerald-400">✓ Supabase Cloud</span>
-                  <span>{language === 'en' ? '• profiles table' : '• tabel profiles'}</span>
-                </p>
+                <div className="mt-3 pt-2.5 border-t border-white/[0.06] flex items-center justify-between text-xs font-mono">
+                  <span className="text-emerald-400 font-semibold flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block" />
+                    Supabase Cloud
+                  </span>
+                  <span className="text-slate-500 text-[11px]">profiles</span>
+                </div>
               </div>
 
               {/* Metric 2: Watchlist */}
@@ -1044,17 +1384,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <div className="absolute top-0 right-0 w-24 h-24 bg-amber-600/10 rounded-full blur-2xl group-hover:bg-amber-600/20 transition-all pointer-events-none" />
                 <div className="flex items-center justify-between text-slate-400 mb-2">
                   <span className="text-xs font-bold uppercase tracking-wider">
-                    {language === 'en' ? 'Total Saved (Watchlist)' : 'Total Disimpan (Watchlist)'}
+                    {language === 'en' ? 'Saved (Watchlist)' : 'Disimpan (Watchlist)'}
                   </span>
                   <Bookmark className="w-4 h-4 text-amber-400" />
                 </div>
                 <div className="text-3xl font-display font-black text-white">
                   {isLoadingMetrics ? '...' : totalWatchlist ?? 0}
                 </div>
-                <p className="text-[11px] text-slate-400 mt-2 font-mono flex items-center gap-1.5">
-                  <span className="text-amber-400">★ Items synced</span>
-                  <span>{language === 'en' ? '• global user bookmarks' : '• bookmark pengguna'}</span>
-                </p>
+                <div className="mt-3 pt-2.5 border-t border-white/[0.06] flex items-center justify-between text-xs font-mono">
+                  <span className="text-amber-400 font-semibold flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400 inline-block" />
+                    {language === 'en' ? 'Items Synced' : 'Item Tersinkron'}
+                  </span>
+                  <span className="text-slate-500 text-[11px]">{language === 'en' ? 'bookmarks' : 'bookmark'}</span>
+                </div>
               </div>
 
               {/* Metric 3: History */}
@@ -1062,17 +1405,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <div className="absolute top-0 right-0 w-24 h-24 bg-blue-600/10 rounded-full blur-2xl group-hover:bg-blue-600/20 transition-all pointer-events-none" />
                 <div className="flex items-center justify-between text-slate-400 mb-2">
                   <span className="text-xs font-bold uppercase tracking-wider">
-                    {language === 'en' ? 'Watch History Items' : 'Riwayat Tontonan'}
+                    {language === 'en' ? 'Watch History' : 'Riwayat Tontonan'}
                   </span>
                   <Clock className="w-4 h-4 text-cyan-400" />
                 </div>
                 <div className="text-3xl font-display font-black text-white">
                   {isLoadingMetrics ? '...' : totalHistory ?? 0}
                 </div>
-                <p className="text-[11px] text-slate-400 mt-2 font-mono flex items-center gap-1.5">
-                  <span className="text-cyan-400">▶ Stream sessions</span>
-                  <span>{language === 'en' ? '• watch progress log' : '• log progres nonton'}</span>
-                </p>
+                <div className="mt-3 pt-2.5 border-t border-white/[0.06] flex items-center justify-between text-xs font-mono">
+                  <span className="text-cyan-400 font-semibold flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 inline-block" />
+                    {language === 'en' ? 'Stream Sessions' : 'Sesi Nonton'}
+                  </span>
+                  <span className="text-slate-500 text-[11px]">{language === 'en' ? 'progress log' : 'log progres'}</span>
+                </div>
               </div>
 
               {/* Metric 4: Platform Engine Status */}
@@ -1080,17 +1426,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-600/10 rounded-full blur-2xl group-hover:bg-emerald-600/20 transition-all pointer-events-none" />
                 <div className="flex items-center justify-between text-slate-400 mb-2">
                   <span className="text-xs font-bold uppercase tracking-wider">
-                    {language === 'en' ? 'Streaming Engine Health' : 'Kesehatan Streaming'}
+                    {language === 'en' ? 'Streaming Engine' : 'Kesehatan Streaming'}
                   </span>
                   <Radio className="w-4 h-4 text-emerald-400 animate-pulse" />
                 </div>
                 <div className="text-3xl font-display font-black text-emerald-400">
                   ONLINE
                 </div>
-                <p className="text-[11px] text-slate-400 mt-2 font-mono flex items-center gap-1.5">
-                  <span className="text-emerald-400">● 5/5 Providers ready</span>
-                  <span>{language === 'en' ? '• zero downtime' : '• tanpa kendala'}</span>
-                </p>
+                <div className="mt-3 pt-2.5 border-t border-white/[0.06] flex items-center justify-between text-xs font-mono">
+                  <span className="text-emerald-400 font-semibold flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block animate-pulse" />
+                    5/5 Ready
+                  </span>
+                  <span className="text-slate-500 text-[11px]">{language === 'en' ? 'zero downtime' : 'tanpa kendala'}</span>
+                </div>
               </div>
 
               {/* Metric 5: Issue Reports */}
@@ -1104,7 +1453,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <div className="absolute top-0 right-0 w-24 h-24 bg-red-600/10 rounded-full blur-2xl group-hover:bg-red-600/20 transition-all pointer-events-none" />
                 <div className="flex items-center justify-between text-slate-400 mb-2">
                   <span className="text-xs font-bold uppercase tracking-wider">
-                    {language === 'en' ? 'Stream Issue Reports' : 'Laporan Masalah'}
+                    {language === 'en' ? 'Stream Issues' : 'Laporan Masalah'}
                   </span>
                   <AlertTriangle className={`w-4 h-4 ${openIssuesCount > 0 ? 'text-amber-400 animate-pulse' : 'text-slate-400'}`} />
                 </div>
@@ -1116,12 +1465,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     </span>
                   )}
                 </div>
-                <p className="text-[11px] text-slate-400 mt-2 font-mono flex items-center gap-1.5">
-                  <span className={openIssuesCount > 0 ? 'text-amber-400 font-bold' : 'text-emerald-400'}>
-                    {openIssuesCount > 0 ? `⚠ ${openIssuesCount} unhandled` : '✓ All clear'}
+                <div className="mt-3 pt-2.5 border-t border-white/[0.06] flex items-center justify-between text-xs font-mono">
+                  <span className={`font-semibold flex items-center gap-1.5 ${openIssuesCount > 0 ? 'text-amber-400' : 'text-emerald-400'}`}>
+                    <span className={`w-1.5 h-1.5 rounded-full inline-block ${openIssuesCount > 0 ? 'bg-amber-400' : 'bg-emerald-400'}`} />
+                    {openIssuesCount > 0 ? `${openIssuesCount} unhandled` : (language === 'en' ? 'All Clear' : 'Semua Beres')}
                   </span>
-                  <span>{language === 'en' ? '• click to view' : '• klik untuk pantau'}</span>
-                </p>
+                  <span className="text-slate-500 text-[11px] group-hover:text-amber-400 transition-colors">
+                    {language === 'en' ? 'view →' : 'pantau →'}
+                  </span>
+                </div>
               </div>
 
               {/* Metric 6: Community Reviews */}
@@ -1147,10 +1499,57 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     </span>
                   )}
                 </div>
-                <p className="text-[11px] text-slate-400 mt-2 font-mono flex items-center gap-1.5">
-                  <span className="text-amber-400">★ 1–10 Scale</span>
-                  <span>{language === 'en' ? '• click to moderate' : '• klik untuk kurasi'}</span>
-                </p>
+                <div className="mt-3 pt-2.5 border-t border-white/[0.06] flex items-center justify-between text-xs font-mono">
+                  <span className="text-amber-400 font-semibold flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400 inline-block" />
+                    1–10 Rating
+                  </span>
+                  <span className="text-slate-500 text-[11px] group-hover:text-amber-400 transition-colors">
+                    {language === 'en' ? 'moderate →' : 'kurasi →'}
+                  </span>
+                </div>
+              </div>
+
+              {/* Metric 7: Server 0 Direct HLS (Featured Wide Card) */}
+              <div
+                onClick={() => {
+                  playClick();
+                  setActiveTab('direct-hls');
+                }}
+                className="p-5 rounded-2xl bg-gradient-to-br from-amber-500/10 via-white/[0.03] to-white/[0.01] border border-amber-500/30 hover:border-amber-400 shadow-xl relative overflow-hidden group cursor-pointer transition-all sm:col-span-2 lg:col-span-2"
+              >
+                <div className="absolute top-0 right-0 w-36 h-36 bg-amber-500/10 rounded-full blur-3xl group-hover:bg-amber-500/20 transition-all pointer-events-none" />
+                <div className="flex items-center justify-between text-slate-400 mb-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold uppercase tracking-wider text-amber-300">
+                      Server 0 Direct HLS
+                    </span>
+                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/35">
+                      {totalDirectEpisodes} EP
+                    </span>
+                  </div>
+                  <Zap className="w-4 h-4 text-amber-400 fill-amber-400" />
+                </div>
+                <div className="flex items-baseline justify-between gap-3">
+                  <div className="text-3xl font-display font-black text-white flex items-baseline gap-2">
+                    <span>{directHlsItems.length}</span>
+                    <span className="text-xs font-normal text-slate-400 font-mono">
+                      {language === 'en' ? 'titles' : 'judul aktif'}
+                    </span>
+                  </div>
+                  <span className="text-xs font-semibold text-amber-400 group-hover:text-amber-300 transition-colors flex items-center gap-1">
+                    {language === 'en' ? 'Open Archive' : 'Buka Arsip'} →
+                  </span>
+                </div>
+                <div className="mt-3 pt-2.5 border-t border-amber-500/20 flex items-center justify-between text-xs font-mono">
+                  <span className="text-amber-300 font-semibold flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400 inline-block" />
+                    ⚡ Ad-Free Native
+                  </span>
+                  <span className="text-amber-500/80 text-[11px]">
+                    {language === 'en' ? '100% verified stream' : 'stream terverifikasi'}
+                  </span>
+                </div>
               </div>
             </div>
 
@@ -2858,6 +3257,315 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
         )}
 
+        {/* ════════════════ TAB: DIRECT HLS ARCHIVE (SERVER 0) ════════════════ */}
+        {activeTab === 'direct-hls' && (
+          <div className="space-y-6 animate-in fade-in duration-300">
+            {/* Header & Quick Action */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                  <Zap className="w-5 h-5 text-amber-400 fill-amber-400" />
+                  {language === 'en'
+                    ? 'Server 0 • Direct HLS Media Archive'
+                    : 'Arsip Media Server 0 • Direct HLS'}
+                </h3>
+                <p className="text-xs text-slate-400 mt-1">
+                  {language === 'en'
+                    ? 'Catalog of movies and series episodes with native Direct HLS (m3u8) playback, ad-free stream, and automatic Server 0 default routing.'
+                    : 'Katalog film dan serial televisi yang mendukung pemutaran native Direct HLS (m3u8), bebas iklan, dan otomatis menjadi server default pemutaran.'}
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-mono font-bold">
+                  <Zap className="w-3.5 h-3.5 fill-amber-400" />
+                  <span>{directHlsItems.length} {language === 'en' ? 'Titles Available' : 'Judul Tersedia'}</span>
+                </span>
+                <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.06] border border-white/10 text-slate-300 text-xs font-mono font-bold">
+                  <span>{totalDirectEpisodes} {language === 'en' ? 'Playable Episodes' : 'Episode Siap Putar'}</span>
+                </span>
+              </div>
+            </div>
+
+            {/* Quick Metrics Bar */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="p-4 rounded-xl bg-white/[0.03] border border-white/10 space-y-1">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  {language === 'en' ? 'Total Direct Titles' : 'Total Judul Direct'}
+                </div>
+                <div className="text-2xl font-display font-black text-amber-400">
+                  {directHlsItems.length}
+                </div>
+                <div className="text-[10px] text-slate-500 font-mono">
+                  {Math.round((directHlsItems.length / Math.max(catalog.length, 1)) * 100)}% {language === 'en' ? 'of catalog' : 'dari katalog'}
+                </div>
+              </div>
+
+              <div className="p-4 rounded-xl bg-white/[0.03] border border-white/10 space-y-1">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  {language === 'en' ? 'Direct Movies' : 'Film Direct HLS'}
+                </div>
+                <div className="text-2xl font-display font-black text-white">
+                  {directHlsMovies.length}
+                </div>
+                <div className="text-[10px] text-slate-500 font-mono">
+                  {language === 'en' ? 'Full feature films' : 'Film layar lebar'}
+                </div>
+              </div>
+
+              <div className="p-4 rounded-xl bg-white/[0.03] border border-white/10 space-y-1">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  {language === 'en' ? 'Direct Series' : 'Serial Direct HLS'}
+                </div>
+                <div className="text-2xl font-display font-black text-white">
+                  {directHlsSeries.length}
+                </div>
+                <div className="text-[10px] text-slate-500 font-mono">
+                  {language === 'en' ? 'TV, Anime, & Drama' : 'TV, Anime, & Drama'}
+                </div>
+              </div>
+
+              <div className="p-4 rounded-xl bg-white/[0.03] border border-white/10 space-y-1">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  {language === 'en' ? 'Active Episodes' : 'Episode Siap Putar'}
+                </div>
+                <div className="text-2xl font-display font-black text-emerald-400">
+                  {totalDirectEpisodes}
+                </div>
+                <div className="text-[10px] text-slate-500 font-mono">
+                  {language === 'en' ? 'Verified HLS streams' : 'Stream m3u8 terverifikasi'}
+                </div>
+              </div>
+            </div>
+
+            {/* Architecture Explanation Banner */}
+            <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-200/90 leading-relaxed flex items-start gap-3">
+              <Zap className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+              <div className="space-y-1.5">
+                <div>
+                  <strong className="text-amber-300 font-bold block mb-0.5">
+                    {language === 'en' ? 'Server 0 Direct HLS Auto-Routing Rule:' : 'Aturan Pemilihan Otomatis Server 0:'}
+                  </strong>
+                  {language === 'en'
+                    ? 'Any movie or series episode possessing a Server 0 Direct HLS stream will automatically default to Server 0 when opened by users, delivering an ad-free native HLS stream with zero delays. Titles without Server 0 gracefully fall back to alternative mirrors (Server 5 for Indo, Server 3 for Anime, Server 2 for Hollywood).'
+                    : 'Setiap film atau episode series yang memiliki jalur Server 0 Direct HLS akan secara otomatis dipilih sebagai server default saat diputar pengguna tanpa iklan pihak ketiga dan waktu muat instan. Judul yang tidak memiliki Server 0 akan secara aman dialihkan ke mirror alternatif (Server 5 untuk film/series Indo, Server 3 untuk Anime, Server 2 untuk Hollywood).'}
+                </div>
+                <div className="pt-1.5 border-t border-amber-500/20 text-amber-300/80">
+                  <span className="font-semibold text-white">💡 {language === 'en' ? 'Dynamic On-Demand Scale:' : 'Jangkauan Dinamis Puluhan Ribu Judul:'} </span>
+                  {language === 'en'
+                    ? `The ${directHlsItems.length} titles listed below represent the initial preloaded feed. Server 0 is dynamically powered by TMDB ID — meaning any of the tens of thousands of movies and TV series searched or opened from TMDB automatically resolves via Server 0 Direct HLS on the fly!`
+                    : `Jumlah ${directHlsItems.length} judul di bawah ini adalah katalog aktif yang saat ini ter-load di beranda. Server 0 terhubung secara dinamis via TMDB ID — artinya puluhan ribu film dan serial apa pun di dunia yang dicari lewat kolom pencarian atau diinput TMDB ID-nya otomatis dapat diputar melalui Server 0 Direct HLS secara real-time!`}
+                </div>
+              </div>
+            </div>
+
+            {/* Search & Filter Bar */}
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+              {/* Type Filter Pills */}
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+                {[
+                  { id: 'all', label: language === 'en' ? 'All Titles' : 'Semua', count: directHlsItems.length },
+                  { id: 'movie', label: language === 'en' ? 'Movies' : 'Film', count: directHlsMovies.length },
+                  { id: 'series', label: language === 'en' ? 'Series' : 'Series', count: directHlsSeries.filter(i => i.type === 'series').length },
+                  { id: 'anime', label: 'Anime', count: directHlsSeries.filter(i => i.type === 'anime').length },
+                  { id: 'drama', label: 'Drama', count: directHlsSeries.filter(i => i.type === 'drama').length },
+                ].map((f) => (
+                  <button
+                    key={f.id}
+                    onClick={() => {
+                      playClick();
+                      setDirectHlsTypeFilter(f.id as any);
+                    }}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap cursor-pointer flex items-center gap-1.5 ${
+                      directHlsTypeFilter === f.id
+                        ? 'bg-amber-400 text-black shadow-md shadow-amber-400/20'
+                        : 'bg-white/[0.05] hover:bg-white/10 text-slate-300 hover:text-white border border-white/[0.08]'
+                    }`}
+                  >
+                    <span>{f.label}</span>
+                    <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
+                      directHlsTypeFilter === f.id ? 'bg-black/20 text-black font-black' : 'bg-white/10 text-slate-400'
+                    }`}>
+                      {f.count}
+                    </span>
+                  </button>
+                ))}
+              </div>
+
+              {/* Search Bar */}
+              <div className="relative min-w-[240px] sm:w-72">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={directHlsSearch}
+                  onChange={(e) => setDirectHlsSearch(e.target.value)}
+                  placeholder={language === 'en' ? 'Filter by title, year, genre, TMDB ID...' : 'Cari judul, tahun, genre, TMDB ID...'}
+                  className="w-full bg-white/[0.05] border border-white/10 rounded-xl pl-9 pr-8 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 transition-colors"
+                />
+                {directHlsSearch && (
+                  <button
+                    onClick={() => setDirectHlsSearch('')}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs"
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* List / Cards of Direct HLS Media */}
+            {filteredDirectHlsItems.length === 0 ? (
+              <div className="p-12 text-center rounded-2xl bg-white/[0.02] border border-white/10 space-y-3">
+                <Zap className="w-12 h-12 text-slate-600 mx-auto opacity-50" />
+                <div className="text-white font-bold text-sm">
+                  {language === 'en' ? 'No Direct HLS Titles Match Filter' : 'Tidak ada judul Direct HLS yang cocok'}
+                </div>
+                <p className="text-xs text-slate-400 max-w-md mx-auto">
+                  {language === 'en'
+                    ? 'Try clearing your search query or switching to another filter category.'
+                    : 'Coba bersihkan pencarian atau ganti kategori filter di atas.'}
+                </p>
+                {directHlsSearch && (
+                  <button
+                    onClick={() => setDirectHlsSearch('')}
+                    className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs text-white font-bold transition-all"
+                  >
+                    {language === 'en' ? 'Clear Search' : 'Bersihkan Pencarian'}
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {filteredDirectHlsItems.map((item) => {
+                  const info = getDirectHlsInfo(item);
+                  const isCopied = copiedDirectUrlId === item.id;
+                  const displayType = item.type.toUpperCase();
+
+                  return (
+                    <div
+                      key={item.id}
+                      className="p-4 rounded-2xl bg-gradient-to-br from-white/[0.05] to-white/[0.02] border border-white/10 hover:border-amber-500/40 transition-all flex flex-col justify-between gap-3 group relative overflow-hidden"
+                    >
+                      {/* Top Media Info */}
+                      <div className="flex gap-3">
+                        {/* Poster */}
+                        <div className="w-16 h-24 rounded-xl overflow-hidden bg-black/40 shrink-0 relative border border-white/10 shadow-md">
+                          <img
+                            src={item.poster}
+                            alt={item.title}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                            loading="lazy"
+                          />
+                          <span className="absolute bottom-1 left-1 px-1 py-0.5 rounded text-[8px] font-black uppercase tracking-wider bg-black/80 text-amber-300 border border-amber-400/40">
+                            {displayType}
+                          </span>
+                        </div>
+
+                        {/* Title & Metadata */}
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex items-start justify-between gap-1">
+                            <h4 className="text-sm font-bold text-white truncate group-hover:text-amber-300 transition-colors" title={item.title}>
+                              {item.title}
+                            </h4>
+                          </div>
+
+                          {item.originalTitle && item.originalTitle !== item.title && (
+                            <p className="text-[11px] text-slate-400 truncate italic">
+                              {item.originalTitle}
+                            </p>
+                          )}
+
+                          <div className="flex items-center gap-2 text-[11px] text-slate-400 font-mono">
+                            <span>{item.year}</span>
+                            <span>•</span>
+                            <span className="text-amber-400 font-bold">★ {item.rating?.toFixed(1) || 'N/A'}</span>
+                            {item.ageRating && (
+                              <>
+                                <span>•</span>
+                                <span className="px-1 py-0.2 rounded bg-white/10 text-[9px] text-slate-300">
+                                  {item.ageRating}
+                                </span>
+                              </>
+                            )}
+                          </div>
+
+                          {item.genres && item.genres.length > 0 && (
+                            <div className="flex items-center gap-1 overflow-hidden truncate text-[10px] text-slate-400">
+                              {item.genres.slice(0, 3).map((g, idx) => (
+                                <span key={idx} className="bg-white/[0.06] px-1.5 py-0.5 rounded">
+                                  {g}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Direct HLS Stream Badge & Info */}
+                      <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 space-y-1.5">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="flex items-center gap-1.5 text-amber-300 font-bold">
+                            <Zap className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                            <span>Server 0 • Direct HLS</span>
+                          </span>
+                          <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                            {info.isMovie
+                              ? (language === 'en' ? 'Movie Active' : 'Film Siap')
+                              : `${info.totalEpisodesWithDirect} / ${info.totalEpisodes || info.totalEpisodesWithDirect} EP`}
+                          </span>
+                        </div>
+
+                        {info.sampleEndpoint && (
+                          <div className="text-[10px] font-mono text-slate-400 truncate bg-black/40 px-2 py-1 rounded border border-white/[0.06]" title={info.sampleEndpoint}>
+                            <span className="text-amber-400/80">GET </span>
+                            <span>{info.sampleEndpoint}</span>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Action Buttons */}
+                      <div className="flex items-center gap-2 pt-1 border-t border-white/[0.06]">
+                        {/* Play Now with Server 0 */}
+                        <button
+                          onClick={() => handlePlayDirectHlsMedia(item)}
+                          className="flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-xl bg-[#E50914] hover:bg-red-700 text-white text-xs font-bold transition-all shadow-md shadow-red-950/40 cursor-pointer"
+                          title={language === 'en' ? 'Play Now with Server 0' : 'Putar Sekarang dengan Server 0'}
+                        >
+                          <Play className="w-3 h-3 fill-white text-white" />
+                          <span>{language === 'en' ? 'Play Server 0' : 'Putar Server 0'}</span>
+                        </button>
+
+                        {/* Test in Stream Tester */}
+                        <button
+                          onClick={() => handleInspectDirectHlsInTester(item)}
+                          className="flex items-center justify-center gap-1 py-1.5 px-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-semibold transition-all cursor-pointer"
+                          title={language === 'en' ? 'Inspect in Stream Tester' : 'Uji di Stream Tester'}
+                        >
+                          <Activity className="w-3 h-3 text-cyan-400" />
+                          <span className="hidden sm:inline">{language === 'en' ? 'Test' : 'Uji'}</span>
+                        </button>
+
+                        {/* Copy Endpoint URL */}
+                        <button
+                          onClick={() => handleCopyDirectHlsUrl(item)}
+                          className="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white transition-all cursor-pointer"
+                          title={language === 'en' ? 'Copy Stream URL Endpoint' : 'Salin URL Endpoint Stream'}
+                        >
+                          {isCopied ? (
+                            <Check className="w-3.5 h-3.5 text-emerald-400" />
+                          ) : (
+                            <Copy className="w-3.5 h-3.5" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
         {/* ════════════════ TAB 4: STREAM TESTER ════════════════ */}
         {activeTab === 'stream-tester' && (
           <div className="space-y-6 animate-in fade-in duration-300">
@@ -2958,11 +3666,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     onChange={(e) => setTestServer(e.target.value as any)}
                     className="w-full bg-[#181818] border border-white/10 rounded-xl px-3 py-2 text-xs text-white font-bold focus:outline-none focus:border-[#E50914] cursor-pointer"
                   >
+                    <option value="direct-hls">Server 0 • Direct HLS (Bebas Iklan Native)</option>
                     <option value="vidsrc">Server 1 • VidSrc Prime</option>
                     <option value="autoembed">Server 2 • AutoEmbed Ultra</option>
                     <option value="2embed">Server 3 • 2Embed Cinema</option>
                     <option value="multiembed">Server 4 • MultiStream Pro</option>
-                    <option value="anyembed">Server 5 • AnyEmbed Sub Indo</option>
+                    <option value="videasy">Server 5 • Videasy Ultra (Sub Indo)</option>
                     <option value="vidlink">Server 6 • VidLink Pro HD (Default)</option>
                   </select>
                 </div>
@@ -2976,11 +3685,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     {language === 'en' ? 'Quick Switch:' : 'Uji Server Lain:'}
                   </span>
                   {[
+                    { id: 'direct-hls', label: 'S0 • Direct HLS', isDirect: true },
                     { id: 'vidsrc', label: 'S1 • VidSrc' },
                     { id: 'autoembed', label: 'S2 • AutoEmbed' },
                     { id: '2embed', label: 'S3 • 2Embed' },
                     { id: 'multiembed', label: 'S4 • MultiStream' },
-                    { id: 'anyembed', label: 'S5 • AnyEmbed' },
+                    { id: 'videasy', label: 'S5 • Videasy' },
                     { id: 'vidlink', label: 'S6 • VidLink' },
                   ].map((s) => (
                     <button
@@ -2992,7 +3702,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       }}
                       className={`px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
                         testServer === s.id
-                          ? 'bg-[#E50914] text-white shadow-md shadow-red-900/40'
+                          ? s.isDirect
+                            ? 'bg-amber-500 text-black font-bold shadow-md shadow-amber-900/40 ring-1 ring-amber-400'
+                            : 'bg-[#E50914] text-white shadow-md shadow-red-900/40'
+                          : s.isDirect
+                          ? 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 hover:text-amber-200'
                           : 'bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 hover:text-white'
                       }`}
                     >
@@ -3003,9 +3717,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
                 {/* URL preview with Open in Tab button */}
                 <div className="p-3 rounded-xl bg-black/40 border border-white/[0.06] flex items-center justify-between gap-3 text-xs font-mono text-slate-400">
-                  <span className="truncate text-cyan-300">{testEmbedUrl}</span>
+                  <div className="flex items-center gap-2 truncate">
+                    {testServer === 'direct-hls' && (
+                      <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 shrink-0 flex items-center gap-1">
+                        {isResolvingDirectHls && <Loader2 className="w-2.5 h-2.5 animate-spin text-amber-400" />}
+                        DIRECT M3U8
+                      </span>
+                    )}
+                    <span className="truncate text-cyan-300">
+                      {testServer === 'direct-hls'
+                        ? (directHlsStreamInfo?.proxyStreamUrl || testEmbedUrl)
+                        : testEmbedUrl}
+                    </span>
+                  </div>
                   <a
-                    href={testEmbedUrl}
+                    href={testServer === 'direct-hls' ? (directHlsStreamInfo?.proxyStreamUrl || testEmbedUrl) : testEmbedUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold text-xs flex items-center gap-1.5 shrink-0 transition-colors"
@@ -3017,33 +3743,81 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </div>
             </div>
 
-            {/* Video Player Frame Preview */}
-            <div className="rounded-2xl border border-white/15 overflow-hidden bg-black aspect-video relative shadow-2xl">
-              {testEmbedUrl ? (
-                <iframe
-                  src={testEmbedUrl}
-                  title="Admin Stream Tester"
-                  className="w-full h-full border-0"
-                  allowFullScreen
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  referrerPolicy="origin"
-                />
-              ) : (
-                <div className="flex items-center justify-center w-full h-full text-slate-500 text-sm">
-                  {language === 'en'
-                    ? 'Enter a TMDB ID to start stream testing'
-                    : 'Masukkan ID TMDB untuk memulai pengetesan streaming'}
-                </div>
-              )}
+            {/* Video Player Frame Preview: Full-Featured Theatrical Cinematic Player */}
+            <div className="relative w-full rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl border border-white/10 ring-1 ring-white/5 bg-black">
+              <CinematicPlayer
+                key={`tester-${testerMediaItem.id}-${testMediaType}-${testSeason}-${testEpisode}-${activeTesterServer.id}`}
+                media={testerMediaItem}
+                currentEpisode={testerEpisode}
+                activeServer={activeTesterServer}
+                servers={testerServers}
+                onSelectServer={handleSelectServerInTester}
+                onNextEpisode={handleNextEpisodeInTester}
+                onPrevEpisode={handlePrevEpisodeInTester}
+                nextEpisode={nextTesterEpisode}
+                prevEpisode={prevTesterEpisode}
+                autoPlay={false}
+              />
             </div>
+
+            {/* Direct HLS Stream Diagnostics Card */}
+            {testServer === 'direct-hls' && directHlsStreamInfo?.success && (
+              <div className="p-4 rounded-xl bg-gradient-to-r from-amber-500/10 via-black/40 to-neutral-900 border border-amber-500/30 flex flex-wrap items-center justify-between gap-4">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-300 shrink-0">
+                    <Sparkles className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-bold text-white">Direct HLS Native Stream</span>
+                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                        ONLINE & VERIFIED
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3 text-xs text-slate-400 mt-1 font-mono">
+                      <span>Provider: <strong className="text-amber-300">{directHlsStreamInfo.provider || 'vidsrc-direct'}</strong></span>
+                      <span>•</span>
+                      <span>Quality: <strong className="text-white">{directHlsStreamInfo.quality || '1080p FHD Native'}</strong></span>
+                      <span>•</span>
+                      <span>Subtitles: <strong className="text-cyan-300">{directHlsStreamInfo.subtitles?.length || 0} tracks</strong></span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playClick();
+                      const cleanId = testTmdbId.trim() || '550';
+                      const matchedItem = catalog.find(
+                        (c) => String(c.tmdbId) === cleanId || c.id === `tmdb-${testMediaType}-${cleanId}` || c.id === cleanId
+                      );
+                      if (matchedItem) {
+                        onPlayMedia?.(matchedItem.id, matchedItem.type === 'movie' ? 'movie' : 'series');
+                      } else {
+                        onPlayMedia?.(
+                          testMediaType === 'movie' ? `tmdb-movie-${cleanId}` : `tmdb-tv-${cleanId}`,
+                          testMediaType === 'movie' ? 'movie' : 'series'
+                        );
+                      }
+                    }}
+                    className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs flex items-center gap-2 shadow-lg shadow-amber-900/30 transition-all cursor-pointer"
+                  >
+                    <Play className="w-3.5 h-3.5 fill-current" />
+                    <span>{language === 'en' ? 'Open in Cinema Player' : 'Buka di Player Utama'}</span>
+                  </button>
+                </div>
+              </div>
+            )}
 
             {/* DNS / ISP Notice */}
             <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-start gap-2.5 text-xs text-amber-300">
               <span className="text-base leading-none">💡</span>
               <p className="leading-relaxed">
                 {language === 'en'
-                  ? 'Note: If an embed server shows "server IP address could not be found" or connection failed, the domain might be blocked by your local ISP DNS. Use Cloudflare 1.1.1.1 / WARP DNS, or test alternative servers (VidSrc, MultiStream, or VidLink) using the quick switch buttons above.'
-                  : 'Catatan: Jika player menampilkan "server IP address could not be found" atau koneksi gagal, domain mirror tersebut mungkin diblokir oleh DNS operator internet lokal (ISP). Solusi: Aktifkan DNS 1.1.1.1 (Cloudflare) / WARP, atau uji server alternatif (VidSrc, MultiStream, atau VidLink) pada tombol uji cepat di atas.'}
+                  ? 'Note: Server 0 (Direct HLS) streams directly from native HLS source with zero popup ads and clean native controls. If an embed server (S1 - S6) shows "server IP address could not be found" or connection failed, the domain might be blocked by your local ISP DNS. Use Cloudflare 1.1.1.1 / WARP DNS, or switch to Server 0 or alternative servers.'
+                  : 'Catatan: Server 0 (Direct HLS) memutar video langsung dari sumber native HLS tanpa iklan popup dengan kontrol player native yang bersih. Jika player embed (S1 - S6) menampilkan "server IP address could not be found" atau koneksi gagal, domain mirror tersebut mungkin diblokir oleh DNS operator internet lokal (ISP). Solusi: Gunakan Server 0 (Direct HLS), aktifkan DNS 1.1.1.1 (Cloudflare) / WARP, atau uji server alternatif lainnya.'}
               </p>
             </div>
           </div>

@@ -93,6 +93,27 @@
         window.dispatchEvent(new CustomEvent('cinestream:pwa-prompt-ready', { detail: e }));
       });
     </script>
+
+    <!-- Built-in AdGuard & Anti-Popup Shield for Embedded Players -->
+    <script>
+      (function() {
+        var origOpen = window.open;
+        window.open = function(url, target, features) {
+          if (!url) return null;
+          var urlStr = String(url).toLowerCase();
+          var isAllowed = urlStr.indexOf('youtube.com') !== -1 ||
+                          urlStr.indexOf('themoviedb.org') !== -1 ||
+                          urlStr.indexOf('github.com') !== -1 ||
+                          urlStr.indexOf('wa.me') !== -1 ||
+                          urlStr.startsWith(window.location.origin);
+          if (!isAllowed) {
+            console.warn('[Cinestream AdGuard] Blocked unauthorized window.open popup attempt:', url);
+            return null;
+          }
+          return origOpen.apply(this, arguments);
+        };
+      })();
+    </script>
   </head>
   <body style="background-color: #141414; color: #f8fafc;" class="bg-[#141414] text-slate-100 selection:bg-[#E50914] selection:text-white font-sans overflow-x-hidden antialiased min-h-screen">
     <div id="root"></div>

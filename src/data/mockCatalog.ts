@@ -13,6 +13,16 @@ const VIDEO_STREAMS = {
 // Multi-Engine High Availability Streaming Servers with Auto-Failover
 export const createMovieServers = (tmdbId: number, _fallbackUrl?: string) => [
   {
+    id: 'srv-direct-m3u8',
+    name: 'Server 0 • Direct HLS (Bebas Iklan Native)',
+    speed: '4 ms',
+    quality: '1080p FHD (No Ads)',
+    url: `/api/stream/resolve?tmdbId=${tmdbId}&type=movie`,
+    status: 'online' as const,
+    isEmbed: false,
+    isDirectHls: true,
+  },
+  {
     id: 'srv-vidsrc',
     name: 'Server 1 • VidSrc Prime (Ultra Stabil)',
     speed: '5 ms',
@@ -49,11 +59,11 @@ export const createMovieServers = (tmdbId: number, _fallbackUrl?: string) => [
     isEmbed: true,
   },
   {
-    id: 'srv-smashy',
-    name: 'Server 5 • AnyEmbed (Sub Indo Multi-Host)',
-    speed: '14 ms',
+    id: 'srv-videasy',
+    name: 'Server 5 • Videasy Ultra (Sub Indo & Multi-Audio)',
+    speed: '12 ms',
     quality: '1080p FHD',
-    url: `https://anyembed.xyz/embed/tmdb-movie-${tmdbId}`,
+    url: `https://player.videasy.net/movie/${tmdbId}?color=e50914`,
     status: 'online' as const,
     isEmbed: true,
   },
@@ -75,6 +85,16 @@ export const createTvServers = (
   episodeNumber: number,
   _fallbackUrl?: string
 ) => [
+  {
+    id: `srv-direct-m3u8-s${seasonNumber}e${episodeNumber}`,
+    name: 'Server 0 • Direct HLS (Bebas Iklan Native)',
+    speed: '4 ms',
+    quality: '1080p FHD (No Ads)',
+    url: `/api/stream/resolve?tmdbId=${tmdbId}&type=tv&season=${seasonNumber}&episode=${episodeNumber}`,
+    status: 'online' as const,
+    isEmbed: false,
+    isDirectHls: true,
+  },
   {
     id: `srv-vidsrc-s${seasonNumber}e${episodeNumber}`,
     name: 'Server 1 • VidSrc Prime (Ultra Stabil)',
@@ -112,11 +132,11 @@ export const createTvServers = (
     isEmbed: true,
   },
   {
-    id: `srv-smashy-s${seasonNumber}e${episodeNumber}`,
-    name: 'Server 5 • AnyEmbed TV (Sub Indo Multi-Host)',
-    speed: '14 ms',
+    id: `srv-videasy-s${seasonNumber}e${episodeNumber}`,
+    name: 'Server 5 • Videasy TV (Sub Indo & Multi-Audio)',
+    speed: '12 ms',
     quality: '1080p FHD',
-    url: `https://anyembed.xyz/embed/tmdb-tv-${tmdbId}-${seasonNumber}-${episodeNumber}`,
+    url: `https://player.videasy.net/tv/${tmdbId}/${seasonNumber}/${episodeNumber}?color=e50914`,
     status: 'online' as const,
     isEmbed: true,
   },

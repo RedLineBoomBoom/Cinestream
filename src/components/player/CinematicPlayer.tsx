@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect, useCallback } from 'react';
+import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react';
 import {
   Play,
   Pause,
@@ -27,9 +27,14 @@ import {
   SkipForward,
   Flag,
   Moon,
+  Sliders,
+  Subtitles,
+  Eye,
+  EyeOff,
+  MessageSquare,
 } from 'lucide-react';
 import type { MediaItem, Server, Episode } from '../../types/media';
-import { formatTime, parseDurationToSeconds, formatServerName, getDefaultServer } from '../../utils/formatters';
+import { formatTime, parseDurationToSeconds, formatServerName, getDefaultServer, isIndonesianMedia } from '../../utils/formatters';
 import { useWatchlist } from '../../context/WatchlistContext';
 import { useSound } from '../../context/SoundContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -39,7 +44,23 @@ import { PartyReactionsOverlay } from '../party/PartyReactionsOverlay';
 import { resolveBestServer } from '../../services/serverResolver';
 import { ReportIssueModal } from './ReportIssueModal';
 import { SleepTimerModal, type SleepTimerOption } from './SleepTimerModal';
+import { SubtitleModal, type ActiveSubtitleTrack } from './SubtitleModal';
+import { parseSubtitles, type SubtitleCue } from '../../utils/subtitleParser';
+import { createSubtitleBlobUrl } from '../../utils/srtToVtt';
+import { autoFetchBestSubtitle } from '../../services/opensubtitles';
+import {
+  getStoredSubtitleStyle,
+  setStoredSubtitleStyle,
+  type SubtitleStyle,
+  getSubtitleColorClass,
+  getSubtitleFontFamilyClass,
+  getSubtitleContainerBgClass,
+  getSubtitleTextShadowClass,
+  getSubtitleFontSizeStyle,
+} from '../../utils/subtitleStyle';
 import { DanmakuOverlay } from './DanmakuOverlay';
+import Hls from 'hls.js';
+import { fetchDirectStream } from '../../services/streamResolverClient';
 
 export type SnapCorner = 'bottom-right' | 'bottom-left' | 'top-left' | 'top-right';
 
@@ -366,14 +387,74 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
   } = useWatchParty();
   const isRemoteSyncRef = useRef(false);
 
+  // Direct Native HLS Stream Resolution State
+  const [directHlsUrl, setDirectHlsUrl] = useState<string | null>(null);
+  const [isExtractingDirectHls, setIsExtractingDirectHls] = useState<boolean>(false);
+  const [directHlsError, setDirectHlsError] = useState<string | null>(null);
+  const [directStreamQuality, setDirectStreamQuality] = useState<string | null>(null);
+  const [nativeResolution, setNativeResolution] = useState<{ width: number; height: number } | null>(null);
+
+  // HLS Video Quality Selection State
+  const [qualityLevels, setQualityLevels] = useState<{ index: number; label: string; height: number; width?: number; bitrate: number }[]>([]);
+  const [currentQualityIndex, setCurrentQualityIndex] = useState<number>(-1); // -1 = Auto
+  const [activeLevelHeight, setActiveLevelHeight] = useState<number | null>(null);
+  const [showQualityMenu, setShowQualityMenu] = useState<boolean>(false);
+
+  // Subtitle / OpenSubtitles state for native video player
+  const [isSubtitleModalOpen, setIsSubtitleModalOpen] = useState<boolean>(false);
+  const [activeSubtitleTrack, setActiveSubtitleTrack] = useState<ActiveSubtitleTrack | null>(null);
+  const [parsedSubtitleCues, setParsedSubtitleCues] = useState<SubtitleCue[]>([]);
+  const [activeCueText, setActiveCueText] = useState<string | null>(null);
+  const [subtitleStyle, setSubtitleStyle] = useState<SubtitleStyle>(getStoredSubtitleStyle);
+
+  // Continue watching resume toast notification
+  const [showResumeToast, setShowResumeToast] = useState<boolean>(false);
+  const [resumeToastTime, setResumeToastTime] = useState<number>(0);
+  const resumeToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Cinematic black bars (letterbox) — top and bottom solid black bars in fullscreen for subtitle focus
+  // Default to true so whenever user plays a movie or series in fullscreen on Server 0, solid black bars are automatically active!
+  const [isCinematicBars] = useState<boolean>(true);
+
+  // Danmaku Floating Comments State
+  const [isDanmakuEnabled, setIsDanmakuEnabled] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    try {
+      return localStorage.getItem('cinestream_danmaku_enabled') !== 'false';
+    } catch {
+      return true;
+    }
+  });
+  const [isDanmakuInputOpen, setIsDanmakuInputOpen] = useState(false);
+
+  const toggleDanmaku = useCallback(() => {
+    playClick();
+    setIsDanmakuEnabled((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('cinestream_danmaku_enabled', String(next));
+      } catch {}
+      if (theaterToastTimeoutRef.current) clearTimeout(theaterToastTimeoutRef.current);
+      setTheaterToast(
+        next
+          ? (language === 'en' ? 'Danmaku: ON' : 'Danmaku: Aktif')
+          : (language === 'en' ? 'Danmaku: OFF' : 'Danmaku: Nonaktif')
+      );
+      theaterToastTimeoutRef.current = setTimeout(() => setTheaterToast(null), 1800);
+      return next;
+    });
+  }, [language, playClick]);
+
   // Available servers for failover and quick switching
   const availableServers = servers || currentEpisode?.servers || media.servers || [activeServer];
 
   // Always prioritize the selected active server's URL with automatic subtitle language selection
-  const rawSource = activeServer?.url || (currentEpisode ? currentEpisode.videoUrl : getDefaultServer(media.servers, undefined, media)?.url);
-  const videoSource = activeServer?.isEmbed ? appendSubtitleParams(rawSource, language, autoPlay) : rawSource;
+  const isDirectHlsActive = Boolean(activeServer?.isDirectHls);
+  const rawSource = isDirectHlsActive && directHlsUrl ? directHlsUrl : (activeServer?.url || (currentEpisode ? currentEpisode.videoUrl : getDefaultServer(media.servers, undefined, media)?.url));
+  const videoSource = !isDirectHlsActive && activeServer?.isEmbed ? appendSubtitleParams(rawSource, language, autoPlay) : rawSource;
   const isEmbedStream =
-    Boolean(activeServer.isEmbed) ||
+    !isDirectHlsActive &&
+    (Boolean(activeServer?.isEmbed) ||
     (typeof videoSource === 'string' &&
       (videoSource.includes('/embed/') ||
         videoSource.includes('autoembed') ||
@@ -382,7 +463,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
         videoSource.includes('vidlink') ||
         videoSource.includes('2embed') ||
         videoSource.includes('smashystream') ||
-        videoSource.includes('player.')));
+        videoSource.includes('player.'))));
 
   const initialDuration = (() => {
     const rawSec = currentEpisode?.duration
@@ -426,6 +507,9 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
   const [isBuffering, setIsBuffering] = useState(false);
   const [hasVerifiedTime, setHasVerifiedTime] = useState(false);
   const hasVerifiedTimeRef = useRef(false);
+
+  // Solid cinematic black bars for Server 0 / native video in fullscreen mode (active by default)
+  const shouldShowBlackBars = !isEmbedStream && isFullscreen && !isMiniPlayer && isCinematicBars;
 
   const currentTimeRef = useRef(currentTime);
   const durationRef = useRef(duration);
@@ -631,6 +715,39 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
     } catch {}
     return null;
   });
+
+  // Real-time Container Width Tracking for fluid responsive auto-scaling of subtitles and overlay elements
+  const [containerWidth, setContainerWidth] = useState<number>(0);
+
+  useEffect(() => {
+    const elem = containerRef.current;
+    if (!elem) return;
+
+    if (elem.clientWidth > 0) {
+      setContainerWidth(elem.clientWidth);
+    }
+
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver((entries) => {
+        for (const entry of entries) {
+          const width = entry.contentRect?.width || entry.contentBoxSize?.[0]?.inlineSize || 0;
+          if (width > 0) {
+            setContainerWidth(Math.round(width));
+          }
+        }
+      });
+      ro.observe(elem);
+      return () => ro.disconnect();
+    } else {
+      const handleResize = () => {
+        if (elem.clientWidth > 0) setContainerWidth(elem.clientWidth);
+      };
+      window.addEventListener('resize', handleResize);
+      return () => window.removeEventListener('resize', handleResize);
+    }
+  }, []);
+
+  const effectivePlayerWidth = isMiniPlayer ? miniPlayerWidth : (containerWidth || containerRef.current?.clientWidth || 0);
 
   const [isDraggingPlayer, setIsDraggingPlayer] = useState(false);
   const [currentDragPos, setCurrentDragPos] = useState<{ x: number; y: number } | null>(null);
@@ -970,11 +1087,11 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
     }
 
     if (theaterToastTimeoutRef.current) clearTimeout(theaterToastTimeoutRef.current);
-    setTheaterToast(nextState ? `${t('theaterMode')} (Aktif)` : t('exitTheaterMode'));
+    setTheaterToast(nextState ? (language === 'en' ? `${t('theaterMode')} (Active)` : `${t('theaterMode')} (Aktif)`) : t('exitTheaterMode'));
     theaterToastTimeoutRef.current = setTimeout(() => {
       setTheaterToast(null);
     }, 1800);
-  }, [isTheaterMode, onToggleTheaterMode, playClick, t]);
+  }, [isTheaterMode, onToggleTheaterMode, playClick, t, language]);
 
   // Menus
   const [showSpeedMenu, setShowSpeedMenu] = useState(false);
@@ -987,6 +1104,352 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
       hasPlayedThisSession.current = true;
     }
   }, [autoPlay, currentEpisode?.id]);
+
+  // Effect to automatically resolve direct .m3u8 stream from backend when Direct HLS server is active
+  useEffect(() => {
+    if (!activeServer?.isDirectHls) {
+      setDirectHlsUrl(null);
+      setIsExtractingDirectHls(false);
+      setDirectHlsError(null);
+      setDirectStreamQuality(null);
+      return;
+    }
+
+    let isMounted = true;
+    setIsExtractingDirectHls(true);
+    setDirectHlsError(null);
+    setDirectStreamQuality(null);
+
+    const tmdbId = media.tmdbId || (media.id && !isNaN(Number(media.id)) ? Number(media.id) : undefined);
+    if (!tmdbId) {
+      setDirectHlsError(language === 'en' ? 'TMDB ID not found for extraction' : 'TMDB ID tidak ditemukan untuk ekstraksi');
+      setIsExtractingDirectHls(false);
+      return;
+    }
+
+    const seasonNum = currentEpisode?.seasonNumber || 1;
+    const epNum = currentEpisode?.episodeNumber || 1;
+
+    fetchDirectStream(tmdbId, media.type || 'movie', seasonNum, epNum)
+      .then((res) => {
+        if (!isMounted) return;
+        if (res.success && res.proxyStreamUrl) {
+          setDirectHlsUrl(res.proxyStreamUrl);
+          if (res.quality) {
+            setDirectStreamQuality(res.quality);
+          }
+          // Automatically bind subtitle track if stream includes valid reachable subtitles and user hasn't chosen one
+          if (res.subtitles && res.subtitles.length > 0 && !activeSubtitleTrack) {
+            const ind = res.subtitles.find((s) => s.label.toLowerCase().includes('ind') || s.file.includes('_ind'));
+            const eng = res.subtitles.find((s) => s.label.toLowerCase().includes('eng') || s.file.includes('_eng'));
+            const target = language === 'id' ? (ind || eng) : (eng || ind);
+            if (target) {
+              const proxyVtt = `/api/stream/proxy?url=${encodeURIComponent(target.file)}`;
+              fetch(proxyVtt, { method: 'GET', signal: AbortSignal.timeout(3000) })
+                .then((r) => {
+                  if (r.ok && isMounted) {
+                    setActiveSubtitleTrack({
+                      id: `stream-sub-${target.label}`,
+                      label: target.label,
+                      language: target.label.toLowerCase().includes('ind') ? 'id' : 'en',
+                      src: proxyVtt,
+                      delaySeconds: 0,
+                    });
+                  }
+                })
+                .catch(() => {});
+            }
+          }
+          if (theaterToastTimeoutRef.current) clearTimeout(theaterToastTimeoutRef.current);
+          setTheaterToast(
+            language === 'en'
+              ? '✨ Ad-Free Native Direct Stream Connected!'
+              : '✨ Jalur Direct HLS Native Bebas Iklan Terhubung!'
+          );
+          theaterToastTimeoutRef.current = setTimeout(() => setTheaterToast(null), 3000);
+        } else {
+          // Direct HLS extraction failed. Perform intelligent auto-failover instead of blocking the user!
+          const isIndo = isIndonesianMedia(media);
+          const fallbackServer = isIndo
+            ? (availableServers.find((s) => !s.isDirectHls && (s.id.includes('videasy') || s.name.toLowerCase().includes('server 5') || s.name.toLowerCase().includes('videasy')))
+               || availableServers.find((s) => !s.isDirectHls && s.id.includes('vidsrc'))
+               || availableServers.find((s) => !s.isDirectHls))
+            : (availableServers.find((s) => !s.isDirectHls && s.id.includes('vidsrc'))
+               || availableServers.find((s) => !s.isDirectHls && s.id.includes('autoembed'))
+               || availableServers.find((s) => !s.isDirectHls));
+
+          if (fallbackServer && onSelectServer) {
+            onSelectServer(fallbackServer);
+            if (theaterToastTimeoutRef.current) clearTimeout(theaterToastTimeoutRef.current);
+            setTheaterToast(
+              language === 'en'
+                ? `⚡ Direct stream unavailable, switched to ${fallbackServer.name.split('•')[0]?.trim() || 'standard server'}`
+                : `⚡ Direct stream belum tersedia, dialihkan otomatis ke ${fallbackServer.name.split('•')[0]?.trim() || 'server alternatif'}`
+            );
+            theaterToastTimeoutRef.current = setTimeout(() => setTheaterToast(null), 3500);
+          } else {
+            setDirectHlsError(res.error || (language === 'en' ? 'Direct stream unavailable for this title' : 'Direct stream belum tersedia untuk judul ini'));
+          }
+        }
+      })
+      .catch((err) => {
+        if (!isMounted) return;
+        const isIndo = isIndonesianMedia(media);
+        const fallbackServer = isIndo
+          ? (availableServers.find((s) => !s.isDirectHls && (s.id.includes('videasy') || s.name.toLowerCase().includes('server 5') || s.name.toLowerCase().includes('videasy')))
+             || availableServers.find((s) => !s.isDirectHls && s.id.includes('vidsrc'))
+             || availableServers.find((s) => !s.isDirectHls))
+          : (availableServers.find((s) => !s.isDirectHls && s.id.includes('vidsrc'))
+             || availableServers.find((s) => !s.isDirectHls && s.id.includes('autoembed'))
+             || availableServers.find((s) => !s.isDirectHls));
+
+        if (fallbackServer && onSelectServer) {
+          onSelectServer(fallbackServer);
+          if (theaterToastTimeoutRef.current) clearTimeout(theaterToastTimeoutRef.current);
+          setTheaterToast(
+            language === 'en'
+              ? `⚡ Direct stream unavailable, switched to ${fallbackServer.name.split('•')[0]?.trim() || 'standard server'}`
+              : `⚡ Direct stream belum tersedia, dialihkan otomatis ke ${fallbackServer.name.split('•')[0]?.trim() || 'server alternatif'}`
+          );
+          theaterToastTimeoutRef.current = setTimeout(() => setTheaterToast(null), 3500);
+        } else {
+          setDirectHlsError(err?.message || 'Extraction error');
+        }
+      })
+      .finally(() => {
+        if (isMounted) setIsExtractingDirectHls(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [activeServer?.id, activeServer?.isDirectHls, media.id, media.tmdbId, media.type, currentEpisode?.id, currentEpisode?.seasonNumber, currentEpisode?.episodeNumber, language]);
+
+  // 🌟 Keyless & Automatic Subtitle Loader:
+  // Automatically loads official Indonesian/English subtitles from public database
+  // with ZERO API key required and ZERO manual interaction!
+  useEffect(() => {
+    if (!isDirectHlsActive) return;
+    if (activeSubtitleTrack) return;
+
+    let isMounted = true;
+    const targetTmdbId = media.tmdbId || media.id;
+    if (!targetTmdbId) return;
+
+    const targetType = (media.type || 'movie') as 'movie' | 'tv' | 'series';
+    const seasonNum = currentEpisode?.seasonNumber || 1;
+    const epNum = currentEpisode?.episodeNumber || 1;
+
+    autoFetchBestSubtitle(
+      {
+        tmdbId: targetTmdbId,
+        type: targetType,
+        season: seasonNum,
+        episode: epNum,
+        imdbId: (media as any).imdb_id,
+      },
+      language === 'id' ? 'id' : 'en'
+    )
+      .then((best) => {
+        if (!isMounted || !best) return;
+        setActiveSubtitleTrack({
+          id: `auto-sub-${best.language}`,
+          label: `${best.label}`,
+          language: best.language,
+          src: best.blobUrl,
+          delaySeconds: 0,
+        });
+        if (theaterToastTimeoutRef.current) clearTimeout(theaterToastTimeoutRef.current);
+        setTheaterToast(
+          language === 'en'
+            ? `💬 Auto Subtitle: ${best.label}`
+            : `💬 Subtitle Otomatis: ${best.label}`
+        );
+        theaterToastTimeoutRef.current = setTimeout(() => setTheaterToast(null), 3000);
+      })
+      .catch((err) => {
+        console.warn('[Cinestream] Auto subtitle search warning:', err);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [activeServer?.isDirectHls, isDirectHlsActive, media.id, media.tmdbId, media.type, currentEpisode?.id, currentEpisode?.seasonNumber, currentEpisode?.episodeNumber, language]);
+
+  // HLS (.m3u8) native player binding with Hls.js
+  const hlsInstanceRef = useRef<Hls | null>(null);
+
+  useEffect(() => {
+    const isHls = typeof videoSource === 'string' && (videoSource.includes('.m3u8') || videoSource.includes('/api/stream/proxy'));
+    const video = videoRef.current;
+
+    if (!isEmbedStream && isHls && video) {
+      if (Hls.isSupported()) {
+        if (hlsInstanceRef.current) {
+          hlsInstanceRef.current.destroy();
+          hlsInstanceRef.current = null;
+        }
+
+        const hls = new Hls({
+          enableWorker: true,
+          lowLatencyMode: true,
+
+          // Buffer Architecture (60s forward buffer, 90s back-buffer for instant scrubbing)
+          maxBufferLength: 60,
+          maxMaxBufferLength: 120,
+          maxBufferSize: 60 * 1000 * 1000, // 60MB max buffer memory
+          maxBufferHole: 0.5,
+          backBufferLength: 90,
+          highBufferWatchdogPeriod: 2,
+          nudgeOffset: 0.1,
+          nudgeMaxRetry: 5,
+
+          // Resilience & Retry Watchdog (Adapted from Google Shaka enterprise streaming specs)
+          manifestLoadingTimeOut: 15000,
+          manifestLoadingMaxRetry: 4,
+          manifestLoadingRetryDelay: 1000,
+          manifestLoadingMaxRetryTimeout: 64000,
+          levelLoadingTimeOut: 15000,
+          levelLoadingMaxRetry: 4,
+          levelLoadingRetryDelay: 1000,
+          levelLoadingMaxRetryTimeout: 64000,
+          fragLoadingTimeOut: 20000,
+          fragLoadingMaxRetry: 6,
+          fragLoadingRetryDelay: 1000,
+          fragLoadingMaxRetryTimeout: 64000,
+
+          // Intelligent Adaptive Bitrate (ABR) Controller with Conservative Headroom
+          abrEwmaDefaultEstimate: 5000000, // 5 Mbps initial bandwidth estimate
+          abrBandWidthFactor: 0.85,        // 85% bandwidth utilization safety margin
+          abrBandWidthUpFactor: 0.70,      // Only step up resolution when 30% headroom exists
+          abrMaxWithRealBitrate: true,
+          progressive: true,
+        });
+
+        hls.loadSource(videoSource);
+        hls.attachMedia(video);
+
+        let mediaRecoveryAttempts = 0;
+        let networkRecoveryAttempts = 0;
+        let recoveryTimer: ReturnType<typeof setTimeout> | null = null;
+
+        hls.on(Hls.Events.FRAG_LOADED, () => {
+          networkRecoveryAttempts = 0;
+          mediaRecoveryAttempts = 0;
+        });
+
+        hls.on(Hls.Events.MANIFEST_PARSED, (_event, data) => {
+          if (data.levels && data.levels.length > 0) {
+            const lvls = data.levels
+              .map((lvl, idx) => ({
+                index: idx,
+                label: lvl.height ? `${lvl.height}p` : `${Math.round(lvl.bitrate / 1000)}k`,
+                height: lvl.height || 0,
+                width: lvl.width || 0,
+                bitrate: lvl.bitrate || 0,
+              }))
+              .sort((a, b) => b.height - a.height || b.bitrate - a.bitrate);
+            setQualityLevels(lvls);
+            if (lvls.length === 1 && lvls[0].height > 0) {
+              setActiveLevelHeight(lvls[0].height);
+            }
+          }
+          if (autoPlay) {
+            video.play().catch(() => {});
+          }
+        });
+
+        hls.on(Hls.Events.LEVEL_LOADED, (_event, data) => {
+          if (data.details?.totalduration && isFinite(data.details.totalduration) && data.details.totalduration > 0) {
+            durationRef.current = data.details.totalduration;
+            setDuration(data.details.totalduration);
+          }
+          if (hls.levels && hls.levels[hls.currentLevel]) {
+            setActiveLevelHeight(hls.levels[hls.currentLevel].height || null);
+          }
+        });
+
+        hls.on(Hls.Events.LEVEL_SWITCHED, (_event, data) => {
+          if (hls.levels && hls.levels[data.level]) {
+            setActiveLevelHeight(hls.levels[data.level].height || null);
+          }
+        });
+
+        hls.on(Hls.Events.ERROR, (_event, data) => {
+          if (data.fatal) {
+            switch (data.type) {
+              case Hls.ErrorTypes.NETWORK_ERROR:
+                if (networkRecoveryAttempts < 3) {
+                  networkRecoveryAttempts++;
+                  console.warn(`[Cinestream HLS] Network glitch detected. Initiating exponential recovery attempt ${networkRecoveryAttempts}/3...`);
+                  if (recoveryTimer) clearTimeout(recoveryTimer);
+                  recoveryTimer = setTimeout(() => {
+                    if (hlsInstanceRef.current) {
+                      hls.startLoad();
+                    }
+                  }, 1000 * networkRecoveryAttempts);
+                } else {
+                  console.error('[Cinestream HLS] Max network recoveries reached. Halting stream.');
+                  hls.destroy();
+                  hlsInstanceRef.current = null;
+                }
+                break;
+
+              case Hls.ErrorTypes.MEDIA_ERROR:
+                if (mediaRecoveryAttempts === 0) {
+                  mediaRecoveryAttempts++;
+                  console.warn('[Cinestream HLS] Media error encountered. Attempting primary recoverMediaError()...');
+                  hls.recoverMediaError();
+                } else if (mediaRecoveryAttempts === 1) {
+                  mediaRecoveryAttempts++;
+                  console.warn('[Cinestream HLS] Secondary media error. Swapping audio codec and recovering...');
+                  hls.swapAudioCodec();
+                  hls.recoverMediaError();
+                } else {
+                  console.error('[Cinestream HLS] Unrecoverable media decoding error.');
+                  hls.destroy();
+                  hlsInstanceRef.current = null;
+                }
+                break;
+
+              default:
+                console.error('[Cinestream HLS] Fatal unhandled error:', data);
+                hls.destroy();
+                hlsInstanceRef.current = null;
+                break;
+            }
+          } else if (data.details === Hls.ErrorDetails.BUFFER_STALLED_ERROR) {
+            // Self-healing buffer watchdog: gently micro-nudge playhead forward to skip micro-gaps seamlessly
+            if (video && !video.paused && video.readyState >= 2) {
+              video.currentTime = Math.min(video.duration || Infinity, video.currentTime + 0.1);
+            }
+          }
+        });
+
+        hlsInstanceRef.current = hls;
+
+        return () => {
+          if (recoveryTimer) clearTimeout(recoveryTimer);
+          if (hlsInstanceRef.current) {
+            hlsInstanceRef.current.destroy();
+            hlsInstanceRef.current = null;
+          }
+          setQualityLevels([]);
+          setCurrentQualityIndex(-1);
+          setActiveLevelHeight(null);
+          setNativeResolution(null);
+        };
+      } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+        // Native Safari HLS
+        video.src = videoSource;
+      }
+    } else {
+      if (hlsInstanceRef.current) {
+        hlsInstanceRef.current.destroy();
+        hlsInstanceRef.current = null;
+      }
+    }
+  }, [isEmbedStream, videoSource, autoPlay]);
 
   // If autoPlay is enabled on embed iframe, broadcast play signals after mount
   useEffect(() => {
@@ -1082,7 +1545,66 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
     setIsBuffering(false);
     hasVerifiedTimeRef.current = false;
     setHasVerifiedTime(false);
+    setActiveSubtitleTrack(null);
   }, [currentEpisode?.id, autoPlay, initialDuration]);
+
+  // Subtitle cue fetcher and parser effect
+  useEffect(() => {
+    if (!activeSubtitleTrack?.src) {
+      setParsedSubtitleCues([]);
+      setActiveCueText(null);
+      return;
+    }
+
+    let isCancelled = false;
+    fetch(activeSubtitleTrack.src, { signal: AbortSignal.timeout(8000) })
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.text();
+      })
+      .then((rawText) => {
+        if (isCancelled) return;
+        const cues = parseSubtitles(rawText);
+        setParsedSubtitleCues(cues);
+      })
+      .catch((err) => {
+        if (isCancelled) return;
+        console.warn('[Cinestream] Subtitle source unreachable:', err);
+        setParsedSubtitleCues([]);
+        setActiveCueText(null);
+      });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [activeSubtitleTrack?.src]);
+
+  // Real-time subtitle cue matcher synced with currentTime & delaySeconds
+  useEffect(() => {
+    if (parsedSubtitleCues.length === 0 || !activeSubtitleTrack) {
+      if (activeCueText !== null) setActiveCueText(null);
+      return;
+    }
+
+    const effectiveTime = currentTime + (activeSubtitleTrack.delaySeconds || 0);
+    const matchingCue = parsedSubtitleCues.find(
+      (c) => effectiveTime >= c.start && effectiveTime <= c.end
+    );
+
+    const newText = matchingCue ? matchingCue.text : null;
+    if (newText !== activeCueText) {
+      setActiveCueText(newText);
+    }
+  }, [currentTime, parsedSubtitleCues, activeSubtitleTrack?.delaySeconds, activeCueText]);
+
+  // Keep native HTML5 textTracks mode hidden so browser native cue rendering does not duplicate custom overlay
+  useEffect(() => {
+    if (!videoRef.current) return;
+    const tracks = videoRef.current.textTracks;
+    for (let i = 0; i < tracks.length; i++) {
+      tracks[i].mode = activeSubtitleTrack ? 'hidden' : 'disabled';
+    }
+  }, [activeSubtitleTrack]);
 
   const handleEpisodeEnded = useCallback((isExplicitEnded = false, force = false) => {
     if (hasTriggeredEndRef.current) {
@@ -1603,9 +2125,12 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
   }, [language, isMiniPlayer]);
 
   const isHoveringControlsRef = useRef(false);
+  const lastMousePosRef = useRef<{ x: number; y: number } | null>(null);
   const [isPartyInteracting, setIsPartyInteracting] = useState(false);
   const isPartyInteractingRef = useRef(false);
   isPartyInteractingRef.current = isPartyInteracting;
+  const isSubtitleOpenRef = useRef(false);
+  isSubtitleOpenRef.current = isSubtitleModalOpen;
 
   // Listen to Watch Party modal hover, focus, and drag interaction events
   useEffect(() => {
@@ -1653,7 +2178,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
       !isFullscreen &&
       !isPortraitFullscreen;
 
-    if (isPartyInteractingRef.current || isDesktopMouseHover) return;
+    if (isPartyInteractingRef.current || isDesktopMouseHover || isSubtitleOpenRef.current) return;
 
     if (isFullscreen || isPortraitFullscreen || isTheaterMode || isPlaying || isActivelyWatching) {
       controlsTimeoutRef.current = setTimeout(() => {
@@ -1664,15 +2189,29 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
           !isFullscreen &&
           !isPortraitFullscreen;
 
-        if (!stillDesktopHover && !isPartyInteractingRef.current) {
+        if (!stillDesktopHover && !isPartyInteractingRef.current && !isSubtitleOpenRef.current) {
+          isHoveringControlsRef.current = false;
           setShowControls(false);
           setShowSpeedMenu(false);
+          setShowQualityMenu(false);
         }
       }, 3000);
     }
   }, [isFullscreen, isPortraitFullscreen, isTheaterMode, isPlaying, isActivelyWatching]);
 
-  const handleMouseMove = useCallback(() => {
+  const handleMouseMove = useCallback((e?: MouseEvent | React.MouseEvent) => {
+    if (e && 'clientX' in e && typeof e.clientX === 'number') {
+      if (lastMousePosRef.current) {
+        const dx = Math.abs(e.clientX - lastMousePosRef.current.x);
+        const dy = Math.abs(e.clientY - lastMousePosRef.current.y);
+        // Ignore synthetic or sub-pixel mousemove events dispatched by Chromium on DOM mutation / layout shift
+        if (dx < 3 && dy < 3) {
+          return;
+        }
+      }
+      lastMousePosRef.current = { x: e.clientX, y: e.clientY };
+    }
+
     setShowControls(true);
     resetHideTimer();
   }, [resetHideTimer]);
@@ -1702,11 +2241,16 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
     resetHideTimer();
   }, [resetHideTimer]);
 
-  // Auto-hide controls after entering fullscreen / theater mode or restore when exiting
+  // Auto-hide controls after entering/exiting fullscreen or theater mode
   useEffect(() => {
-    if (isFullscreen || isPortraitFullscreen || isTheaterMode) {
-      isHoveringControlsRef.current = false;
-      setShowControls(true);
+    isHoveringControlsRef.current = false;
+    setShowControls(true);
+    resetHideTimer();
+  }, [isFullscreen, isPortraitFullscreen, isTheaterMode]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Synchronize controls visibility when playback state changes
+  useEffect(() => {
+    if (isPlaying) {
       resetHideTimer();
     } else {
       setShowControls(true);
@@ -1714,16 +2258,16 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
         clearTimeout(controlsTimeoutRef.current);
       }
     }
-  }, [isFullscreen, isPortraitFullscreen, isTheaterMode, resetHideTimer]);
+  }, [isPlaying, resetHideTimer]);
 
   // Window-level mouse move, pointer/touch, and keydown listeners in fullscreen / theater mode for reliable cursor and tap detection
   useEffect(() => {
     if (!isFullscreen && !isPortraitFullscreen && !isTheaterMode) return;
 
     const handleWindowMouseMove = (e: MouseEvent) => {
-      // If mouse is within or over Watch Party modal, preserve cursor and pause hide timer
+      // If mouse is within or over Watch Party modal or Subtitle panel, preserve cursor and pause hide timer
       const target = e.target as HTMLElement | null;
-      if (target && target.closest('[data-watch-party-modal]')) {
+      if (target && (target.closest('[data-watch-party-modal]') || target.closest('[data-subtitle-panel]'))) {
         if (!isPartyInteractingRef.current) {
           isPartyInteractingRef.current = true;
           setIsPartyInteracting(true);
@@ -1735,27 +2279,31 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
         return;
       }
 
-      if (isPartyInteractingRef.current) {
+      if (isPartyInteractingRef.current && !isSubtitleOpenRef.current) {
         isPartyInteractingRef.current = false;
         setIsPartyInteracting(false);
       }
-      handleMouseMove();
+      handleMouseMove(e);
     };
 
     const handleWindowPointerDown = (e: Event) => {
-      // Avoid interrupting Watch Party modal interaction
+      // Avoid interrupting Watch Party modal or Subtitle panel interaction
       const target = (e as PointerEvent).target as HTMLElement | null;
-      if (target && target.closest('[data-watch-party-modal]')) {
+      if (target && (target.closest('[data-watch-party-modal]') || target.closest('[data-subtitle-panel]'))) {
         return;
       }
       isHoveringControlsRef.current = false;
-      handleMouseMove();
+      if (e instanceof MouseEvent) {
+        lastMousePosRef.current = { x: e.clientX, y: e.clientY };
+      }
+      setShowControls(true);
+      resetHideTimer();
     };
 
     const handleWindowKeyDown = (e: KeyboardEvent) => {
-      // Prevent cursor from hiding while user is typing in Watch Party chat
+      // Prevent cursor from hiding while user is typing in Watch Party chat or Subtitle inputs
       const target = e.target as HTMLElement | null;
-      if (target && target.closest('[data-watch-party-modal]')) {
+      if (target && (target.closest('[data-watch-party-modal]') || target.closest('[data-subtitle-panel]'))) {
         if (!isPartyInteractingRef.current) {
           isPartyInteractingRef.current = true;
           setIsPartyInteracting(true);
@@ -1775,11 +2323,13 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
       window.removeEventListener('pointerdown', handleWindowPointerDown);
       window.removeEventListener('keydown', handleWindowKeyDown, true);
     };
-  }, [isFullscreen, isPortraitFullscreen, isTheaterMode, handleMouseMove]);
+  }, [isFullscreen, isPortraitFullscreen, isTheaterMode, handleMouseMove, resetHideTimer]);
 
 
   const togglePlay = useCallback(() => {
     playClick();
+    setShowSpeedMenu(false);
+    setShowQualityMenu(false);
     setIsPlaying((prev) => {
       const nextPlay = !prev;
       setIsActivelyWatching(nextPlay);
@@ -2352,13 +2902,28 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
     setShowSpeedMenu(false);
   };
 
+  const handleQualityChange = useCallback((levelIdx: number) => {
+    playClick();
+    setCurrentQualityIndex(levelIdx);
+    if (hlsInstanceRef.current) {
+      hlsInstanceRef.current.currentLevel = levelIdx;
+    }
+    setShowQualityMenu(false);
+    const label = levelIdx === -1
+      ? (language === 'en' ? 'Auto' : 'Otomatis')
+      : (qualityLevels.find((q) => q.index === levelIdx)?.label || 'HD');
+    if (theaterToastTimeoutRef.current) clearTimeout(theaterToastTimeoutRef.current);
+    setTheaterToast(`${language === 'en' ? 'Quality set to:' : 'Kualitas diubah ke:'} ${label}`);
+    theaterToastTimeoutRef.current = setTimeout(() => setTheaterToast(null), 2000);
+  }, [playClick, language, qualityLevels]);
+
   // Keyboard Shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const activeTag = (document.activeElement?.tagName || '').toLowerCase();
       if (activeTag === 'input' || activeTag === 'textarea') return;
 
-      const playerKeys = [' ', 'Space', 'f', 'F', 't', 'T', 'Escape', 'm', 'M', 'ArrowLeft', 'ArrowRight', 'p', 'P', 's', 'S', 'n', 'N', 'z', 'Z'];
+      const playerKeys = [' ', 'Space', 'f', 'F', 't', 'T', 'Escape', 'm', 'M', 'c', 'C', 'ArrowLeft', 'ArrowRight', 'p', 'P', 's', 'S', 'n', 'N', 'z', 'Z'];
       if (playerKeys.includes(e.key) || playerKeys.includes(e.code)) {
         setShowControls(true);
         resetHideTimer();
@@ -2389,6 +2954,11 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
         e.preventDefault();
         toggleTheaterMode();
       } else if (e.key === 'Escape') {
+        if (isSubtitleModalOpen) {
+          e.preventDefault();
+          setIsSubtitleModalOpen(false);
+          return;
+        }
         if (isFullscreen) {
           e.preventDefault();
           toggleFullscreen();
@@ -2399,6 +2969,11 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
       } else if (e.key === 'm' || e.key === 'M') {
         e.preventDefault();
         toggleMute();
+      } else if (e.key === 'c' || e.key === 'C') {
+        if (!e.ctrlKey && !e.metaKey && !e.altKey && !isEmbedStream) {
+          e.preventDefault();
+          setIsSubtitleModalOpen((prev) => !prev);
+        }
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
         handleSkip(-10);
@@ -2443,7 +3018,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isPlaying, isSleeping, isEmbedStream, togglePlay, duration, isFullscreen, isTheaterMode, isMiniPlayer, toggleTheaterMode, onToggleMiniPlayer, onOpenWatchParty, handleSmartFailover, resetHideTimer, nextEpisode, prevEpisode, onNextEpisode, onPrevEpisode, triggerNextEpisode, triggerPrevEpisode]);
+  }, [isPlaying, isSleeping, isEmbedStream, isSubtitleModalOpen, togglePlay, duration, isFullscreen, isTheaterMode, isMiniPlayer, toggleTheaterMode, onToggleMiniPlayer, onOpenWatchParty, handleSmartFailover, resetHideTimer, nextEpisode, prevEpisode, onNextEpisode, onPrevEpisode, triggerNextEpisode, triggerPrevEpisode]);
 
   const handleTimeUpdate = () => {
     if (!videoRef.current) return;
@@ -2514,6 +3089,103 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
     handleEpisodeEnded(true);
   };
 
+  const safeDuration = isFinite(duration) && duration > 0 ? duration : (isFinite(initialDuration) && initialDuration > 0 ? initialDuration : 100);
+  const progressPercent = Math.min(100, Math.max(0, (currentTime / (safeDuration || 1)) * 100));
+  const bufferPercent = Math.min(100, Math.max(0, (buffered / (safeDuration || 1)) * 100));
+
+  const qualityDisplayLabel = (() => {
+    if (currentQualityIndex === -1) {
+      return activeLevelHeight ? `Auto (${activeLevelHeight}p)` : 'Auto';
+    }
+    const found = qualityLevels.find((q) => q.index === currentQualityIndex);
+    return found ? found.label : (activeServer?.quality?.split(' ')[0] || 'HD');
+  })();
+
+  const streamQualityBadge = useMemo(() => {
+    // 1. If we have parsed HLS quality levels, find the maximum resolution available in the stream
+    if (qualityLevels.length > 0) {
+      // qualityLevels is sorted descending by height and bitrate, so index 0 has the maximum resolution
+      const top = qualityLevels[0];
+      const h = top.height || 0;
+      const w = top.width || 0;
+
+      if (h >= 2100 || w >= 3800) return '4K UHD';
+      if (h >= 1400 || w >= 2500) return '2K QHD';
+      if (h >= 800 || w >= 1800) return '1080P FHD';
+      if (h >= 650 || w >= 1200) return '720P HD';
+      if (h >= 440 || w >= 700) return '480P SD';
+      if (h >= 340) return '360P SD';
+      if (h > 0) return `${h}P`;
+    }
+
+    // 2. If native HTML5 video has loaded dimensions (e.g. Safari HLS or direct mp4)
+    if (nativeResolution && nativeResolution.height > 0) {
+      const h = nativeResolution.height;
+      const w = nativeResolution.width;
+
+      if (h >= 2100 || w >= 3800) return '4K UHD';
+      if (h >= 1400 || w >= 2500) return '2K QHD';
+      if (h >= 800 || w >= 1800) return '1080P FHD';
+      if (h >= 650 || w >= 1200) return '720P HD';
+      if (h >= 440 || w >= 700) return '480P SD';
+      if (h >= 340) return '360P SD';
+      if (h > 0) return `${h}P`;
+    }
+
+    // 3. If direct stream resolver probed the upstream master playlist
+    if (directStreamQuality) {
+      const qLower = directStreamQuality.toLowerCase();
+      if (qLower.includes('2160') || qLower.includes('4k')) return '4K UHD';
+      if (qLower.includes('1440') || qLower.includes('2k')) return '2K QHD';
+      if (qLower.includes('1080')) return '1080P FHD';
+      if (qLower.includes('720')) return '720P HD';
+      if (qLower.includes('480')) return '480P SD';
+      if (qLower.includes('360')) return '360P SD';
+      const match = directStreamQuality.match(/(\d+)p/i);
+      if (match) return `${match[1]}P`;
+    }
+
+    // 4. If currently extracting direct HLS stream
+    if (isDirectHlsActive && isExtractingDirectHls) {
+      return language === 'en' ? 'CHECKING...' : 'MEMERIKSA...';
+    }
+
+    // 5. If direct HLS is active but resolution not parsed yet
+    if (isDirectHlsActive) {
+      return 'DIRECT HLS';
+    }
+
+    // 6. Default fallback from media.quality or '1080P FHD'
+    return media.quality || '1080P FHD';
+  }, [qualityLevels, nativeResolution, directStreamQuality, isDirectHlsActive, isExtractingDirectHls, language, media.quality]);
+
+  const handlePlayerDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const file = e.dataTransfer?.files?.[0];
+    if (!file) return;
+    if (file.name.endsWith('.srt') || file.name.endsWith('.vtt')) {
+      playClick();
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const content = event.target?.result as string;
+        if (content) {
+          const blobUrl = createSubtitleBlobUrl(content);
+          const fileName = file.name.replace(/\.(srt|vtt)$/i, '');
+          setActiveSubtitleTrack({
+            id: `custom-file-${Date.now()}`,
+            label: language === 'en' ? `Local File: ${fileName.slice(0, 24)}` : `File Lokal: ${fileName.slice(0, 24)}`,
+            language: 'id',
+            src: blobUrl,
+            delaySeconds: 0,
+          });
+          if (theaterToastTimeoutRef.current) clearTimeout(theaterToastTimeoutRef.current);
+          setTheaterToast(language === 'en' ? `📁 Active subtitle: ${fileName}` : `📁 Subtitle aktif: ${fileName}`);
+          theaterToastTimeoutRef.current = setTimeout(() => setTheaterToast(null), 3000);
+        }
+      };
+      reader.readAsText(file);
+    }
+  };
 
   return (
     <div className={isMiniPlayer ? 'contents' : 'space-y-3 w-full'}>
@@ -2531,14 +3203,29 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
       <div
         ref={containerRef}
         data-miniplayer={isMiniPlayer ? 'true' : 'false'}
-        onMouseMove={handleMouseMove}
-        onMouseEnter={() => { isMouseOverPlayer.current = true; }}
-        onMouseLeave={() => { isMouseOverPlayer.current = false; }}
-        onPointerDown={() => {
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={handlePlayerDrop}
+        onMouseMove={(e) => handleMouseMove(e)}
+        onMouseEnter={() => {
+          isMouseOverPlayer.current = true;
+        }}
+        onMouseLeave={() => {
+          isMouseOverPlayer.current = false;
+          isHoveringControlsRef.current = false;
+          lastMousePosRef.current = null;
+          if (isPlaying || isActivelyWatching) {
+            setShowControls(false);
+            setShowSpeedMenu(false);
+            setShowQualityMenu(false);
+          }
+        }}
+        onPointerDown={(e) => {
           isMouseOverPlayer.current = true;
           hasInteractedWithPlayer.current = true;
           hasPlayedThisSession.current = true;
-          handleMouseMove();
+          lastMousePosRef.current = { x: e.clientX, y: e.clientY };
+          setShowControls(true);
+          resetHideTimer();
         }}
         onDoubleClick={isMiniPlayer ? onToggleMiniPlayer : toggleFullscreen}
         className={`overflow-hidden bg-black select-none group ${
@@ -2562,8 +3249,9 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
             ? 'relative w-full max-w-[calc(80vh*16/9)] max-h-[80vh] aspect-video mx-auto rounded-none sm:rounded-2xl border-none shadow-2xl'
             : 'relative w-full rounded-2xl sm:rounded-3xl shadow-2xl border border-white/[0.08] aspect-video'
         }`}
-        style={
-          isFullscreen && isPortraitFullscreen
+        style={{
+          containerType: 'inline-size',
+          ...(isFullscreen && isPortraitFullscreen
             ? {
                 // CSS rotation fallback: rotate player 90° to simulate landscape on portrait mobile
                 position: 'fixed',
@@ -2602,8 +3290,8 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                     }
                   : {}),
               }
-            : undefined
-        }
+            : {}),
+        }}
       >
       {/* ── Danmaku Floating Timed Comments ── */}
       {!isMiniPlayer && (
@@ -2612,13 +3300,11 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
           seasonEpisodeKey={currentEpisode ? `s${currentEpisode.seasonNumber ?? 1}e${currentEpisode.episodeNumber}` : 'movie'}
           currentTime={currentTime}
           isPlaying={isPlaying}
-          showControls={showControls}
           isFullscreen={isFullscreen || isPortraitFullscreen}
           isTheaterMode={isTheaterMode}
-          isSleeping={isSleeping}
-          onControlsMouseEnter={handleControlsMouseEnter}
-          onControlsMouseLeave={handleControlsMouseLeave}
-          onMouseMove={handleMouseMove}
+          isEnabled={isDanmakuEnabled}
+          isInputOpen={isDanmakuInputOpen}
+          onSetIsInputOpen={setIsDanmakuInputOpen}
         />
       )}
 
@@ -2788,13 +3474,15 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
         </div>
       )}
 
-      {/* Soft Ambient Background Reflection */}
-      <div
-        className={`absolute -inset-10 bg-cover bg-center pointer-events-none transition-all duration-1000 -z-10 ${
-          isTheaterMode ? 'opacity-45 blur-3xl scale-110' : 'opacity-25 blur-3xl'
-        }`}
-        style={{ backgroundImage: `url(${media.backdrop})` }}
-      />
+      {/* Soft Ambient Background Reflection (Disabled in fullscreen to guarantee pure pitch-black cinema black bars) */}
+      {!isFullscreen && (
+        <div
+          className={`absolute -inset-10 bg-cover bg-center pointer-events-none transition-all duration-1000 -z-10 ${
+            isTheaterMode ? 'opacity-45 blur-3xl scale-110' : 'opacity-25 blur-3xl'
+          }`}
+          style={{ backgroundImage: `url(${media.backdrop})` }}
+        />
+      )}
 
       {/* Video Content: Native HTML5 Video OR Sandboxed Iframe Embed */}
       {isEmbedStream ? (
@@ -2891,7 +3579,9 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                 <div className="flex items-center gap-1 bg-cinema-950/90 backdrop-blur-md p-1 rounded-full border border-white/10 shadow-lg flex-shrink-0">
                   {availableServers.map((srv, idx) => {
                     const isActive = srv.id === activeServer.id;
-                    const label = `S${idx + 1}`;
+                    const isDirect = Boolean(srv.isDirectHls);
+                    const srvNumMatch = srv.name.match(/Server (\d+)/);
+                    const label = isDirect ? '⚡ Direct' : `S${srvNumMatch ? srvNumMatch[1] : idx}`;
                     const localizedName = formatServerName(srv.name, language);
                     const cleanName = localizedName.split('•')[1]?.trim() || localizedName;
                     return (
@@ -2906,8 +3596,12 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                         }}
                         className={`flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-medium transition-all cursor-pointer whitespace-nowrap ${
                           isActive
-                            ? 'bg-[#E50914] text-white font-bold shadow-glow-red'
-                            : 'hover:bg-white/15 text-slate-300'
+                            ? isDirect
+                              ? 'bg-emerald-600 text-white font-bold shadow-lg shadow-emerald-500/30 border border-emerald-400/50'
+                              : 'bg-[#E50914] text-white font-bold shadow-glow-red'
+                            : isDirect
+                              ? 'bg-emerald-950/40 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/20'
+                              : 'hover:bg-white/15 text-slate-300'
                         }`}
                         title={`${formatServerName(srv.name, language)} (${srv.quality})`}
                       >
@@ -2924,18 +3618,18 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                 </div>
 
                 {/* Server 5 PC Browser Quick Tip */}
-                {(activeServer.id.includes('smashy') || activeServer.name.includes('Server 5') || activeServer.name.includes('SmashyStream') || activeServer.name.includes('AnyEmbed')) && (
+                {(activeServer.id.includes('videasy') || activeServer.id.includes('smashy') || activeServer.name.includes('Server 5') || activeServer.name.includes('Videasy') || activeServer.name.includes('AnyEmbed')) && (
                   <div
                     className="hidden xl:flex items-center gap-1.5 bg-cyan-950/80 border border-cyan-500/40 text-cyan-200 text-[10px] px-2.5 py-1 rounded-full backdrop-blur-md shadow-md cursor-help flex-shrink-0"
                     title={
                       language === 'en'
-                        ? 'Tip: If Server 5 is loading on PC, click "Tap to continue" inside the player, or pause your AdBlocker.'
-                        : 'Tips: Jika Server 5 loading lama di PC, klik "Tap to continue" di player atau jeda sejenak AdBlocker.'
+                        ? 'Tip: Server 5 supports Multi-Subtitle & Sub Indo with customized streaming engines.'
+                        : 'Tips: Server 5 mendukung Multi-Subtitle & Sub Indo dengan performa transmisi stabil.'
                     }
                   >
                     <span>💡</span>
                     <span className="font-semibold text-cyan-300">
-                      {language === 'en' ? 'Click "Tap to continue" if loading' : 'Klik "Tap to continue" jika loading'}
+                      {language === 'en' ? 'Sub Indo & Multi-Audio Ready' : 'Sub Indo & Multi-Audio Siap'}
                     </span>
                   </div>
                 )}
@@ -2973,6 +3667,40 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                 {onOpenWatchParty && (
                   <WatchPartyButton onClick={onOpenWatchParty} variant="compact" />
                 )}
+
+                {/* Danmaku Floating Comments & Timed Comment Unified Pill for Embed Streams */}
+                <div className="flex items-center bg-cinema-950/85 hover:bg-black/90 backdrop-blur-md rounded-full border border-white/10 p-0.5 shadow-lg flex-shrink-0">
+                  <button
+                    type="button"
+                    onClick={toggleDanmaku}
+                    onMouseEnter={playHover}
+                    className={`flex items-center gap-1.5 px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-[11px] font-medium transition-all cursor-pointer ${
+                      isDanmakuEnabled
+                        ? 'bg-cyan-500/25 text-cyan-300 font-semibold shadow-sm'
+                        : 'text-slate-400 hover:text-white hover:bg-white/10'
+                    }`}
+                    title={isDanmakuEnabled ? 'Danmaku ON' : 'Danmaku OFF'}
+                  >
+                    {isDanmakuEnabled ? <Eye className="w-3 h-3 text-cyan-400" /> : <EyeOff className="w-3 h-3 text-slate-400" />}
+                    <span className="hidden sm:inline font-light">{isDanmakuEnabled ? 'Danmaku' : 'Danmaku Off'}</span>
+                  </button>
+
+                  {isDanmakuEnabled && (
+                    <>
+                      <span className="w-[1px] h-3 bg-white/15 mx-0.5" />
+                      <button
+                        type="button"
+                        onClick={() => { playClick(); setIsDanmakuInputOpen(true); }}
+                        onMouseEnter={playHover}
+                        className="flex items-center gap-1.5 px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-[11px] font-light text-slate-300 hover:text-white hover:bg-white/10 transition-all cursor-pointer"
+                        title={language === 'en' ? 'Write Timed Comment' : 'Tulis Komentar di Menit Ini'}
+                      >
+                        <MessageSquare className="w-3 h-3 text-cyan-400" />
+                        <span className="hidden md:inline">{language === 'en' ? 'Comment' : 'Komentar'}</span>
+                      </button>
+                    </>
+                  )}
+                </div>
 
                 {/* Sleep Timer Button for Embed Streams */}
                 <button
@@ -3085,9 +3813,16 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                 ? 'pointer-events-auto cursor-none'
                 : 'pointer-events-none'
             }`}
-            onMouseMove={handleMouseMove}
-            onPointerDown={handleMouseMove}
-            onTouchStart={handleMouseMove}
+            onMouseMove={(e) => handleMouseMove(e)}
+            onPointerDown={(e) => {
+              lastMousePosRef.current = { x: e.clientX, y: e.clientY };
+              setShowControls(true);
+              resetHideTimer();
+            }}
+            onTouchStart={() => {
+              setShowControls(true);
+              resetHideTimer();
+            }}
             onDoubleClick={toggleFullscreen}
           />
 
@@ -3119,58 +3854,265 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
           />
         </div>
       ) : (
-        <video
-          key={videoSource}
-          ref={videoRef}
-          src={videoSource}
-          autoPlay={autoPlay}
-          playsInline
-          onClick={togglePlay}
-          onPlay={() => {
-            setIsPlaying(true);
-            setIsActivelyWatching(true);
-            hasPlayedThisSession.current = true;
-            hasInteractedWithPlayer.current = true;
-            if (partyStatus === 'connected' && !isRemoteSyncRef.current) {
-              sendPartySignal({
-                type: 'play',
-                currentTime: videoRef.current?.currentTime,
-                timestamp: Date.now(),
-              });
+        <>
+          {/* Direct HLS Extraction Loading Overlay */}
+          {isDirectHlsActive && isExtractingDirectHls && (
+            <div className="absolute inset-0 z-40 bg-cinema-950/90 backdrop-blur-md flex flex-col items-center justify-center gap-4 p-6 text-center animate-in fade-in duration-300 pointer-events-auto">
+              <div className="relative flex items-center justify-center">
+                <div className="w-16 h-16 rounded-full border-2 border-emerald-500/20 border-t-emerald-400 animate-spin" />
+                <span className="absolute text-xl">⚡</span>
+              </div>
+              <div className="space-y-1.5 max-w-sm">
+                <h4 className="text-white font-display font-semibold text-sm sm:text-base tracking-wide flex items-center justify-center gap-2">
+                  <span>{language === 'en' ? 'Connecting Direct Stream' : 'Menghubungkan Stream Direct HLS'}</span>
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 font-mono">
+                    No Ads
+                  </span>
+                </h4>
+                <p className="text-xs text-slate-400">
+                  {language === 'en'
+                    ? 'Resolving master .m3u8 playlist & bypass proxy...'
+                    : 'Mengekstrak playlist .m3u8 & menyiapkan proxy bypass iklan...'}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Direct HLS Extraction Error / Fallback Overlay */}
+          {isDirectHlsActive && !isExtractingDirectHls && directHlsError && (
+            <div className="absolute inset-0 z-40 bg-cinema-950/95 backdrop-blur-md flex flex-col items-center justify-center gap-4 p-6 text-center animate-in fade-in duration-300 pointer-events-auto">
+              <div className="w-12 h-12 rounded-full bg-red-500/20 border border-red-500/40 flex items-center justify-center text-red-400">
+                <ShieldAlert className="w-6 h-6" />
+              </div>
+              <div className="space-y-1.5 max-w-md">
+                <h4 className="text-white font-display font-semibold text-sm sm:text-base">
+                  {language === 'en' ? 'Direct Stream Unavailable' : 'Direct Stream Belum Tersedia'}
+                </h4>
+                <p className="text-xs text-slate-400">
+                  {language === 'en'
+                    ? 'This title does not have a direct HLS source yet. Please switch to standard server.'
+                    : isIndonesianMedia(media)
+                    ? 'Judul ini belum memiliki sumber direct HLS. Silakan beralih ke Server 5 (Videasy: Sub Indo) untuk menonton.'
+                    : 'Judul ini belum memiliki sumber direct HLS. Silakan beralih ke server standar untuk menonton.'}
+                </p>
+              </div>
+              <div className="flex items-center gap-3">
+                {(() => {
+                  const isIndo = isIndonesianMedia(media);
+                  const fallbackServer = isIndo
+                    ? (availableServers.find((s) => !s.isDirectHls && (s.id.includes('videasy') || s.name.toLowerCase().includes('server 5') || s.name.toLowerCase().includes('videasy')))
+                       || availableServers.find((s) => !s.isDirectHls && s.id.includes('vidsrc'))
+                       || availableServers.find((s) => !s.isDirectHls))
+                    : (availableServers.find((s) => !s.isDirectHls && s.id.includes('vidsrc'))
+                       || availableServers.find((s) => !s.isDirectHls && s.id.includes('autoembed'))
+                       || availableServers.find((s) => !s.isDirectHls));
+
+                  if (!fallbackServer) return null;
+                  const label = isIndo
+                    ? (language === 'en' ? 'Switch to Server 5 (Videasy Ultra)' : 'Beralih ke Server 5 (Videasy: Sub Indo)')
+                    : (language === 'en' ? 'Switch to Server 1 (VidSrc)' : 'Beralih ke Server 1 (VidSrc)');
+
+                  return (
+                    <button
+                      onClick={() => {
+                        playClick();
+                        onSelectServer?.(fallbackServer);
+                      }}
+                      className="flex items-center gap-2 px-4 py-2 rounded-full bg-[#E50914] hover:bg-[#F40612] text-white text-xs font-semibold shadow-glow-red transition-all cursor-pointer"
+                    >
+                      <span>{label}</span>
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  );
+                })()}
+                <button
+                  onClick={() => {
+                    setDirectHlsError(null);
+                    setIsExtractingDirectHls(true);
+                  }}
+                  className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-medium transition-all cursor-pointer"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>{language === 'en' ? 'Retry' : 'Coba Lagi'}</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          <video
+            key={isDirectHlsActive ? `direct-${media.id}-${currentEpisode?.id || 'movie'}` : videoSource}
+            ref={videoRef}
+            src={
+              typeof videoSource === 'string' &&
+              (videoSource.includes('.m3u8') || videoSource.includes('/api/stream/proxy')) &&
+              Hls.isSupported()
+                ? undefined
+                : (isDirectHlsActive && !directHlsUrl ? undefined : videoSource)
             }
-          }}
-          onPause={() => {
-            handleNativePause();
-            setIsActivelyWatching(false);
-            if (partyStatus === 'connected' && !isRemoteSyncRef.current) {
-              sendPartySignal({
-                type: 'pause',
-                currentTime: videoRef.current?.currentTime,
-                timestamp: Date.now(),
-              });
-            }
-          }}
-          onEnded={() => {
-            setIsActivelyWatching(false);
-            handleNativeEnded();
-          }}
-          onWaiting={() => setIsBuffering(true)}
-          onPlaying={() => {
-            setIsBuffering(false);
-            setIsActivelyWatching(true);
-            hasPlayedThisSession.current = true;
-            hasInteractedWithPlayer.current = true;
-          }}
-          onTimeUpdate={handleTimeUpdate}
-          onLoadedMetadata={() => {
-            if (videoRef.current?.duration && !isNaN(videoRef.current.duration) && videoRef.current.duration > 0) {
-              durationRef.current = videoRef.current.duration;
-              setDuration(videoRef.current.duration);
-              if (autoPlay) videoRef.current.play().catch(() => {});
-            }
-          }}
-          className="w-full h-full object-contain cursor-pointer"
-        />
+            autoPlay={autoPlay}
+            preload="auto"
+            playsInline
+            crossOrigin="anonymous"
+            onClick={togglePlay}
+            onPlay={() => {
+              setIsPlaying(true);
+              setIsActivelyWatching(true);
+              hasPlayedThisSession.current = true;
+              hasInteractedWithPlayer.current = true;
+              if (partyStatus === 'connected' && !isRemoteSyncRef.current) {
+                sendPartySignal({
+                  type: 'play',
+                  currentTime: videoRef.current?.currentTime,
+                  timestamp: Date.now(),
+                });
+              }
+            }}
+            onPause={() => {
+              handleNativePause();
+              setIsActivelyWatching(false);
+              if (partyStatus === 'connected' && !isRemoteSyncRef.current) {
+                sendPartySignal({
+                  type: 'pause',
+                  currentTime: videoRef.current?.currentTime,
+                  timestamp: Date.now(),
+                });
+              }
+            }}
+            onEnded={() => {
+              setIsActivelyWatching(false);
+              handleNativeEnded();
+            }}
+            onWaiting={() => setIsBuffering(true)}
+            onPlaying={() => {
+              setIsBuffering(false);
+              setIsActivelyWatching(true);
+              hasPlayedThisSession.current = true;
+              hasInteractedWithPlayer.current = true;
+            }}
+            onTimeUpdate={handleTimeUpdate}
+            onLoadedMetadata={() => {
+              if (videoRef.current?.videoHeight) {
+                setNativeResolution({
+                  width: videoRef.current.videoWidth || 0,
+                  height: videoRef.current.videoHeight || 0,
+                });
+              }
+              if (videoRef.current?.duration && !isNaN(videoRef.current.duration) && videoRef.current.duration > 0) {
+                durationRef.current = videoRef.current.duration;
+                setDuration(videoRef.current.duration);
+                // Restore saved playback position after video is ready (continue watching)
+                // currentTimeRef holds the progress loaded from continueWatching / historyItems
+                if (!isEmbedStream && currentTimeRef.current > 5) {
+                  videoRef.current.currentTime = currentTimeRef.current;
+                  // Show resume toast notification
+                  setResumeToastTime(currentTimeRef.current);
+                  setShowResumeToast(true);
+                  if (resumeToastTimerRef.current) clearTimeout(resumeToastTimerRef.current);
+                  resumeToastTimerRef.current = setTimeout(() => setShowResumeToast(false), 4000);
+                }
+                if (autoPlay) videoRef.current.play().catch(() => {});
+              }
+            }}
+            className="w-full h-full object-contain cursor-pointer bg-black"
+          >
+            {activeSubtitleTrack && (
+              <track
+                key={`${activeSubtitleTrack.id}-${activeSubtitleTrack.src}`}
+                kind="subtitles"
+                label={activeSubtitleTrack.label}
+                srcLang={activeSubtitleTrack.language}
+                src={activeSubtitleTrack.src}
+                onLoad={(e) => {
+                  try {
+                    (e.target as any).track.mode = 'hidden';
+                  } catch {}
+                }}
+              />
+            )}
+          </video>
+
+          {/* High-Visibility Custom Subtitle Cue Overlay (Guaranteed to render across all devices & browsers with custom styling) */}
+          {activeCueText && (
+            <div
+              className={`absolute flex justify-center items-center pointer-events-none z-30 transition-all duration-200 ${
+                isMiniPlayer
+                  ? `left-1 right-1 ${showControls ? 'bottom-10' : 'bottom-2'}`
+                  : shouldShowBlackBars
+                    ? `left-4 right-4 sm:left-12 sm:right-12 ${showControls ? 'bottom-20 sm:bottom-24' : 'bottom-0 h-[13.5%]'}`
+                    : `left-4 right-4 sm:left-12 sm:right-12 ${showControls ? 'bottom-20 sm:bottom-24' : 'bottom-8 sm:bottom-12'}`
+              }`}
+            >
+              <div className={`${
+                isMiniPlayer
+                  ? 'bg-black/75 px-2 py-0.5 rounded-lg'
+                  : shouldShowBlackBars
+                    ? 'bg-transparent px-4 py-1'
+                    : getSubtitleContainerBgClass(subtitleStyle.bgStyle)
+              } pointer-events-none ${isMiniPlayer ? 'max-w-[95%]' : 'max-w-[92%] sm:max-w-[85%] 3xl:max-w-[80%]'} text-center`}>
+                <p
+                  style={getSubtitleFontSizeStyle(subtitleStyle, false, isMiniPlayer, effectivePlayerWidth)}
+                  className={`${getSubtitleColorClass(subtitleStyle.textColor)} ${getSubtitleFontFamilyClass(subtitleStyle.fontFamily)} ${isMiniPlayer ? 'drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]' : getSubtitleTextShadowClass(subtitleStyle.bgStyle)} font-medium leading-snug whitespace-pre-line select-none`}
+                >
+                  {activeCueText}
+                </p>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+
+      {/* Continue Watching Resume Toast — shown briefly when video resumes from saved position */}
+      {!isEmbedStream && showResumeToast && !isMiniPlayer && (
+        <div className="absolute top-16 sm:top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-auto animate-fade-in">
+          <div className="flex items-center gap-3 bg-black/90 backdrop-blur-md border border-white/15 rounded-2xl px-4 py-3 shadow-2xl">
+            <div className="flex-shrink-0 w-8 h-8 rounded-full bg-brand-gold/20 flex items-center justify-center">
+              <svg className="w-4 h-4 text-brand-gold" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clipRule="evenodd" />
+              </svg>
+            </div>
+            <div className="flex flex-col min-w-0">
+              <span className="text-xs text-white/60 font-sans">
+                {t('resumeAt') || (language === 'en' ? 'Resume at' : 'Lanjutkan dari')}
+              </span>
+              <span className="text-sm font-semibold text-white font-sans">
+                {(() => {
+                  const tVal = Math.floor(resumeToastTime);
+                  const h = Math.floor(tVal / 3600);
+                  const m = Math.floor((tVal % 3600) / 60);
+                  const s = tVal % 60;
+                  return h > 0
+                    ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+                    : `${m}:${String(s).padStart(2, '0')}`;
+                })()}
+              </span>
+            </div>
+            <button
+              onClick={() => setShowResumeToast(false)}
+              className="flex-shrink-0 ml-1 p-1 rounded-full text-white/50 hover:text-white hover:bg-white/10 transition-colors"
+              aria-label={language === 'en' ? 'Close notification' : 'Tutup notifikasi'}
+            >
+              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Cinematic Black Bars (Letterbox) — Top & Bottom pure solid black bars in fullscreen */}
+      {shouldShowBlackBars && (
+        <>
+          {/* Top solid black bar */}
+          <div
+            className="absolute inset-x-0 top-0 z-20 pointer-events-none transition-all duration-300 bg-black"
+            style={{ height: '13.5%', backgroundColor: '#000000' }}
+          />
+          {/* Bottom solid black bar */}
+          <div
+            className="absolute inset-x-0 bottom-0 z-20 pointer-events-none transition-all duration-300 bg-black"
+            style={{ height: '13.5%', backgroundColor: '#000000' }}
+          />
+        </>
       )}
 
       {/* Top Bar Header Overlay (Only for native video player to avoid overlapping iframe embed) */}
@@ -3178,14 +4120,27 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
         <div
           onMouseEnter={handleControlsMouseEnter}
           onMouseLeave={handleControlsMouseLeave}
-          className={`absolute top-0 inset-x-0 p-4 sm:p-6 bg-gradient-to-b from-black/85 via-black/40 to-transparent flex items-center justify-between transition-all duration-300 pointer-events-none ${
-            showControls ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-3 pointer-events-none'
+          onClick={(e) => e.stopPropagation()}
+          className={`absolute top-0 inset-x-0 p-4 sm:p-6 bg-gradient-to-b from-black/85 via-black/40 to-transparent flex items-center justify-between transition-all duration-300 z-30 ${
+            showControls ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 -translate-y-3 pointer-events-none'
           }`}
         >
           <div className="flex items-center gap-3 pointer-events-auto">
             <div className="flex flex-col">
-              <span className="text-[10px] font-sans font-medium tracking-[0.2em] text-brand-champagne uppercase">
-                {currentEpisode ? `Episode ${currentEpisode.episodeNumber}` : media.quality}
+              <span className="text-[10px] font-sans font-medium tracking-[0.2em] text-brand-champagne uppercase flex items-center gap-1.5">
+                {currentEpisode ? (
+                  <>
+                    <span>Episode {currentEpisode.episodeNumber}</span>
+                    <span className="text-white/30">•</span>
+                    <span className={isDirectHlsActive && (qualityLevels.length > 0 || directStreamQuality) ? 'text-amber-400 font-bold' : ''}>
+                      {streamQualityBadge}
+                    </span>
+                  </>
+                ) : (
+                  <span className={isDirectHlsActive && (qualityLevels.length > 0 || directStreamQuality) ? 'text-amber-400 font-bold' : ''}>
+                    {streamQualityBadge}
+                  </span>
+                )}
               </span>
               <h3 className="text-white font-display font-medium text-sm sm:text-base tracking-wide drop-shadow truncate max-w-xs sm:max-w-md">
                 {currentEpisode ? `${media.title} — ${currentEpisode.title}` : media.title}
@@ -3226,6 +4181,43 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
             </div>
           )}
 
+          {/* Quick Server Switcher Pills in Native Player Header */}
+          <div className="hidden sm:flex items-center gap-1 bg-black/60 backdrop-blur-md p-1 rounded-full border border-white/[0.12] shadow-lg flex-shrink-0">
+            {availableServers.map((srv, idx) => {
+              const isActive = srv.id === activeServer.id;
+              const isDirect = Boolean(srv.isDirectHls);
+              const srvNumMatch = srv.name.match(/Server (\d+)/);
+              const label = isDirect ? '⚡ Direct' : `S${srvNumMatch ? srvNumMatch[1] : idx}`;
+              const localizedName = formatServerName(srv.name, language);
+              const cleanName = localizedName.split('•')[1]?.trim() || localizedName;
+              return (
+                <button
+                  key={srv.id}
+                  onClick={() => {
+                    playClick();
+                    onSelectServer?.(srv);
+                    if (theaterToastTimeoutRef.current) clearTimeout(theaterToastTimeoutRef.current);
+                    setTheaterToast(`${t('switchedToServer') || 'Beralih ke'} ${cleanName}`);
+                    theaterToastTimeoutRef.current = setTimeout(() => setTheaterToast(null), 2200);
+                  }}
+                  className={`flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-medium transition-all cursor-pointer whitespace-nowrap ${
+                    isActive
+                      ? isDirect
+                        ? 'bg-emerald-600 text-white font-bold shadow-lg shadow-emerald-500/30 border border-emerald-400/50'
+                        : 'bg-[#E50914] text-white font-bold shadow-glow-red'
+                      : isDirect
+                        ? 'bg-emerald-950/40 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/20'
+                        : 'hover:bg-white/15 text-slate-300'
+                  }`}
+                  title={`${formatServerName(srv.name, language)} (${srv.quality})`}
+                >
+                  {isActive && <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />}
+                  <span>{label}</span>
+                </button>
+              );
+            })}
+          </div>
+
           {onOpenServerModal && (
             <button
               onClick={() => {
@@ -3254,6 +4246,40 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
               <span className="font-light">Episode</span>
             </button>
           )}
+
+          {/* Danmaku Floating Comments & Timed Comment Unified Pill */}
+          <div className="flex items-center bg-black/60 hover:bg-black/70 backdrop-blur-md rounded-full border border-white/[0.12] p-0.5 shadow-lg flex-shrink-0">
+            <button
+              type="button"
+              onClick={toggleDanmaku}
+              onMouseEnter={playHover}
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium transition-all cursor-pointer ${
+                isDanmakuEnabled
+                  ? 'bg-cyan-500/25 text-cyan-300 font-semibold shadow-sm'
+                  : 'text-slate-400 hover:text-white hover:bg-white/10'
+              }`}
+              title={isDanmakuEnabled ? 'Danmaku ON' : 'Danmaku OFF'}
+            >
+              {isDanmakuEnabled ? <Eye className="w-3.5 h-3.5 text-cyan-400" /> : <EyeOff className="w-3.5 h-3.5 text-slate-400" />}
+              <span className="hidden sm:inline font-light">{isDanmakuEnabled ? 'Danmaku' : 'Danmaku Off'}</span>
+            </button>
+
+            {isDanmakuEnabled && (
+              <>
+                <span className="w-[1px] h-3 bg-white/15 mx-0.5" />
+                <button
+                  type="button"
+                  onClick={() => { playClick(); setIsDanmakuInputOpen(true); }}
+                  onMouseEnter={playHover}
+                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-light text-slate-300 hover:text-white hover:bg-white/10 transition-all cursor-pointer"
+                  title={language === 'en' ? 'Write Timed Comment' : 'Tulis Komentar di Menit Ini'}
+                >
+                  <MessageSquare className="w-3.5 h-3.5 text-cyan-400" />
+                  <span className="hidden md:inline">{language === 'en' ? 'Comment' : 'Komentar'}</span>
+                </button>
+              </>
+            )}
+          </div>
 
           {/* Sleep Timer Button */}
           <button
@@ -3329,6 +4355,50 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
         </div>
       )}
 
+      {/* Video Quality Selector Popup (Server 0 / HLS Stream) */}
+      {showQualityMenu && !isMiniPlayer && (
+        <div className="absolute bottom-16 right-20 sm:right-40 z-30 w-48 rounded-xl bg-cinema-900/95 border border-white/[0.12] p-2 shadow-2xl backdrop-blur-2xl animate-in fade-in slide-in-from-bottom-2 duration-150">
+          <div className="text-[10px] font-sans tracking-wider uppercase text-slate-400 px-2 py-1 border-b border-white/[0.08] mb-1 font-semibold flex items-center justify-between">
+            <span>{language === 'en' ? 'Video Quality' : 'Kualitas Video'}</span>
+            <span className="text-[9px] text-emerald-400 font-mono font-bold">HLS DIRECT</span>
+          </div>
+          <button
+            onClick={() => handleQualityChange(-1)}
+            onMouseEnter={playHover}
+            className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition-all cursor-pointer ${
+              currentQualityIndex === -1
+                ? 'bg-[#E50914] text-white font-bold'
+                : 'text-slate-300 hover:bg-white/10'
+            }`}
+          >
+            <span>{language === 'en' ? 'Auto (Recommended)' : 'Auto (Otomatis)'}</span>
+            {currentQualityIndex === -1 && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+          </button>
+          {qualityLevels.map((lvl) => (
+            <button
+              key={lvl.index}
+              onClick={() => handleQualityChange(lvl.index)}
+              onMouseEnter={playHover}
+              className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition-all cursor-pointer ${
+                currentQualityIndex === lvl.index
+                  ? 'bg-[#E50914] text-white font-bold'
+                  : 'text-slate-300 hover:bg-white/10'
+              }`}
+            >
+              <span>{lvl.label}</span>
+              {currentQualityIndex === lvl.index && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+            </button>
+          ))}
+          {qualityLevels.length <= 1 && (
+            <div className="mt-1 pt-1.5 border-t border-white/[0.06] px-2 py-0.5 text-[10px] text-slate-400 leading-tight">
+              {language === 'en'
+                ? 'Source is streaming at highest available resolution.'
+                : 'Sumber diputar pada resolusi maksimal yang tersedia.'}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Live Floating Watch Party Emoji Reactions Overlay */}
       <PartyReactionsOverlay />
 
@@ -3337,8 +4407,9 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
         <div
           onMouseEnter={handleControlsMouseEnter}
           onMouseLeave={handleControlsMouseLeave}
-          className={`absolute bottom-0 inset-x-0 p-4 sm:p-6 bg-gradient-to-t from-black/95 via-black/60 to-transparent flex flex-col gap-3 transition-all duration-300 pointer-events-none ${
-            showControls ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3 pointer-events-none'
+          onClick={(e) => e.stopPropagation()}
+          className={`absolute bottom-0 inset-x-0 p-4 sm:p-6 bg-gradient-to-t from-black/95 via-black/60 to-transparent flex flex-col gap-3 transition-all duration-300 z-30 ${
+            showControls ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 translate-y-3 pointer-events-none'
           }`}
         >
           {/* Progress / Scrubber Bar */}
@@ -3348,25 +4419,31 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
 
             {/* Buffer Gray Bar */}
             <div
-              className="absolute top-1/2 -translate-y-1/2 left-0 h-1 rounded-full bg-white/20 pointer-events-none transition-all"
-              style={{ width: `${(buffered / (duration || 1)) * 100}%` }}
+              className="absolute top-1/2 -translate-y-1/2 left-0 h-1 rounded-full bg-white/30 pointer-events-none transition-all group-hover/progress:h-1.5"
+              style={{ width: `${bufferPercent}%` }}
             />
 
-            {/* Current Progress Gold Bar */}
+            {/* Current Progress Red Bar */}
             <div
-              className="absolute top-1/2 -translate-y-1/2 left-0 h-1 rounded-full bg-brand-gold shadow-glow-gold pointer-events-none transition-all group-hover/progress:h-1.5"
-              style={{ width: `${(currentTime / (duration || 1)) * 100}%` }}
+              className="absolute top-1/2 -translate-y-1/2 left-0 h-1 rounded-full bg-[#E50914] shadow-glow-red pointer-events-none transition-all group-hover/progress:h-1.5"
+              style={{ width: `${progressPercent}%` }}
             />
 
-            {/* Native Range Input */}
+            {/* Custom Scrubber Thumb (Netflix-style, tracks red progress bar and scales on hover) */}
+            <div
+              className="absolute top-1/2 -translate-y-1/2 w-3.5 h-3.5 -ml-1.75 rounded-full bg-[#E50914] shadow-glow-red scale-0 group-hover/progress:scale-100 transition-transform pointer-events-none z-10"
+              style={{ left: `${progressPercent}%` }}
+            />
+
+            {/* Native Range Input (Transparent overlay for accessible interaction) */}
             <input
               type="range"
               min={0}
-              max={duration || 100}
+              max={safeDuration}
               step={0.1}
-              value={currentTime}
+              value={Math.min(currentTime, safeDuration)}
               onChange={handleSeek}
-              className="video-scrubber relative w-full h-4 sm:h-5 z-10 cursor-pointer opacity-0 group-hover/progress:opacity-100 transition-opacity"
+              className="video-scrubber absolute inset-0 w-full h-full z-20 cursor-pointer opacity-0"
             />
           </div>
 
@@ -3438,7 +4515,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                   title={`${t('autoNextEpisodeTooltip')} (${isAutoNext ? 'ON' : 'OFF'})`}
                 >
                   <span className={`w-1.5 h-1.5 rounded-full ${isAutoNext ? 'bg-amber-400 animate-pulse' : 'bg-slate-500'}`} />
-                  <span className="font-semibold">AUTO</span>
+                  <span className="font-semibold">AUTO NEXT</span>
                 </button>
               )}
 
@@ -3494,10 +4571,62 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
 
           {/* Right Controls */}
           <div className="flex items-center gap-2">
+            {/* Video Quality Selector (Direct HLS / Server 0 or Native Video) */}
+            {(isDirectHlsActive || qualityLevels.length > 0) && (
+              <button
+                type="button"
+                onClick={() => {
+                  playClick();
+                  setShowQualityMenu((prev) => !prev);
+                  setShowSpeedMenu(false);
+                  setIsSubtitleModalOpen(false);
+                }}
+                onMouseEnter={playHover}
+                className={`px-2 py-1 rounded text-xs font-mono transition-all cursor-pointer flex items-center gap-1.5 ${
+                  showQualityMenu
+                    ? 'bg-[#E50914] text-white shadow-glow-red font-bold'
+                    : 'text-slate-300 hover:text-white bg-white/5 hover:bg-white/10'
+                }`}
+                title={language === 'en' ? 'Video Quality' : 'Kualitas Video'}
+              >
+                <Sliders className="w-3.5 h-3.5 text-brand-gold" />
+                <span className="text-[11px] sm:text-xs">
+                  {qualityDisplayLabel}
+                </span>
+              </button>
+            )}
+
+            {/* Subtitles & Closed Captions Button (OpenSubtitles & Local) */}
+            {!isEmbedStream && (
+              <button
+                type="button"
+                onClick={() => {
+                  playClick();
+                  setIsSubtitleModalOpen((prev) => !prev);
+                  setShowQualityMenu(false);
+                  setShowSpeedMenu(false);
+                }}
+                onMouseEnter={playHover}
+                className={`p-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1 border ${
+                  activeSubtitleTrack || isSubtitleModalOpen
+                    ? 'text-brand-gold bg-brand-gold/15 border-brand-gold/30 shadow-sm'
+                    : 'text-slate-300 hover:text-white bg-white/5 border-white/10 hover:bg-white/10'
+                }`}
+                title={language === 'en' ? 'Subtitles / OpenSubtitles (C)' : 'Subtitle / OpenSubtitles (C)'}
+              >
+                <Subtitles className="w-4 h-4 text-brand-gold" />
+                <span className="text-[10px] font-bold font-mono">
+                  {activeSubtitleTrack ? activeSubtitleTrack.language.toUpperCase().slice(0, 2) : 'CC'}
+                </span>
+              </button>
+            )}
+
             <button
               onClick={() => {
                 playClick();
                 setShowSpeedMenu((prev) => !prev);
+                setShowQualityMenu(false);
+                setIsSubtitleModalOpen(false);
               }}
               onMouseEnter={playHover}
               className="px-2 py-1 rounded text-xs font-mono text-slate-300 hover:text-white transition-all cursor-pointer"
@@ -3510,31 +4639,6 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
             {onOpenWatchParty && (
               <WatchPartyButton onClick={onOpenWatchParty} variant="compact" />
             )}
-
-            {/* Sleep Timer Button for Native Player Bottom Bar */}
-            <button
-              type="button"
-              onClick={() => {
-                playClick();
-                setIsSleepTimerOpen(true);
-              }}
-              onMouseEnter={playHover}
-              className={`p-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1 ${
-                sleepTimerOption !== null
-                  ? 'text-indigo-300 bg-indigo-600/30 border border-indigo-400/40'
-                  : 'text-slate-400 hover:text-white hover:bg-white/10'
-              }`}
-              title={language === 'en' ? 'Sleep Timer (Z)' : 'Pengatur Waktu Tidur (Z)'}
-            >
-              <Moon className={`w-4 h-4 ${sleepTimerOption !== null ? 'text-indigo-400 animate-pulse' : ''}`} />
-              {sleepTimerOption !== null && (
-                <span className="text-[10px] font-bold text-indigo-300">
-                  {sleepTimerOption === 'end-of-episode'
-                    ? 'Ep'
-                    : `${Math.ceil((sleepRemaining ?? 0) / 60)}m`}
-                </span>
-              )}
-            </button>
 
             {/* Floating Mini Player Button (Only in normal player view) */}
             {onToggleMiniPlayer && !isFullscreen && (
@@ -3780,6 +4884,56 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
           </div>
         )
       )}
+
+      {/* Report Issue Modal (Inside containerRef for fullscreen support) */}
+      <ReportIssueModal
+        isOpen={isReportModalOpen}
+        onClose={() => setIsReportModalOpen(false)}
+        media={media}
+        currentEpisode={currentEpisode}
+        activeServer={activeServer}
+        onSwitchServerPrompt={handleSmartFailover}
+      />
+
+      {/* Sleep Timer Modal (Inside containerRef for fullscreen support) */}
+      <SleepTimerModal
+        isOpen={isSleepTimerOpen}
+        onClose={() => setIsSleepTimerOpen(false)}
+        activeOption={sleepTimerOption}
+        remainingSeconds={sleepRemaining}
+        onSelectOption={handleSelectSleepTimer}
+        hasEpisode={Boolean((media.seasons && media.seasons.length > 0) || currentEpisode || media.type !== 'movie')}
+        isMovie={media.type === 'movie'}
+      />
+
+      {/* OpenSubtitles & Custom Subtitle In-Player Drawer (Inside containerRef for fullscreen support) */}
+      <SubtitleModal
+        isOpen={isSubtitleModalOpen}
+        onClose={() => setIsSubtitleModalOpen(false)}
+        tmdbId={media.tmdbId || (media.id && !isNaN(Number(media.id)) ? Number(media.id) : 0)}
+        mediaType={media.type === 'movie' ? 'movie' : 'tv'}
+        mediaTitle={media.title}
+        season={currentEpisode?.seasonNumber || 1}
+        episode={currentEpisode?.episodeNumber || 1}
+        activeTrack={activeSubtitleTrack}
+        onSelectTrack={(track) => {
+          setActiveSubtitleTrack(track);
+          if (track) {
+            if (theaterToastTimeoutRef.current) clearTimeout(theaterToastTimeoutRef.current);
+            setTheaterToast(`Subtitle: ${track.label}`);
+            theaterToastTimeoutRef.current = setTimeout(() => setTheaterToast(null), 2500);
+          }
+        }}
+        onUpdateDelay={(delay) => {
+          setActiveSubtitleTrack((prev) => prev ? { ...prev, delaySeconds: delay } : null);
+        }}
+        subtitleStyle={subtitleStyle}
+        onUpdateStyle={(newStyle) => {
+          setSubtitleStyle(newStyle);
+          setStoredSubtitleStyle(newStyle);
+        }}
+        portalTarget={isFullscreen ? (containerRef.current ?? undefined) : undefined}
+      />
     </div>
 
     {/* Player Troubleshooting & Server Failover Helper Bar (Only in normal view to prevent HUD collision in Theater Mode, Fullscreen, & Mini Player) */}
@@ -3846,27 +5000,6 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
         </div>
       </div>
     )}
-
-    {/* Report Issue Modal */}
-    <ReportIssueModal
-      isOpen={isReportModalOpen}
-      onClose={() => setIsReportModalOpen(false)}
-      media={media}
-      currentEpisode={currentEpisode}
-      activeServer={activeServer}
-      onSwitchServerPrompt={handleSmartFailover}
-    />
-
-    {/* Sleep Timer Modal */}
-    <SleepTimerModal
-      isOpen={isSleepTimerOpen}
-      onClose={() => setIsSleepTimerOpen(false)}
-      activeOption={sleepTimerOption}
-      remainingSeconds={sleepRemaining}
-      onSelectOption={handleSelectSleepTimer}
-      hasEpisode={Boolean((media.seasons && media.seasons.length > 0) || currentEpisode || media.type !== 'movie')}
-      isMovie={media.type === 'movie'}
-    />
   </div>
   );
 };

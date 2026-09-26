@@ -117,25 +117,44 @@
 /* Modern Netflix-style video scrubber range style */
 input[type=range].video-scrubber {
   -webkit-appearance: none;
+  appearance: none;
   background: transparent;
 }
 input[type=range].video-scrubber::-webkit-slider-thumb {
   -webkit-appearance: none;
-  height: 14px;
-  width: 14px;
-  border-radius: 50%;
-  background: #E50914;
+  appearance: none;
+  height: 16px;
+  width: 16px;
+  opacity: 0;
   cursor: pointer;
-  box-shadow: 0 0 12px rgba(229, 9, 20, 0.85);
-  transition: transform 0.15s ease;
 }
-input[type=range].video-scrubber:hover::-webkit-slider-thumb {
-  transform: scale(1.4);
+input[type=range].video-scrubber::-moz-range-thumb {
+  appearance: none;
+  height: 16px;
+  width: 16px;
+  opacity: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+input[type=range].video-scrubber::-moz-range-track {
+  background: transparent;
+  border: none;
 }
 
-/* ── Watch Party Modal Cursor Preservation in Fullscreen & Theater Mode ── */
+/* Hide browser native cues to prevent duplicate subtitles; rendered via custom customizable overlay */
+::cue,
+video::cue {
+  display: none !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+
+/* ── Watch Party & Subtitle Panel Cursor Preservation in Fullscreen & Theater Mode ── */
 [data-watch-party-modal],
-[data-watch-party-modal] * {
+[data-watch-party-modal] *,
+[data-subtitle-panel],
+[data-subtitle-panel] * {
   cursor: default !important;
 }
 
@@ -143,12 +162,20 @@ input[type=range].video-scrubber:hover::-webkit-slider-thumb {
 [data-watch-party-modal] a,
 [data-watch-party-modal] [role="button"],
 [data-watch-party-modal] input[type="button"],
-[data-watch-party-modal] input[type="submit"] {
+[data-watch-party-modal] input[type="submit"],
+[data-subtitle-panel] button,
+[data-subtitle-panel] a,
+[data-subtitle-panel] [role="button"],
+[data-subtitle-panel] label,
+[data-subtitle-panel] input[type="button"],
+[data-subtitle-panel] input[type="submit"] {
   cursor: pointer !important;
 }
 
 [data-watch-party-modal] input[type="text"],
-[data-watch-party-modal] textarea {
+[data-watch-party-modal] textarea,
+[data-subtitle-panel] input[type="text"],
+[data-subtitle-panel] input[type="password"] {
   cursor: text !important;
 }
 

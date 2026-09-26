@@ -12,6 +12,7 @@ import {
   Dices,
   Calendar,
   ChevronDown,
+  Zap,
 } from 'lucide-react';
 import { useWatchlist } from '../../context/WatchlistContext';
 import { useUserProfile } from '../../context/UserProfileContext';
@@ -109,6 +110,11 @@ export const Navbar: React.FC<NavbarProps> = ({
       fullLabel: t('navHome'),
     },
     {
+      id: 'direct-hls',
+      label: 'Direct HLS',
+      fullLabel: '⚡ Direct HLS (Server 0)',
+    },
+    {
       id: 'advanced-search',
       label: language === 'en' ? 'Explore' : 'Jelajahi',
       fullLabel: t('navAdvancedSearch'),
@@ -144,8 +150,8 @@ export const Navbar: React.FC<NavbarProps> = ({
     },
   ];
 
-  const primaryNavLinks = navLinks.slice(0, 3);
-  const secondaryNavLinks = navLinks.slice(3);
+  const primaryNavLinks = navLinks.slice(0, 4);
+  const secondaryNavLinks = navLinks.slice(4);
   const isSecondaryActive = secondaryNavLinks.some((l) => l.id === activeTab);
   const secondaryBadgeCount = secondaryNavLinks.reduce((acc, curr) => acc + (curr.count || 0), 0);
 
@@ -214,6 +220,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                     : 'text-slate-300 hover:text-white font-normal hover:bg-white/[0.05]'
                 }`}
               >
+                {link.id === 'direct-hls' && (
+                  <Zap className={`w-3 h-3 xl:w-3.5 xl:h-3.5 ${isActive ? 'text-amber-400 fill-amber-400' : 'text-amber-400/90'}`} />
+                )}
                 {link.id === 'advanced-search' && (
                   <SlidersHorizontal className={`w-3 h-3 xl:w-3.5 xl:h-3.5 ${isActive ? 'text-[#E50914]' : 'text-slate-400'}`} />
                 )}
@@ -230,7 +239,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   </span>
                 ) : null}
                 {isActive && (
-                  <span className="absolute bottom-0 inset-x-2 xl:inset-x-3 h-[2px] bg-[#E50914] rounded-full" />
+                  <span className={`absolute bottom-0 inset-x-2 xl:inset-x-3 h-[2px] rounded-full ${link.id === 'direct-hls' ? 'bg-amber-400' : 'bg-[#E50914]'}`} />
                 )}
               </a>
             );
@@ -569,6 +578,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                 }`}
               >
                 <div className="flex items-center gap-2.5">
+                  {link.id === 'direct-hls' && (
+                    <Zap className="w-4 h-4 text-amber-400 fill-amber-400" />
+                  )}
                   {link.id === 'advanced-search' && (
                     <SlidersHorizontal className="w-4 h-4 text-white" />
                   )}

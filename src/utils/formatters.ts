@@ -412,10 +412,13 @@ export function formatServerName(name: string, lang: 'id' | 'en' = 'id'): string
       .replace(/\(Multi-Sumber & Failover\)/gi, '(Multi-Source & Failover)')
       .replace(/\(Multi-Sumber\)/gi, '(Multi-Source)')
       .replace(/\(Multi-Sub & Cepat\)/gi, '(Multi-Sub & Fast Stream)')
+      .replace(/\(Sub Indo & Multi-Audio\)/gi, '(Multi-Sub & Multi-Audio)')
       .replace(/\(Sub Indo Multi-Host\)/gi, '(Multi-Sub Host)')
       .replace(/\(Cadangan Siap Saji\)/gi, '(Instant Backup)')
       .replace(/\(Cadangan\)/gi, '(Backup)')
-      .replace(/\(Audio Stereo Jernih\)/gi, '(Crystal Clear Audio)');
+      .replace(/\(Audio Stereo Jernih\)/gi, '(Crystal Clear Audio)')
+      .replace(/\(Bebas Iklan Native\)/gi, '(Ad-Free Native)')
+      .replace(/\(Bebas Iklan\)/gi, '(Ad-Free)');
   }
 
   // Indonesian localization
@@ -431,7 +434,9 @@ export function formatServerName(name: string, lang: 'id' | 'en' = 'id'): string
     .replace(/\(Multi-Sub Host\)/gi, '(Sub Indo Multi-Host)')
     .replace(/\(Instant Backup\)/gi, '(Cadangan Siap Saji)')
     .replace(/\(Backup\)/gi, '(Cadangan)')
-    .replace(/\(Crystal Clear Audio\)/gi, '(Audio Stereo Jernih)');
+    .replace(/\(Crystal Clear Audio\)/gi, '(Audio Stereo Jernih)')
+    .replace(/\(Ad-Free Native\)/gi, '(Bebas Iklan Native)')
+    .replace(/\(Ad-Free\)/gi, '(Bebas Iklan)');
 }
 
 /**
@@ -465,27 +470,144 @@ export function isAnimeMedia(
 /**
  * Detect if a media item is originating from Indonesia (Indonesian movies or TV series).
  */
-export function isIndonesianMedia(media?: Partial<MediaItem> | null): boolean {
+export function isIndonesianMedia(media?: Partial<MediaItem> | any): boolean {
   if (!media) return false;
-  if (media.country && (media.country.toLowerCase().includes('indonesia') || media.country.toUpperCase() === 'ID')) {
+
+  // 1. Direct country property
+  const country = String(media.country || '').toLowerCase();
+  if (country.includes('indonesia') || country === 'id') {
     return true;
   }
-  if (media.originCountry) {
-    if (Array.isArray(media.originCountry) && media.originCountry.some((c) => typeof c === 'string' && c.toUpperCase() === 'ID')) {
+
+  // 2. originCountry or origin_country (array or string)
+  const originCountries = media.originCountry || media.origin_country || media.production_countries;
+  if (Array.isArray(originCountries)) {
+    if (originCountries.some((c: any) => {
+      if (typeof c === 'string') return c.toUpperCase() === 'ID' || c.toLowerCase().includes('indonesia');
+      if (c && typeof c === 'object' && c.iso_3166_1) return String(c.iso_3166_1).toUpperCase() === 'ID';
+      if (c && typeof c === 'object' && c.name) return String(c.name).toLowerCase().includes('indonesia');
+      return false;
+    })) {
       return true;
     }
-    if (typeof media.originCountry === 'string' && (media.originCountry as string).toUpperCase() === 'ID') {
-      return true;
-    }
+  } else if (typeof originCountries === 'string') {
+    if (originCountries.toUpperCase() === 'ID' || originCountries.toLowerCase().includes('indonesia')) return true;
   }
-  if (media.originalLanguage && (media.originalLanguage.toLowerCase() === 'id' || media.originalLanguage.toLowerCase() === 'ind')) {
+
+  // 3. originalLanguage or original_language
+  const lang = String(media.originalLanguage || media.original_language || '').toLowerCase();
+  if (lang === 'id' || lang === 'ind' || lang === 'indonesian' || lang === 'bahasa indonesia') {
+    return true;
+  }
+
+  // 4. audioTracks containing Indonesian original audio
+  if (Array.isArray(media.audioTracks) && media.audioTracks.some((a: string) => typeof a === 'string' && a.toLowerCase().includes('indonesia [original'))) {
+    return true;
+  }
+
+  // 5. Special keywords in category or genres
+  const genres = media.genres || [];
+  if (Array.isArray(genres) && genres.some((g: string) => typeof g === 'string' && (g.toLowerCase().includes('sinema indonesia') || g.toLowerCase().includes('film indonesia')))) {
+    return true;
+  }
+
+  return false;
+}
+
+/**
+ * Detects whether a media item has Server 0 Direct HLS available either on movie servers or TV episode servers.
+ */
+export function hasDirectHls(media?: Partial<MediaItem> | null): boolean {
+  if (!media) return false;
+  // Indonesian titles are not supported by Direct HLS extraction providers (2embed/swish)
+  if (isIndonesianMedia(media)) return false;
+
+  // 1. Check movie level servers
+  if (
+    media.servers &&
+    media.servers.some(
+      (s) => s.isDirectHls || s.id?.includes('direct-m3u8') || (s.name && s.name.toLowerCase().includes('server 0'))
+    )
+  ) {
+    return true;
+  }
+  // 2. Check series episode level servers
+  if (
+    media.seasons &&
+    media.seasons.some((season) =>
+      season.episodes &&
+      season.episodes.some(
+        (ep) =>
+          ep.servers &&
+          ep.servers.some(
+            (s) => s.isDirectHls || s.id?.includes('direct-m3u8') || (s.name && s.name.toLowerCase().includes('server 0'))
+          )
+      )
+    )
+  ) {
     return true;
   }
   return false;
 }
 
+export interface DirectHlsInfo {
+  hasDirectHls: boolean;
+  isMovie: boolean;
+  totalEpisodesWithDirect: number;
+  totalEpisodes: number;
+  sampleEndpoint?: string;
+}
+
+/**
+ * Detailed diagnostic info about Direct HLS availability for a media item.
+ */
+export function getDirectHlsInfo(media?: Partial<MediaItem> | null): DirectHlsInfo {
+  if (!media || isIndonesianMedia(media)) {
+    return { hasDirectHls: false, isMovie: false, totalEpisodesWithDirect: 0, totalEpisodes: 0 };
+  }
+  const isMovie = media.type === 'movie';
+  if (isMovie) {
+    const srv = media.servers?.find(
+      (s) => s.isDirectHls || s.id?.includes('direct-m3u8') || (s.name && s.name.toLowerCase().includes('server 0'))
+    );
+    return {
+      hasDirectHls: Boolean(srv),
+      isMovie: true,
+      totalEpisodesWithDirect: srv ? 1 : 0,
+      totalEpisodes: 1,
+      sampleEndpoint: srv?.url,
+    };
+  }
+
+  let totalEpisodes = 0;
+  let totalEpisodesWithDirect = 0;
+  let sampleEndpoint: string | undefined;
+
+  media.seasons?.forEach((season) => {
+    season.episodes?.forEach((ep) => {
+      totalEpisodes++;
+      const srv = ep.servers?.find(
+        (s) => s.isDirectHls || s.id?.includes('direct-m3u8') || (s.name && s.name.toLowerCase().includes('server 0'))
+      );
+      if (srv) {
+        totalEpisodesWithDirect++;
+        if (!sampleEndpoint) sampleEndpoint = srv.url;
+      }
+    });
+  });
+
+  return {
+    hasDirectHls: totalEpisodesWithDirect > 0,
+    isMovie: false,
+    totalEpisodesWithDirect,
+    totalEpisodes,
+    sampleEndpoint,
+  };
+}
+
 /**
  * Resolves the default server for watching movies, TV series, or anime.
+ * - For Direct HLS Media/Episodes: STRICTLY prioritizes Server 0 (Direct HLS: Bebas Iklan Native).
  * - For Indonesian Movies/Series: Strictly prioritizes Server 5 (SmashyStream: Sub Indo Multi-Host).
  * - For Anime: Prioritizes Server 3 (2Embed: Original Japanese Audio & Asian Cinema), then Server 5 (SmashyStream: Sub Indo / JP Audio).
  * - For Standard Movies/Series: Prioritizes Server 2 (AutoEmbed Ultra / index 1), with graceful fallback to index 0.
@@ -508,12 +630,14 @@ export function getDefaultServer(
     };
   }
 
-  // 1. KHUSUS Film & Series Indonesia: Prioritaskan Server 5 (SmashyStream: Sub Indo Multi-Host) sebagai andalan utama
+  // 1. PRIORITAS UTAMA KHUSUS Film & Series Indonesia:
+  // Film & Series Indonesia tidak didukung oleh ekstraksi Direct HLS (2embed/swish),
+  // melainkan mengandalkan Server 5 (Videasy Ultra: Sub Indo & Multi-Audio) sebagai andalan utama.
   if (isIndonesianMedia(media)) {
     const server5 = list.find((s) => {
       const id = (s.id || '').toLowerCase();
       const name = (s.name || '').toLowerCase();
-      return id.includes('smashy') || id.includes('vidsrc-pro') || name.includes('server 5') || name.includes('server-5') || id.includes('server-5');
+      return id.includes('videasy') || id.includes('smashy') || id.includes('vidsrc-pro') || name.includes('server 5') || name.includes('server-5') || id.includes('server-5') || name.includes('videasy');
     });
     if (server5) return server5;
 
@@ -539,7 +663,7 @@ export function getDefaultServer(
     if (server3) return server3;
   }
 
-  // 2. KHUSUS Anime: Prioritaskan Server 3 (2Embed: Original Japanese Audio), lalu Server 5 (SmashyStream: Sub Indo Multi-Host)
+  // 2. KHUSUS Anime: Prioritaskan Server 3 (2Embed: Original Japanese Audio), lalu Server 5
   if (isAnimeMedia(media)) {
     const serverAnime = list.find((s) => {
       const id = (s.id || '').toLowerCase();
@@ -551,10 +675,16 @@ export function getDefaultServer(
     const serverPro = list.find((s) => {
       const id = (s.id || '').toLowerCase();
       const name = (s.name || '').toLowerCase();
-      return id.includes('smashy') || id.includes('vidsrc-pro') || name.includes('server 5') || name.includes('server-5');
+      return id.includes('videasy') || id.includes('smashy') || id.includes('vidsrc-pro') || name.includes('server 5') || name.includes('server-5');
     });
     if (serverPro) return serverPro;
   }
+
+  // 3. Media Non-Indonesia yang memiliki Server 0 Direct HLS
+  const directHlsServer = list.find(
+    (s) => s.isDirectHls || s.id?.includes('direct-m3u8') || (s.name && s.name.toLowerCase().includes('server 0'))
+  );
+  if (directHlsServer) return directHlsServer;
 
   // 3. Film / Series Standar (Hollywood & Internasional): Prioritaskan Server 2 (AutoEmbed Ultra)
   const server2 = list.find((s) => {
@@ -580,9 +710,17 @@ export function getServerBadgeInfo(
   const id = (server.id || '').toLowerCase();
   const name = (server.name || '').toLowerCase();
 
+  // Direct Native HLS Stream (Ad-Free)
+  if (id.includes('direct') || name.includes('direct')) {
+    return {
+      label: lang === 'en' ? '✨ Ad-Free Native HLS' : '✨ Bebas Iklan (Native HLS)',
+      color: 'text-emerald-300 bg-emerald-500/20 border-emerald-500/40 font-bold shadow-sm',
+    };
+  }
+
   // Indonesian cinema badges
   if (isIndonesian) {
-    if (id.includes('smashy') || id.includes('vidsrc-pro') || name.includes('smashy') || name.includes('server 5')) {
+    if (id.includes('videasy') || id.includes('smashy') || id.includes('vidsrc-pro') || name.includes('videasy') || name.includes('server 5')) {
       return {
         label: lang === 'en' ? '🇮🇩 Indo Cinema (Primary)' : '🇮🇩 Utama Sinema Indo (Server 5)',
         color: 'text-emerald-300 bg-emerald-500/15 border-emerald-500/30 font-bold',
@@ -622,7 +760,7 @@ export function getServerBadgeInfo(
         color: 'text-cyan-300 bg-cyan-500/15 border-cyan-500/30 font-bold',
       };
     }
-    if (id.includes('vidsrc-pro') || id.includes('smashy') || name.includes('vidsrc pro') || name.includes('server 5')) {
+    if (id.includes('videasy') || id.includes('vidsrc-pro') || id.includes('smashy') || name.includes('videasy') || name.includes('server 5')) {
       return {
         label: lang === 'en' ? '⚡ Fast Multi-Sub' : '⚡ Multi-Sub Cepat',
         color: 'text-cyan-300 bg-cyan-500/15 border-cyan-500/30 font-semibold',
@@ -649,7 +787,7 @@ export function getServerBadgeInfo(
   }
 
   // Standard non-anime badges
-  if (id.includes('vidsrc-pro') || id.includes('smashy') || name.includes('vidsrc pro') || name.includes('server 5')) {
+  if (id.includes('videasy') || id.includes('vidsrc-pro') || id.includes('smashy') || name.includes('videasy') || name.includes('server 5')) {
     return {
       label: lang === 'en' ? '🌐 Multi-Sub Fast' : '⚡ Multi-Sub Cepat',
       color: 'text-cyan-300 bg-cyan-500/10 border-cyan-500/20',
@@ -1149,4 +1287,55 @@ export function formatSubtitles(subs: string[] | undefined, lang: 'id' | 'en'): 
     })
     .join(', ');
 }
+
+/**
+ * Deduplicates a catalog of media items to ensure no duplicate titles appear
+ * (e.g. from combining custom saved items, local mock catalog, and TMDB discovery).
+ * Matches by TMDB ID or normalized title + media type.
+ * Preserves the richest item (servers, episodes, backdrop).
+ */
+export function deduplicateCatalog(items: MediaItem[]): MediaItem[] {
+  const seenTmdb = new Map<string, MediaItem>();
+  const seenTitle = new Map<string, MediaItem>();
+  const result: MediaItem[] = [];
+
+  for (const item of items) {
+    if (!item || !item.id) continue;
+
+    // Normalize title: remove parenthesized release year, special characters, and lowercase
+    const cleanTitle = (item.title || '')
+      .toLowerCase()
+      .replace(/\(\d{4}[^)]*\)/g, '')
+      .replace(/[^a-z0-9]/g, '');
+    const normType = item.type || 'movie';
+    const typeKey = `${normType}-${cleanTitle}`;
+    const tmdbKey = item.tmdbId ? `${normType}-${item.tmdbId}` : null;
+
+    const existing = (tmdbKey && seenTmdb.get(tmdbKey)) || (cleanTitle && seenTitle.get(typeKey));
+
+    if (existing) {
+      // Merge rich properties if the current item has them and existing doesn't
+      if ((!existing.servers || existing.servers.length === 0) && item.servers && item.servers.length > 0) {
+        existing.servers = item.servers;
+      }
+      if ((!existing.seasons || existing.seasons.length === 0) && item.seasons && item.seasons.length > 0) {
+        existing.seasons = item.seasons;
+      }
+      if (!existing.backdrop && item.backdrop) {
+        existing.backdrop = item.backdrop;
+      }
+      if ((!existing.tmdbId || existing.tmdbId <= 0) && item.tmdbId && item.tmdbId > 0) {
+        existing.tmdbId = item.tmdbId;
+      }
+      continue;
+    }
+
+    if (tmdbKey) seenTmdb.set(tmdbKey, item);
+    if (cleanTitle) seenTitle.set(typeKey, item);
+    result.push(item);
+  }
+
+  return result;
+}
+
 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { MessageSquare, Send, Eye, EyeOff, X } from 'lucide-react';
+import { MessageSquare, Send, X } from 'lucide-react';
 import {
   fetchTimedComments,
   postTimedComment,
@@ -25,11 +25,9 @@ interface DanmakuOverlayProps {
   isPlaying: boolean;
   isFullscreen?: boolean;
   isTheaterMode?: boolean;
-  showControls?: boolean;
-  isSleeping?: boolean;
-  onControlsMouseEnter?: () => void;
-  onControlsMouseLeave?: () => void;
-  onMouseMove?: () => void;
+  isEnabled?: boolean;
+  isInputOpen?: boolean;
+  onSetIsInputOpen?: (open: boolean) => void;
 }
 
 const TRACKS_COUNT = 4; // 4 vertical lanes
@@ -39,24 +37,24 @@ export const DanmakuOverlay: React.FC<DanmakuOverlayProps> = ({
   seasonEpisodeKey = 'movie',
   currentTime,
   isPlaying,
-  showControls = true,
-  isSleeping = false,
-  onControlsMouseEnter,
-  onControlsMouseLeave,
-  onMouseMove,
+  isEnabled = true,
+  isInputOpen: propIsInputOpen,
+  onSetIsInputOpen,
 }) => {
   const { profile } = useUserProfile();
   const { language } = useLanguage();
 
-  const [isEnabled, setIsEnabled] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return true;
-    return localStorage.getItem('cinestream_danmaku_enabled') !== 'false';
-  });
   const [comments, setComments] = useState<TimedComment[]>([]);
   const [activeItems, setActiveItems] = useState<ActiveDanmakuItem[]>([]);
-  const [isInputOpen, setIsInputOpen] = useState(false);
+  const [internalInputOpen, setInternalInputOpen] = useState(false);
+  const isInputOpen = propIsInputOpen !== undefined ? propIsInputOpen : internalInputOpen;
   const [commentText, setCommentText] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const setIsInputOpen = (open: boolean) => {
+    if (onSetIsInputOpen) onSetIsInputOpen(open);
+    else setInternalInputOpen(open);
+  };
 
   const firedCommentIdsRef = useRef<Set<string>>(new Set());
   const trackAssignmentRef = useRef<number>(0);
@@ -122,16 +120,11 @@ export const DanmakuOverlay: React.FC<DanmakuOverlayProps> = ({
     }
   }, [currentTime, isPlaying, isEnabled, comments]);
 
-  const toggleEnabled = () => {
-    setIsEnabled((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem('cinestream_danmaku_enabled', String(next));
-      } catch {}
-      if (!next) setActiveItems([]);
-      return next;
-    });
-  };
+  useEffect(() => {
+    if (!isEnabled) {
+      setActiveItems([]);
+    }
+  }, [isEnabled]);
 
   const handlePost = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -214,44 +207,6 @@ export const DanmakuOverlay: React.FC<DanmakuOverlayProps> = ({
         </div>
       )}
 
-      {/* ── Danmaku Quick Controls Pill (Top Right under player toolbar) ── */}
-      <div
-        onMouseEnter={onControlsMouseEnter}
-        onMouseLeave={onControlsMouseLeave}
-        onMouseMove={onMouseMove}
-        className={`absolute top-16 right-4 z-30 flex items-center gap-2 transition-all duration-300 ${
-          ((showControls ?? true) || isInputOpen) && !isSleeping
-            ? 'opacity-100 translate-y-0 pointer-events-auto'
-            : 'opacity-0 -translate-y-3 pointer-events-none'
-        }`}
-      >
-        <button
-          type="button"
-          onClick={toggleEnabled}
-          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold backdrop-blur-md border transition-all cursor-pointer ${
-            isEnabled
-              ? 'bg-cyan-500/25 border-cyan-400/50 text-cyan-300 shadow-lg shadow-cyan-950/40'
-              : 'bg-black/50 border-white/10 text-slate-400 hover:text-white'
-          }`}
-          title={isEnabled ? 'Danmaku ON' : 'Danmaku OFF'}
-        >
-          {isEnabled ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-          <span>{isEnabled ? 'Danmaku' : 'Danmaku Off'}</span>
-        </button>
-
-        {isEnabled && (
-          <button
-            type="button"
-            onClick={() => setIsInputOpen(true)}
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-black/60 hover:bg-white/15 border border-white/15 text-slate-200 hover:text-white backdrop-blur-md transition-all cursor-pointer shadow-lg"
-            title={language === 'en' ? 'Write Timed Comment' : 'Tulis Komentar di Menit Ini'}
-          >
-            <MessageSquare className="w-3.5 h-3.5 text-cyan-400" />
-            <span className="hidden sm:inline">{language === 'en' ? 'Comment' : 'Komentar'}</span>
-          </button>
-        )}
-      </div>
-
       {/* ── Timed Comment Input Modal ── */}
       {isInputOpen && (
         <div
@@ -297,7 +252,9 @@ export const DanmakuOverlay: React.FC<DanmakuOverlayProps> = ({
 
               <div className="flex items-center justify-between pt-1">
                 <span className="text-[10px] text-slate-400">
-                  Komentar akan melayang saat penonton lain mencapai {formatTime(currentTime)}
+                  {language === 'en'
+                    ? `Comment will fly across when others reach ${formatTime(currentTime)}`
+                    : `Komentar akan melayang saat penonton lain mencapai ${formatTime(currentTime)}`}
                 </span>
                 <button
                   type="submit"
@@ -305,7 +262,11 @@ export const DanmakuOverlay: React.FC<DanmakuOverlayProps> = ({
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 disabled:opacity-40 text-white text-xs font-bold shadow-lg shadow-cyan-900/30 transition-all cursor-pointer"
                 >
                   <Send className="w-3 h-3" />
-                  <span>{isSubmitting ? 'Mengirim...' : 'Kirim'}</span>
+                  <span>
+                    {isSubmitting
+                      ? (language === 'en' ? 'Sending...' : 'Mengirim...')
+                      : (language === 'en' ? 'Send' : 'Kirim')}
+                  </span>
                 </button>
               </div>
             </form>

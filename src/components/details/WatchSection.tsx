@@ -27,8 +27,11 @@ import {
   Flag,
   Maximize2,
   Minimize2,
+  RotateCw,
+  Search,
+  AlertTriangle,
 } from 'lucide-react';
-import type { MediaItem, Server, Episode, Season } from '../../types/media';
+import type { MediaItem, Server, Episode, Season, MediaTrailerItem } from '../../types/media';
 import { FilmographyModal } from '../explore/FilmographyModal';
 import { type CurationTarget, splitMultipleNames } from '../../services/curation';
 import { CinematicPlayer, appendSubtitleParams } from '../player/CinematicPlayer';
@@ -407,10 +410,9 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
 
       const currentServers = currentEpisode?.servers || activeMedia.servers;
       const activeIndex = currentServers.findIndex((s) => s.id === activeServer.id);
-      const targetServer =
-        activeIndex >= 0 && safeEp.servers && safeEp.servers[activeIndex]
-          ? safeEp.servers[activeIndex]
-          : getDefaultServer(safeEp.servers, activeMedia.servers, activeMedia);
+      const sameSrv = safeEp.servers?.find((s) => s.id === activeServer.id)
+        || (activeIndex >= 0 && safeEp.servers && safeEp.servers[activeIndex]);
+      const targetServer = sameSrv || getDefaultServer(safeEp.servers, activeMedia.servers, activeMedia);
 
       setCurrentEpisode(safeEp);
       setActiveServer(targetServer);
@@ -552,10 +554,17 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
   }, [isTheaterMode, isMiniPlayer]);
 
   // YouTube Trailer State & Fullscreen Controller
-  const [trailerInfo, setTrailerInfo] = useState<{ key?: string; url: string }>({
+  const [trailerInfo, setTrailerInfo] = useState<{
+    key?: string;
+    url: string;
+    allTrailers: MediaTrailerItem[];
+  }>({
     key: media.trailerYoutubeKey,
     url: media.trailerUrl || `https://www.youtube.com/results?search_query=${encodeURIComponent(media.title + ' official trailer')}`,
+    allTrailers: media.allTrailers || [],
   });
+  const [activeTrailerIndex, setActiveTrailerIndex] = useState(0);
+  const [trailerEmbedError, setTrailerEmbedError] = useState(false);
   const [isTrailerFullscreen, setIsTrailerFullscreen] = useState(false);
   const trailerContainerRef = useRef<HTMLDivElement | null>(null);
 
@@ -623,15 +632,39 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
   // Fetch YouTube Trailer & Official Logo for current media
   useEffect(() => {
     let isMounted = true;
+    setActiveTrailerIndex(0);
+    setTrailerEmbedError(false);
 
-    if (media.trailerYoutubeKey) {
+    if (media.tmdbId) {
+      fetchTrailerForMedia(media.tmdbId, media.type, media.title).then((tr) => {
+        if (!isMounted) return;
+        let trailers = tr.allTrailers || [];
+        if (media.trailerYoutubeKey && !trailers.some((t) => t.key === media.trailerYoutubeKey)) {
+          trailers = [
+            { key: media.trailerYoutubeKey, name: 'Trailer Pilihan', type: 'Trailer', official: true },
+            ...trailers,
+          ];
+        }
+        setTrailerInfo({
+          key: media.trailerYoutubeKey || tr.key || trailers[0]?.key,
+          url: media.trailerUrl || tr.url,
+          allTrailers: trailers,
+        });
+      });
+    } else if (media.trailerYoutubeKey) {
+      const trailers: MediaTrailerItem[] = media.allTrailers && media.allTrailers.length > 0 ? media.allTrailers : [
+        { key: media.trailerYoutubeKey, name: 'Trailer Resmi', type: 'Trailer', official: true }
+      ];
       setTrailerInfo({
         key: media.trailerYoutubeKey,
         url: media.trailerUrl || `https://www.youtube.com/watch?v=${media.trailerYoutubeKey}`,
+        allTrailers: trailers,
       });
     } else {
-      fetchTrailerForMedia(media.tmdbId, media.type, media.title).then((tr) => {
-        if (isMounted) setTrailerInfo(tr);
+      setTrailerInfo({
+        key: undefined,
+        url: media.trailerUrl || `https://www.youtube.com/results?search_query=${encodeURIComponent(media.title + ' official trailer')}`,
+        allTrailers: [],
       });
     }
 
@@ -648,7 +681,30 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
     return () => {
       isMounted = false;
     };
-  }, [media.id, media.trailerYoutubeKey, media.trailerUrl, media.logoUrl, media.tmdbId, media.type, media.title]);
+  }, [media.id, media.trailerYoutubeKey, media.trailerUrl, media.logoUrl, media.tmdbId, media.type, media.title, media.allTrailers]);
+
+  // YouTube postMessage error detector: automatically detect error 150 (geo-blocked), 101 (embed blocked), 100 (private/deleted)
+  useEffect(() => {
+    const handleMessage = (e: MessageEvent) => {
+      try {
+        const data = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
+        if (data?.event === 'onError' || (data?.info && [100, 101, 150, 2, 5].includes(data.info))) {
+          console.warn('YouTube Trailer Embed Error detected:', data?.info || data);
+          const total = trailerInfo.allTrailers.length;
+          if (total > 1 && activeTrailerIndex < total - 1) {
+            // Auto-advance to next alternative trailer
+            setActiveTrailerIndex((prev) => prev + 1);
+            setTrailerEmbedError(false);
+          } else {
+            setTrailerEmbedError(true);
+          }
+        }
+      } catch {}
+    };
+
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, [trailerInfo.allTrailers, activeTrailerIndex]);
 
   // Live IMDb data state
   const [imdbData, setImdbData] = useState<ImdbDetails | null>(null);
@@ -1906,145 +1962,277 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
           )}
 
           {/* Tab 3: Official YouTube Trailer */}
-          {activeTab === 'trailer' && (
-            <div className="space-y-6 animate-in fade-in duration-300">
-              <div className="p-5 sm:p-7 rounded-3xl bg-gradient-to-br from-red-600/10 via-black/50 to-white/[0.02] border border-red-500/25 space-y-5 shadow-2xl">
-                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] pb-4">
-                  <div>
-                    <h3 className="text-base sm:text-xl font-display font-medium text-white flex items-center gap-2.5">
-                      <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-red-600 text-white text-xs font-black shadow-md">
-                        ▶
-                      </span>
-                      {t('officialTrailerTitle')}
-                    </h3>
-                    <p className="text-xs sm:text-sm text-slate-400 mt-1 max-w-2xl leading-relaxed">
-                      {t('officialTrailerDesc')}
-                    </p>
-                  </div>
+          {activeTab === 'trailer' && (() => {
+            const currentTrailer = trailerInfo.allTrailers[activeTrailerIndex] || (trailerInfo.key ? { key: trailerInfo.key, name: 'Trailer Utama', type: 'Trailer', official: true } : null);
+            const activeKey = currentTrailer?.key || trailerInfo.key;
+            const activeTrailerWatchUrl = activeKey ? `https://www.youtube.com/watch?v=${activeKey}` : trailerInfo.url;
+            const youtubeSearchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent((displayTitle || media.title) + ' official trailer')}`;
 
-                  <div className="flex items-center gap-2">
-                    {trailerInfo.key && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          playClick();
-                          toggleTrailerFullscreen();
-                        }}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white font-semibold text-xs transition-all border border-white/15 cursor-pointer shadow-md hover:scale-105 active:scale-95"
-                        title={isTrailerFullscreen ? t('exitFullscreen') : t('fullscreen')}
-                      >
-                        {isTrailerFullscreen ? (
-                          <>
-                            <Minimize2 className="w-3.5 h-3.5" />
-                            <span>{t('exitFullscreen')}</span>
-                          </>
-                        ) : (
-                          <>
-                            <Maximize2 className="w-3.5 h-3.5 text-brand-champagne" />
-                            <span>{t('fullscreen')}</span>
-                          </>
-                        )}
-                      </button>
-                    )}
-
-                    <a
-                      href={trailerInfo.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={(e) => {
-                        playClick();
-                        if (typeof window !== 'undefined' && Capacitor.isNativePlatform()) {
-                          e.preventDefault();
-                          window.open(trailerInfo.url, '_system');
-                        }
-                      }}
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-red-600 hover:bg-red-500 text-white font-semibold text-xs transition-all shadow-md hover:scale-105 cursor-pointer"
-                    >
-                      <span>{t('watchOnYoutube')}</span>
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </a>
-                  </div>
-                </div>
-
-                {trailerInfo.key ? (
-                  <div className="space-y-3">
-                    <div
-                      ref={trailerContainerRef}
-                      className={`relative aspect-video w-full max-w-5xl mx-auto rounded-2xl overflow-hidden border border-white/10 bg-black shadow-2xl transition-all ${
-                        isTrailerFullscreen
-                          ? 'fixed inset-0 z-[99999] max-w-none rounded-none border-none w-screen h-screen'
-                          : ''
-                      }`}
-                    >
-                      <iframe
-                        src={`https://www.youtube-nocookie.com/embed/${trailerInfo.key}?rel=0&modestbranding=1&autoplay=1&fs=1&enablejsapi=1`}
-                        title={`${displayTitle} Official Trailer`}
-                        referrerPolicy="strict-origin-when-cross-origin"
-                        allow="accelerometer *; autoplay *; clipboard-write *; encrypted-media *; gyroscope *; picture-in-picture *; web-share *; fullscreen *"
-                        allowFullScreen
-                        // @ts-expect-error - vendor fullscreen attributes
-                        webkitallowfullscreen="true"
-                        mozallowfullscreen="true"
-                        className="w-full h-full border-0"
-                      />
-
-                      {/* Floating Exit Fullscreen Button in Trailer Fullscreen Mode */}
-                      {isTrailerFullscreen && (
-                        <button
-                          type="button"
-                          onClick={toggleTrailerFullscreen}
-                          className="absolute top-4 right-4 z-50 p-2.5 rounded-full bg-black/70 hover:bg-black/90 text-white backdrop-blur-md border border-white/20 transition-all cursor-pointer shadow-xl hover:scale-105"
-                          title={t('exitFullscreen')}
-                        >
-                          <Minimize2 className="w-5 h-5 text-white" />
-                        </button>
-                      )}
+            return (
+              <div className="space-y-6 animate-in fade-in duration-300">
+                <div className="p-5 sm:p-7 rounded-3xl bg-gradient-to-br from-red-600/10 via-black/50 to-white/[0.02] border border-red-500/25 space-y-5 shadow-2xl">
+                  <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] pb-4">
+                    <div>
+                      <h3 className="text-base sm:text-xl font-display font-medium text-white flex items-center gap-2.5">
+                        <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-red-600 text-white text-xs font-black shadow-md">
+                          ▶
+                        </span>
+                        {t('officialTrailerTitle')}
+                      </h3>
+                      <p className="text-xs sm:text-sm text-slate-400 mt-1 max-w-2xl leading-relaxed">
+                        {t('officialTrailerDesc')}
+                      </p>
                     </div>
 
-                    {/* Native App Direct Play helper if on Capacitor */}
-                    {typeof window !== 'undefined' && Capacitor.isNativePlatform() && (
-                      <div className="max-w-5xl mx-auto flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-slate-300">
-                        <div className="flex items-center gap-2">
-                          <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse shrink-0" />
-                          <span>{language === 'en' ? 'Trouble playing trailer inside APK?' : 'Kendala memutar trailer di aplikasi?'}</span>
-                        </div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      {trailerInfo.allTrailers.length > 1 && (
                         <button
                           type="button"
                           onClick={() => {
                             playClick();
-                            window.open(trailerInfo.url, '_system');
+                            setActiveTrailerIndex((prev) => (prev + 1) % trailerInfo.allTrailers.length);
+                            setTrailerEmbedError(false);
                           }}
-                          className="px-3 py-1 rounded-full bg-red-600 hover:bg-red-500 text-white font-bold text-[11px] shrink-0 transition-all cursor-pointer shadow-md"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white font-semibold text-xs transition-all border border-white/15 cursor-pointer shadow-md hover:scale-105 active:scale-95"
+                          title={language === 'en' ? 'Try alternative trailer' : 'Ganti ke trailer alternatif'}
                         >
-                          {language === 'en' ? 'Open in YouTube App' : 'Buka di Aplikasi YouTube'}
+                          <RotateCw className="w-3.5 h-3.5 text-amber-400" />
+                          <span>{language === 'en' ? 'Next Trailer' : 'Trailer Lain'}</span>
                         </button>
+                      )}
+
+                      {activeKey && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            playClick();
+                            toggleTrailerFullscreen();
+                          }}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white font-semibold text-xs transition-all border border-white/15 cursor-pointer shadow-md hover:scale-105 active:scale-95"
+                          title={isTrailerFullscreen ? t('exitFullscreen') : t('fullscreen')}
+                        >
+                          {isTrailerFullscreen ? (
+                            <>
+                              <Minimize2 className="w-3.5 h-3.5" />
+                              <span>{t('exitFullscreen')}</span>
+                            </>
+                          ) : (
+                            <>
+                              <Maximize2 className="w-3.5 h-3.5 text-brand-champagne" />
+                              <span>{t('fullscreen')}</span>
+                            </>
+                          )}
+                        </button>
+                      )}
+
+                      <a
+                        href={activeTrailerWatchUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => {
+                          playClick();
+                          if (typeof window !== 'undefined' && Capacitor.isNativePlatform()) {
+                            e.preventDefault();
+                            window.open(activeTrailerWatchUrl, '_system');
+                          }
+                        }}
+                        className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-red-600 hover:bg-red-500 text-white font-semibold text-xs transition-all shadow-md hover:scale-105 cursor-pointer"
+                      >
+                        <span>{t('watchOnYoutube')}</span>
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    </div>
+                  </div>
+
+                  {activeKey ? (
+                    <div className="space-y-4">
+                      {/* Multi-Trailer Version Switcher */}
+                      {trailerInfo.allTrailers.length > 1 && (
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white/[0.03] p-2.5 rounded-2xl border border-white/[0.08]">
+                          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+                            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider shrink-0 flex items-center gap-1.5 mr-1">
+                              <Film className="w-3.5 h-3.5 text-red-500" />
+                              <span>{language === 'en' ? 'Version:' : 'Versi Trailer:'}</span>
+                            </span>
+                            {trailerInfo.allTrailers.slice(0, 7).map((tr, idx) => {
+                              const isActive = idx === activeTrailerIndex;
+                              return (
+                                <button
+                                  key={tr.key + idx}
+                                  type="button"
+                                  onClick={() => {
+                                    playClick();
+                                    setActiveTrailerIndex(idx);
+                                    setTrailerEmbedError(false);
+                                  }}
+                                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 cursor-pointer ${
+                                    isActive
+                                      ? 'bg-red-600 text-white shadow-md shadow-red-900/40 ring-1 ring-red-400'
+                                      : 'bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 hover:text-white'
+                                  }`}
+                                >
+                                  <span>{tr.type === 'Trailer' ? '🎬' : tr.type === 'Teaser' ? '✨' : '🎥'}</span>
+                                  <span className="max-w-[140px] truncate">
+                                    {tr.name ? tr.name : `${tr.type} ${idx + 1}`}
+                                  </span>
+                                  {tr.language === 'id' && (
+                                    <span className="px-1.5 py-0.5 rounded text-[9px] bg-emerald-500/25 text-emerald-300 font-bold border border-emerald-500/30">
+                                      Sub Indo
+                                    </span>
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
+                          <span className="text-[11px] text-slate-400 font-mono shrink-0 hidden sm:inline-block">
+                            {activeTrailerIndex + 1} / {trailerInfo.allTrailers.length}
+                          </span>
+                        </div>
+                      )}
+
+                      <div
+                        ref={trailerContainerRef}
+                        className={`relative aspect-video w-full max-w-5xl mx-auto rounded-2xl overflow-hidden border border-white/10 bg-black shadow-2xl transition-all ${
+                          isTrailerFullscreen
+                            ? 'fixed inset-0 z-[99999] max-w-none rounded-none border-none w-screen h-screen'
+                            : ''
+                        }`}
+                      >
+                        <iframe
+                          key={activeKey}
+                          src={`https://www.youtube.com/embed/${activeKey}?rel=0&modestbranding=1&autoplay=1&fs=1&enablejsapi=1&origin=${encodeURIComponent(typeof window !== 'undefined' ? window.location.origin : '')}`}
+                          title={`${displayTitle} Official Trailer`}
+                          referrerPolicy="strict-origin-when-cross-origin"
+                          allow="accelerometer *; autoplay *; clipboard-write *; encrypted-media *; gyroscope *; picture-in-picture *; web-share *; fullscreen *"
+                          allowFullScreen
+                          // @ts-expect-error - vendor fullscreen attributes
+                          webkitallowfullscreen="true"
+                          mozallowfullscreen="true"
+                          className="w-full h-full border-0"
+                        />
+
+                        {/* Floating Exit Fullscreen Button in Trailer Fullscreen Mode */}
+                        {isTrailerFullscreen && (
+                          <button
+                            type="button"
+                            onClick={toggleTrailerFullscreen}
+                            className="absolute top-4 right-4 z-50 p-2.5 rounded-full bg-black/70 hover:bg-black/90 text-white backdrop-blur-md border border-white/20 transition-all cursor-pointer shadow-xl hover:scale-105"
+                            title={t('exitFullscreen')}
+                          >
+                            <Minimize2 className="w-5 h-5 text-white" />
+                          </button>
+                        )}
                       </div>
-                    )}
-                  </div>
-                ) : (
-                  <div className="aspect-video w-full max-w-5xl mx-auto rounded-2xl border border-white/10 bg-black/60 flex flex-col items-center justify-center text-center p-8 space-y-4">
-                    <div className="w-16 h-16 rounded-full bg-red-600/20 text-red-500 flex items-center justify-center text-2xl shadow-inner">
-                      🎬
+
+                      {/* Video unavailable / Geo-block Troubleshooter Card */}
+                      <div className={`p-3.5 rounded-2xl transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs ${
+                        trailerEmbedError
+                          ? 'bg-red-500/15 border border-red-500/40 text-red-200'
+                          : 'bg-amber-500/10 border border-amber-500/25 text-amber-200'
+                      }`}>
+                        <div className="flex items-start gap-2.5">
+                          <AlertTriangle className={`w-5 h-5 shrink-0 mt-0.5 ${trailerEmbedError ? 'text-red-400' : 'text-amber-400'}`} />
+                          <div className="space-y-0.5">
+                            <strong className={`font-bold block ${trailerEmbedError ? 'text-red-300' : 'text-amber-300'}`}>
+                              {trailerEmbedError
+                                ? (language === 'en'
+                                    ? 'Studio embed blocked / Geo-restricted in your country'
+                                    : 'Sematan video dibatasi hak siar wilayah oleh studio YouTube (Geo-blocked)')
+                                : (language === 'en'
+                                    ? 'Trailer showing "Video unavailable" or blocked in your country?'
+                                    : 'Trailer menampilkan "Video unavailable" atau dibatasi wilayah (Geo-blocked)?')}
+                            </strong>
+                            <p className="text-slate-300 text-[11px] leading-relaxed">
+                              {language === 'en'
+                                ? 'Studio uploaders (e.g. Warner, Sony) often restrict embeds in certain countries. Try another version above, or open directly on YouTube.'
+                                : 'Studio pemilik kadang membatasi sematan video untuk penonton di luar AS/Eropa. Coba pilih versi trailer lain di atas, atau buka langsung di YouTube.'}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
+                          {trailerInfo.allTrailers.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                playClick();
+                                setActiveTrailerIndex((prev) => (prev + 1) % trailerInfo.allTrailers.length);
+                                setTrailerEmbedError(false);
+                              }}
+                              className="flex-1 sm:flex-initial px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                            >
+                              <RotateCw className="w-3.5 h-3.5" />
+                              <span>{language === 'en' ? 'Try Next' : 'Ganti Trailer'}</span>
+                            </button>
+                          )}
+                          <a
+                            href={activeTrailerWatchUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={playClick}
+                            className="flex-1 sm:flex-initial px-3.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition-all shadow-md cursor-pointer"
+                          >
+                            <span>{language === 'en' ? 'Open in YouTube' : 'Buka di YouTube'}</span>
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </a>
+                          <a
+                            href={youtubeSearchUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={playClick}
+                            className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white transition-colors cursor-pointer"
+                            title={language === 'en' ? 'Search Alternative Trailers on YouTube' : 'Cari Trailer Bebas Blokir di YouTube'}
+                          >
+                            <Search className="w-3.5 h-3.5" />
+                          </a>
+                        </div>
+                      </div>
+
+                      {/* Native App Direct Play helper if on Capacitor */}
+                      {typeof window !== 'undefined' && Capacitor.isNativePlatform() && (
+                        <div className="max-w-5xl mx-auto flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-slate-300">
+                          <div className="flex items-center gap-2">
+                            <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse shrink-0" />
+                            <span>{language === 'en' ? 'Trouble playing trailer inside APK?' : 'Kendala memutar trailer di aplikasi?'}</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              playClick();
+                              window.open(activeTrailerWatchUrl, '_system');
+                            }}
+                            className="px-3 py-1 rounded-full bg-red-600 hover:bg-red-500 text-white font-bold text-[11px] shrink-0 transition-all cursor-pointer shadow-md"
+                          >
+                            {language === 'en' ? 'Open in YouTube App' : 'Buka di Aplikasi YouTube'}
+                          </button>
+                        </div>
+                      )}
                     </div>
-                    <div>
-                      <h4 className="text-white font-medium text-base mb-1">{displayTitle}</h4>
-                      <p className="text-xs text-slate-400 max-w-md">{t('noTrailerAvailable')}</p>
+                  ) : (
+                    <div className="aspect-video w-full max-w-5xl mx-auto rounded-2xl border border-white/10 bg-black/60 flex flex-col items-center justify-center text-center p-8 space-y-4">
+                      <div className="w-16 h-16 rounded-full bg-red-600/20 text-red-500 flex items-center justify-center text-2xl shadow-inner">
+                        🎬
+                      </div>
+                      <div>
+                        <h4 className="text-white font-medium text-base mb-1">{displayTitle}</h4>
+                        <p className="text-xs text-slate-400 max-w-md">{t('noTrailerAvailable')}</p>
+                      </div>
+                      <a
+                        href={youtubeSearchUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={playClick}
+                        className="px-5 py-2.5 rounded-full bg-red-600 hover:bg-red-500 text-white font-semibold text-xs flex items-center gap-2 transition-all shadow-lg"
+                      >
+                        <span>{t('watchOnYoutube')}</span>
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
                     </div>
-                    <a
-                      href={trailerInfo.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={playClick}
-                      className="px-5 py-2.5 rounded-full bg-red-600 hover:bg-red-500 text-white font-semibold text-xs flex items-center gap-2 transition-all shadow-lg"
-                    >
-                      <span>{t('watchOnYoutube')}</span>
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </a>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
 
           {/* Tab 4: Official Review Portals & Reviews */}
           {activeTab === 'reviews' && (
