@@ -1,5 +1,5 @@
 import React from 'react';
-import { RotateCcw, Zap } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import { GENRE_LIST, COUNTRY_LIST, YEAR_LIST } from '../../data/mockCatalog';
 import { useSound } from '../../context/SoundContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -42,7 +42,6 @@ export const FilterBar: React.FC<FilterBarProps> = ({
     { id: 'series', label: t('tvSeries') },
     { id: 'anime', label: t('animeCollection') },
     { id: 'drama', label: t('asianDrama') },
-    { id: 'direct-hls', label: language === 'en' ? 'Direct HLS (Server 0)' : 'Direct HLS (Server 0)', isDirect: true },
   ];
 
   const hasActiveFilters =
@@ -60,7 +59,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
           <div className="flex items-center gap-2">
             {typeTabs.map((tab) => {
               const targetUrl = getTabUrl(tab.id === 'all' ? 'home' : tab.id);
-              const isDirectTab = tab.id === 'direct-hls';
+              const isActive = activeType === tab.id;
               return (
                 <a
                   key={tab.id}
@@ -73,18 +72,11 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                   }}
                   onMouseEnter={playHover}
                   className={`px-4 sm:px-5 py-2 rounded-full text-xs sm:text-[13px] tracking-wide whitespace-nowrap transition-all duration-200 no-underline cursor-pointer flex items-center gap-1.5 ${
-                    activeType === tab.id
-                      ? isDirectTab
-                        ? 'bg-amber-400 text-black font-bold shadow-lg shadow-amber-400/30 scale-[1.02]'
-                        : 'bg-white text-black font-bold shadow-lg shadow-white/20 scale-[1.02]'
-                      : isDirectTab
-                      ? 'bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 hover:text-amber-200 font-medium border border-amber-500/30 hover:border-amber-400/50 shadow-sm'
+                    isActive
+                      ? 'bg-white text-black font-bold shadow-lg shadow-white/20 scale-[1.02]'
                       : 'bg-white/[0.06] text-slate-300 hover:bg-white/12 hover:text-white font-medium border border-white/[0.06] hover:border-white/15'
                   }`}
                 >
-                  {isDirectTab && (
-                    <Zap className={`w-3.5 h-3.5 ${activeType === tab.id ? 'fill-black text-black' : 'fill-amber-400 text-amber-400'}`} />
-                  )}
                   <span>{tab.label}</span>
                 </a>
               );
