@@ -510,6 +510,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
   const [isBuffering, setIsBuffering] = useState(false);
   const [hasVerifiedTime, setHasVerifiedTime] = useState(false);
   const hasVerifiedTimeRef = useRef(false);
+  const hasNudgedInitialGapRef = useRef(false);
 
   // Solid cinematic black bars for Server 0 / native video in fullscreen mode (active by default)
   const shouldShowBlackBars = !isEmbedStream && isFullscreen && !isMiniPlayer && isCinematicBars;
@@ -1133,91 +1134,87 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
     const seasonNum = currentEpisode?.seasonNumber || 1;
     const epNum = currentEpisode?.episodeNumber || 1;
 
+    const triggerFallback = (reason?: string) => {
+      if (!isMounted) return;
+      const isIndo = isIndonesianMedia(media);
+      const fallbackServer = isIndo
+        ? (availableServers.find((s) => !s.isDirectHls && (s.id.includes('videasy') || s.name.toLowerCase().includes('server 5') || s.name.toLowerCase().includes('videasy')))
+           || availableServers.find((s) => !s.isDirectHls && s.id.includes('vidsrc'))
+           || availableServers.find((s) => !s.isDirectHls))
+        : (availableServers.find((s) => !s.isDirectHls && s.id.includes('vidsrc'))
+           || availableServers.find((s) => !s.isDirectHls && s.id.includes('autoembed'))
+           || availableServers.find((s) => !s.isDirectHls));
+
+      if (fallbackServer && onSelectServer) {
+        onSelectServer(fallbackServer);
+        if (theaterToastTimeoutRef.current) clearTimeout(theaterToastTimeoutRef.current);
+        setTheaterToast(
+          language === 'en'
+            ? `⚡ Direct stream unavailable, switched to ${fallbackServer.name.split('•')[0]?.trim() || 'standard server'}`
+            : `⚡ Direct stream belum tersedia, dialihkan otomatis ke ${fallbackServer.name.split('•')[0]?.trim() || 'server alternatif'}`
+        );
+        theaterToastTimeoutRef.current = setTimeout(() => setTheaterToast(null), 3500);
+      } else {
+        setDirectHlsError(reason || (language === 'en' ? 'Direct stream unavailable for this title' : 'Direct stream belum tersedia untuk judul ini'));
+      }
+    };
+
     fetchDirectStream(tmdbId, media.type || 'movie', seasonNum, epNum)
-      .then((res) => {
+      .then(async (res) => {
         if (!isMounted) return;
         if (res.success && res.proxyStreamUrl) {
-          setDirectHlsUrl(res.proxyStreamUrl);
-          if (res.quality) {
-            setDirectStreamQuality(res.quality);
-          }
-          // Automatically bind subtitle track if stream includes valid reachable subtitles and user hasn't chosen one
-          if (res.subtitles && res.subtitles.length > 0 && !activeSubtitleTrack) {
-            const ind = res.subtitles.find((s) => s.label.toLowerCase().includes('ind') || s.file.includes('_ind'));
-            const eng = res.subtitles.find((s) => s.label.toLowerCase().includes('eng') || s.file.includes('_eng'));
-            const target = language === 'id' ? (ind || eng) : (eng || ind);
-            if (target) {
-              const proxyVtt = `/api/stream/proxy?url=${encodeURIComponent(target.file)}`;
-              fetch(proxyVtt, { method: 'GET', signal: AbortSignal.timeout(3000) })
-                .then((r) => {
-                  if (r.ok && isMounted) {
-                    setActiveSubtitleTrack({
-                      id: `stream-sub-${target.label}`,
-                      label: target.label,
-                      language: target.label.toLowerCase().includes('ind') ? 'id' : 'en',
-                      src: proxyVtt,
-                      delaySeconds: 0,
-                    });
-                  }
-                })
-                .catch(() => {});
-            }
-          }
-          if (theaterToastTimeoutRef.current) clearTimeout(theaterToastTimeoutRef.current);
-          setTheaterToast(
-            language === 'en'
-              ? '✨ Ad-Free Native Direct Stream Connected!'
-              : '✨ Jalur Direct HLS Native Bebas Iklan Terhubung!'
-          );
-          theaterToastTimeoutRef.current = setTimeout(() => setTheaterToast(null), 3000);
-        } else {
-          // Direct HLS extraction failed. Perform intelligent auto-failover instead of blocking the user!
-          const isIndo = isIndonesianMedia(media);
-          const fallbackServer = isIndo
-            ? (availableServers.find((s) => !s.isDirectHls && (s.id.includes('videasy') || s.name.toLowerCase().includes('server 5') || s.name.toLowerCase().includes('videasy')))
-               || availableServers.find((s) => !s.isDirectHls && s.id.includes('vidsrc'))
-               || availableServers.find((s) => !s.isDirectHls))
-            : (availableServers.find((s) => !s.isDirectHls && s.id.includes('vidsrc'))
-               || availableServers.find((s) => !s.isDirectHls && s.id.includes('autoembed'))
-               || availableServers.find((s) => !s.isDirectHls));
+          // Probe proxy stream accessibility to verify upstream manifest actually serves valid video
+          try {
+            const probeRes = await fetch(res.proxyStreamUrl, { method: 'GET', signal: AbortSignal.timeout(4000) });
+            if (!probeRes.ok) throw new Error(`HTTP ${probeRes.status}`);
+            const peekText = await probeRes.text();
+            if (!peekText.includes('#EXTM3U')) throw new Error('Invalid playlist');
 
-          if (fallbackServer && onSelectServer) {
-            onSelectServer(fallbackServer);
+            if (!isMounted) return;
+            setDirectHlsUrl(res.proxyStreamUrl);
+            if (res.quality) {
+              setDirectStreamQuality(res.quality);
+            }
+
+            // Automatically bind subtitle track if stream includes valid reachable subtitles and user hasn't chosen one
+            if (res.subtitles && res.subtitles.length > 0 && !activeSubtitleTrack) {
+              const ind = res.subtitles.find((s) => s.label.toLowerCase().includes('ind') || s.file.includes('_ind'));
+              const eng = res.subtitles.find((s) => s.label.toLowerCase().includes('eng') || s.file.includes('_eng'));
+              const target = language === 'id' ? (ind || eng) : (eng || ind);
+              if (target) {
+                const proxyVtt = `/api/stream/proxy?url=${encodeURIComponent(target.file)}`;
+                fetch(proxyVtt, { method: 'GET', signal: AbortSignal.timeout(3000) })
+                  .then((r) => {
+                    if (r.ok && isMounted) {
+                      setActiveSubtitleTrack({
+                        id: `stream-sub-${target.label}`,
+                        label: target.label,
+                        language: target.label.toLowerCase().includes('ind') ? 'id' : 'en',
+                        src: proxyVtt,
+                        delaySeconds: 0,
+                      });
+                    }
+                  })
+                  .catch(() => {});
+              }
+            }
             if (theaterToastTimeoutRef.current) clearTimeout(theaterToastTimeoutRef.current);
             setTheaterToast(
               language === 'en'
-                ? `⚡ Direct stream unavailable, switched to ${fallbackServer.name.split('•')[0]?.trim() || 'standard server'}`
-                : `⚡ Direct stream belum tersedia, dialihkan otomatis ke ${fallbackServer.name.split('•')[0]?.trim() || 'server alternatif'}`
+                ? '✨ Ad-Free Native Direct Stream Connected!'
+                : '✨ Jalur Direct HLS Native Bebas Iklan Terhubung!'
             );
-            theaterToastTimeoutRef.current = setTimeout(() => setTheaterToast(null), 3500);
-          } else {
-            setDirectHlsError(res.error || (language === 'en' ? 'Direct stream unavailable for this title' : 'Direct stream belum tersedia untuk judul ini'));
+            theaterToastTimeoutRef.current = setTimeout(() => setTheaterToast(null), 3000);
+          } catch (probeErr: any) {
+            console.warn('[Cinestream] Direct HLS probe failed, falling back:', probeErr?.message);
+            triggerFallback(probeErr?.message);
           }
+        } else {
+          triggerFallback(res.error);
         }
       })
       .catch((err) => {
-        if (!isMounted) return;
-        const isIndo = isIndonesianMedia(media);
-        const fallbackServer = isIndo
-          ? (availableServers.find((s) => !s.isDirectHls && (s.id.includes('videasy') || s.name.toLowerCase().includes('server 5') || s.name.toLowerCase().includes('videasy')))
-             || availableServers.find((s) => !s.isDirectHls && s.id.includes('vidsrc'))
-             || availableServers.find((s) => !s.isDirectHls))
-          : (availableServers.find((s) => !s.isDirectHls && s.id.includes('vidsrc'))
-             || availableServers.find((s) => !s.isDirectHls && s.id.includes('autoembed'))
-             || availableServers.find((s) => !s.isDirectHls));
-
-        if (fallbackServer && onSelectServer) {
-          onSelectServer(fallbackServer);
-          if (theaterToastTimeoutRef.current) clearTimeout(theaterToastTimeoutRef.current);
-          setTheaterToast(
-            language === 'en'
-              ? `⚡ Direct stream unavailable, switched to ${fallbackServer.name.split('•')[0]?.trim() || 'standard server'}`
-              : `⚡ Direct stream belum tersedia, dialihkan otomatis ke ${fallbackServer.name.split('•')[0]?.trim() || 'server alternatif'}`
-          );
-          theaterToastTimeoutRef.current = setTimeout(() => setTheaterToast(null), 3500);
-        } else {
-          setDirectHlsError(err?.message || 'Extraction error');
-        }
+        triggerFallback(err?.message);
       })
       .finally(() => {
         if (isMounted) setIsExtractingDirectHls(false);
@@ -1295,17 +1292,18 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
 
         const hls = new Hls({
           enableWorker: true,
-          lowLatencyMode: true,
+          lowLatencyMode: false,
 
           // Buffer Architecture (60s forward buffer, 90s back-buffer for instant scrubbing)
           maxBufferLength: 60,
           maxMaxBufferLength: 120,
           maxBufferSize: 60 * 1000 * 1000, // 60MB max buffer memory
-          maxBufferHole: 0.5,
+          maxBufferHole: 0.8,
           backBufferLength: 90,
           highBufferWatchdogPeriod: 2,
-          nudgeOffset: 0.1,
-          nudgeMaxRetry: 5,
+          nudgeOffset: 0.2,
+          nudgeMaxRetry: 10,
+          startFragPrefetch: true,
 
           // Resilience & Retry Watchdog (Adapted from Google Shaka enterprise streaming specs)
           manifestLoadingTimeOut: 15000,
@@ -1339,6 +1337,10 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
         hls.on(Hls.Events.FRAG_LOADED, () => {
           networkRecoveryAttempts = 0;
           mediaRecoveryAttempts = 0;
+        });
+
+        hls.on(Hls.Events.FRAG_BUFFERED, () => {
+          setIsBuffering(false);
         });
 
         hls.on(Hls.Events.MANIFEST_PARSED, (_event, data) => {
@@ -1392,9 +1394,11 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                     }
                   }, 1000 * networkRecoveryAttempts);
                 } else {
-                  console.error('[Cinestream HLS] Max network recoveries reached. Halting stream.');
+                  console.error('[Cinestream HLS] Max network recoveries reached. Triggering failover...');
                   hls.destroy();
                   hlsInstanceRef.current = null;
+                  setIsBuffering(false);
+                  handleSmartFailover();
                 }
                 break;
 
@@ -1409,9 +1413,11 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                   hls.swapAudioCodec();
                   hls.recoverMediaError();
                 } else {
-                  console.error('[Cinestream HLS] Unrecoverable media decoding error.');
+                  console.error('[Cinestream HLS] Unrecoverable media decoding error. Triggering failover...');
                   hls.destroy();
                   hlsInstanceRef.current = null;
+                  setIsBuffering(false);
+                  handleSmartFailover();
                 }
                 break;
 
@@ -1419,12 +1425,16 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                 console.error('[Cinestream HLS] Fatal unhandled error:', data);
                 hls.destroy();
                 hlsInstanceRef.current = null;
+                setIsBuffering(false);
+                handleSmartFailover();
                 break;
             }
           } else if (data.details === Hls.ErrorDetails.BUFFER_STALLED_ERROR) {
             // Self-healing buffer watchdog: gently micro-nudge playhead forward to skip micro-gaps seamlessly
-            if (video && !video.paused && video.readyState >= 2) {
-              video.currentTime = Math.min(video.duration || Infinity, video.currentTime + 0.1);
+            if (video && !video.paused) {
+              const cur = video.currentTime;
+              console.warn(`[Cinestream HLS] Buffer stalled at ${cur}s. Attempting micro-nudge.`);
+              video.currentTime = cur + 0.15;
             }
           }
         });
@@ -1452,7 +1462,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
         hlsInstanceRef.current = null;
       }
     }
-  }, [isEmbedStream, videoSource, autoPlay]);
+  }, [isEmbedStream, videoSource, autoPlay, handleSmartFailover]);
 
   // If autoPlay is enabled on embed iframe, broadcast play signals after mount
   useEffect(() => {
@@ -1707,7 +1717,10 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
 
       // If we don't have a verified postMessage time, advance natural playback time
       // Capped at 95% — an unverified fallback timer must NEVER guess or trigger episode completion
-      if (!hasVerifiedTime) {
+      // CRITICAL FIX: Only run this synthetic estimation on embed iframes (isEmbedStream === true).
+      // Native HTML5 <video> elements have their own accurate hardware clock via `onTimeUpdate`
+      // and must NEVER tick forward synthetically while buffering or stalled!
+      if (isEmbedStream && !hasVerifiedTime) {
         hasPlayedThisSession.current = true;
         currentTimeRef.current = Math.min(curDur * 0.95, currentTimeRef.current + 1);
         setCurrentTime(currentTimeRef.current);
@@ -1740,7 +1753,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
       clearInterval(timer);
       clearInterval(syncInterval);
     };
-  }, [isActivelyWatching, isPlaying, hasVerifiedTime, media.id, currentEpisode?.id, initialDuration]);
+  }, [isActivelyWatching, isPlaying, hasVerifiedTime, isEmbedStream, media.id, currentEpisode?.id, initialDuration]);
 
   // Flush exact watched position on unmount / navigation
   useEffect(() => {
@@ -3031,6 +3044,21 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
     hasVerifiedTimeRef.current = true;
     setHasVerifiedTime(true);
 
+    // If media is actively producing time updates and not paused, clear any lingering buffering indicator
+    if (isBuffering && !videoRef.current.paused) {
+      setIsBuffering(false);
+    }
+
+    // Initial gap nudge watchdog: if playback is started but stuck at start <= 0.25 with buffered content ahead
+    if (!hasNudgedInitialGapRef.current && curr < 0.25 && videoRef.current.buffered.length > 0) {
+      const startBuf = videoRef.current.buffered.start(0);
+      if (startBuf > 0.05 && startBuf <= 2.0 && curr < startBuf) {
+        console.log(`[Cinestream HLS] Initial gap detected at ${startBuf}s. Nudging playhead to skip start gap.`);
+        videoRef.current.currentTime = startBuf + 0.05;
+        hasNudgedInitialGapRef.current = true;
+      }
+    }
+
     if (videoRef.current.buffered.length > 0) {
       const end = videoRef.current.buffered.end(videoRef.current.buffered.length - 1);
       setBuffered(end);
@@ -3992,6 +4020,9 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
               hasPlayedThisSession.current = true;
               hasInteractedWithPlayer.current = true;
             }}
+            onCanPlay={() => setIsBuffering(false)}
+            onCanPlayThrough={() => setIsBuffering(false)}
+            onSeeked={() => setIsBuffering(false)}
             onTimeUpdate={handleTimeUpdate}
             onLoadedMetadata={() => {
               if (videoRef.current?.videoHeight) {

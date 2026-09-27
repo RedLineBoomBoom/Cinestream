@@ -24,10 +24,17 @@ export default async function handler(req: any, res: any) {
       signal: AbortSignal.timeout(15000)
     });
 
+    if (!upstream.ok) {
+      return res.status(upstream.status).end(`Upstream returned HTTP ${upstream.status}`);
+    }
+
     const contentType = upstream.headers.get('content-type') || '';
 
     if (contentType.includes('mpegurl') || targetUrl.includes('.m3u8')) {
       const text = await upstream.text();
+      if (!text.includes('#EXTM3U')) {
+        return res.status(502).end('Upstream stream playlist invalid or returned error page');
+      }
       const baseUrl = new URL(targetUrl);
       const lines = text.split('\n');
 

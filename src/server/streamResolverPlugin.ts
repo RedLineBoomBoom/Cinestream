@@ -272,8 +272,19 @@ export function streamResolverPlugin(): Plugin {
 
           const contentType = upstream.headers.get('content-type') || '';
 
+          if (!upstream.ok) {
+            res.statusCode = upstream.status;
+            res.end(`Upstream returned HTTP ${upstream.status}`);
+            return;
+          }
+
           if (contentType.includes('mpegurl') || targetUrl.includes('.m3u8')) {
             const text = await upstream.text();
+            if (!text.includes('#EXTM3U')) {
+              res.statusCode = 502;
+              res.end('Upstream stream playlist invalid or returned error page');
+              return;
+            }
             const baseUrl = new URL(targetUrl);
             const lines = text.split('\n');
 
