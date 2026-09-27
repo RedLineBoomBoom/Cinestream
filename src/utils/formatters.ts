@@ -766,12 +766,12 @@ export function getDefaultServer(
     if (server3) return server3;
   }
 
-  // 2. KHUSUS Anime: Prioritaskan Server 7 (VCR Anime: Dub Original Jepang), lalu Server 3 (2Embed), lalu Server 5
+  // 2. KHUSUS Anime: Prioritaskan Server VCR (Dub Original Jepang), lalu Server 3 (2Embed), lalu Server 5
   if (isAnimeMedia(media)) {
     const serverVcr = list.find((s) => {
       const id = (s.id || '').toLowerCase();
       const name = (s.name || '').toLowerCase();
-      return id.includes('vcr') || name.includes('vcr') || name.includes('server 7');
+      return id.includes('vcr') || name.includes('vcr') || name.includes('server 6') || name.includes('server 7');
     });
     if (serverVcr) return serverVcr;
 
@@ -791,7 +791,7 @@ export function getDefaultServer(
   }
 
   // 3. Film & Series Standar (Hollywood & Internasional):
-  // Prioritaskan Server 0 (Direct HLS Native: Bebas Iklan), lalu Server 6 (VidLink), lalu Server 1 (VidSrc), lalu Server 2 (AutoEmbed)
+  // Prioritaskan Server 0 (Direct HLS Native: Bebas Iklan), lalu Server 1 (VidSrc), lalu Server 2 (AutoEmbed)
   const server0 = list.find((s) => {
     const id = (s.id || '').toLowerCase();
     const name = (s.name || '').toLowerCase();
@@ -799,17 +799,10 @@ export function getDefaultServer(
   });
   if (server0) return server0;
 
-  const server6 = list.find((s) => {
-    const id = (s.id || '').toLowerCase();
-    const name = (s.name || '').toLowerCase();
-    return id.includes('vidlink') || name.includes('vidlink') || name.includes('server 6');
-  });
-  if (server6) return server6;
-
   const server1 = list.find((s) => {
     const id = (s.id || '').toLowerCase();
     const name = (s.name || '').toLowerCase();
-    return id.includes('vidsrc') && !id.includes('buzz') || name.includes('server 1');
+    return (id.includes('vidsrc') && !id.includes('buzz') && !id.includes('vcr')) || name.includes('server 1');
   });
   if (server1) return server1;
 
@@ -912,12 +905,6 @@ export function getServerBadgeInfo(
         color: 'text-cyan-300 bg-cyan-500/15 border-cyan-500/30 font-semibold',
       };
     }
-    if (id.includes('vidlink') || name.includes('vidlink')) {
-      return {
-        label: '🔊 Dual Audio (JP/EN)',
-        color: 'text-amber-400 bg-amber-500/15 border-amber-500/30 font-semibold',
-      };
-    }
     if (id.includes('autoembed') || name.includes('autoembed')) {
       return {
         label: lang === 'en' ? '⚡ 60fps (Dub Eng)' : '⚡ 60fps (Dub Eng)',
@@ -961,12 +948,6 @@ export function getServerBadgeInfo(
     return {
       label: lang === 'en' ? '🛡️ Multi-Source' : '🛡️ Multi-Sumber',
       color: 'text-purple-300 bg-purple-500/10 border-purple-500/20',
-    };
-  }
-  if (id.includes('vidlink') || name.includes('vidlink')) {
-    return {
-      label: lang === 'en' ? '🔊 Stereo Audio HD' : '🔊 Audio Stereo Jernih',
-      color: 'text-amber-400 bg-amber-500/10 border-amber-500/20 font-semibold',
     };
   }
   if (id.includes('vcr') || name.includes('vcr')) {

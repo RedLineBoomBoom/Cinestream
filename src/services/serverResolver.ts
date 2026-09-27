@@ -113,9 +113,6 @@ export async function resolveBestServer(options: {
     } else if (id.includes('2embed') || url.includes('2embed')) {
       // 2Embed has proven unmatched coverage for Asian drama & Anime original Japanese audio
       baseScore += isIndo ? 35 : isAnime ? 65 : isAsian ? 55 : 35;
-    } else if (id.includes('vidlink') || url.includes('vidlink')) {
-      // VidLink supports dual audio track switching and ultra stable 1080p
-      baseScore += isIndo ? 30 : isAnime ? 35 : 85;
     } else if (id.includes('vidsrc') || url.includes('vidsrc')) {
       // VidSrc Prime has massive global library for Hollywood, local, and worldwide titles
       baseScore += isIndo ? 55 : isAnime ? 25 : isAsian ? 45 : 75;
@@ -174,7 +171,7 @@ export async function resolveBestServer(options: {
     reason = lang === 'en' ? 'Original Japanese Audio (Subbed)' : 'Prioritas Audio Asli Jepang (Sub)';
   } else if (winner.server.id.includes('videasy') || winner.server.url.includes('videasy') || winner.server.id.includes('smashy')) {
     reason = lang === 'en' ? 'Videasy Ultra (Sub Indo & Multi-Audio)' : 'Videasy Ultra (Sub Indo & Multi-Audio)';
-  } else if (isAsian && (winner.server.id.includes('2embed') || winner.server.id.includes('vidlink'))) {
+  } else if (isAsian && winner.server.id.includes('2embed')) {
     reason = lang === 'en' ? 'Optimized for Asian Drama & Cinema' : 'Optimal untuk Drama & Sinema Asia';
   } else if (winner.latency < 700) {
     reason = lang === 'en' ? 'Ultra-Fast Latency & Buffer-Free' : 'Latensi Tercepat & Anti-Macet';
