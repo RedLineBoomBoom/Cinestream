@@ -1137,7 +1137,9 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
 
     const triggerFallback = (reason?: string) => {
       if (!isMounted) return;
-      setDirectHlsError(reason || (language === 'en' ? 'Direct stream unavailable for this title' : 'Direct stream belum tersedia untuk judul ini'));
+      console.warn('[Cinestream] Server 0 Direct HLS failed, auto-switching to next server:', reason);
+      // Auto-switch ke server berikutnya — jangan tampilkan error screen
+      handleSmartFailover();
     };
 
     fetchDirectStream(tmdbId, media.type || 'movie', seasonNum, epNum)
