@@ -1302,7 +1302,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             },
             {
               id: 'direct-hls',
-              label: language === 'en' ? 'Server 0 Direct HLS' : 'Server 0 Direct HLS',
+              label: language === 'en' ? 'Server 0 VidBuzz' : 'Server 0 VidBuzz',
               icon: Zap,
               badge: directHlsItems.length > 0 ? directHlsItems.length : undefined,
               highlight: directHlsItems.length > 0,
@@ -1527,7 +1527,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <div className="flex items-center justify-between text-slate-400 mb-2">
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-bold uppercase tracking-wider text-amber-300">
-                      Server 0 Direct HLS
+                      Server 0 VidBuzz Ultra
                     </span>
                     <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/35">
                       {totalDirectEpisodes} EP
@@ -3271,13 +3271,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <h3 className="text-lg font-bold text-white flex items-center gap-2">
                   <Zap className="w-5 h-5 text-amber-400 fill-amber-400" />
                   {language === 'en'
-                    ? 'Server 0 • Direct HLS Media Archive'
-                    : 'Arsip Media Server 0 • Direct HLS'}
+                    ? 'Server 0 • VidBuzz Ultra Archive'
+                    : 'Arsip Media Server 0 • VidBuzz Ultra'}
                 </h3>
                 <p className="text-xs text-slate-400 mt-1">
                   {language === 'en'
-                    ? 'Catalog of movies and series episodes with native Direct HLS (m3u8) playback, ad-free stream, and automatic Server 0 default routing.'
-                    : 'Katalog film dan serial televisi yang mendukung pemutaran native Direct HLS (m3u8), bebas iklan, dan otomatis menjadi server default pemutaran.'}
+                    ? 'Catalog of movies and series episodes using VidBuzz Ultra embed (vidsrc.buzz) for fast, reliable cinema-quality playback with automatic Server 0 routing.'
+                    : 'Katalog film dan serial televisi yang menggunakan VidBuzz Ultra embed (vidsrc.buzz) untuk pemutaran cinema berkualitas tinggi dan otomatis menjadi server default.'}
                 </p>
               </div>
 
@@ -3671,7 +3671,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     onChange={(e) => setTestServer(e.target.value as any)}
                     className="w-full bg-[#181818] border border-white/10 rounded-xl px-3 py-2 text-xs text-white font-bold focus:outline-none focus:border-[#E50914] cursor-pointer"
                   >
-                    <option value="direct-hls">Server 0 • Direct HLS (Bebas Iklan Native)</option>
+                    <option value="direct-hls">Server 0 • VidBuzz Ultra (Fast Cinema)</option>
                     <option value="vidsrc">Server 1 • VidSrc Prime</option>
                     <option value="autoembed">Server 2 • AutoEmbed Ultra</option>
                     <option value="2embed">Server 3 • 2Embed Cinema</option>
@@ -3691,7 +3691,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     {language === 'en' ? 'Quick Switch:' : 'Uji Server Lain:'}
                   </span>
                   {[
-                    { id: 'direct-hls', label: 'S0 • Direct HLS', isDirect: true },
+                    { id: 'direct-hls', label: 'S0 • VidBuzz', isDirect: true },
                     { id: 'vidsrc', label: 'S1 • VidSrc' },
                     { id: 'autoembed', label: 'S2 • AutoEmbed' },
                     { id: '2embed', label: 'S3 • 2Embed' },
@@ -3823,8 +3823,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <span className="text-base leading-none">💡</span>
               <p className="leading-relaxed">
                 {language === 'en'
-                  ? 'Note: Server 0 (Direct HLS) streams directly from native HLS source with zero popup ads and clean native controls. If an embed server (S1 - S6) shows "server IP address could not be found" or connection failed, the domain might be blocked by your local ISP DNS. Use Cloudflare 1.1.1.1 / WARP DNS, or switch to Server 0 or alternative servers.'
-                  : 'Catatan: Server 0 (Direct HLS) memutar video langsung dari sumber native HLS tanpa iklan popup dengan kontrol player native yang bersih. Jika player embed (S1 - S6) menampilkan "server IP address could not be found" atau koneksi gagal, domain mirror tersebut mungkin diblokir oleh DNS operator internet lokal (ISP). Solusi: Gunakan Server 0 (Direct HLS), aktifkan DNS 1.1.1.1 (Cloudflare) / WARP, atau uji server alternatif lainnya.'}
+                  ? 'Note: Server 0 (VidBuzz Ultra) embeds video directly via vidsrc.buzz with fast cinema-quality playback. If an embed server (S1 - S6) shows "server IP address could not be found" or connection failed, the domain might be blocked by your local ISP DNS. Use Cloudflare 1.1.1.1 / WARP DNS, or switch to Server 0 or alternative servers.'
+                  : 'Catatan: Server 0 (VidBuzz Ultra) memutar video langsung via vidsrc.buzz dengan kualitas cinema yang cepat. Jika player embed (S1 - S6) menampilkan "server IP address could not be found" atau koneksi gagal, domain mirror tersebut mungkin diblokir oleh DNS operator internet lokal (ISP). Solusi: Gunakan Server 0 (VidBuzz), aktifkan DNS 1.1.1.1 (Cloudflare) / WARP, atau uji server alternatif lainnya.'}
               </p>
             </div>
           </div>
