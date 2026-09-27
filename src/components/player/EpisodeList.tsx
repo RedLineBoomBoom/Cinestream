@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import type { Season, Episode, NextEpisodeAirInfo } from '../../types/media';
-import { Play, Tv, Clock, ExternalLink, Lock, Calendar, Sparkles } from 'lucide-react';
+import { Play, Tv, Clock, ExternalLink, Lock, Calendar, Sparkles, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
 import { useSound } from '../../context/SoundContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { getSeriesStatus } from '../../utils/formatters';
@@ -520,18 +520,73 @@ export const EpisodeList: React.FC<EpisodeListProps> = ({
     !hasReachedMax &&
     hasFutureNextAirDate;
 
+  const seasonRailRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const checkScrollability = useCallback(() => {
+    const el = seasonRailRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 6);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 6);
+  }, []);
+
+  useEffect(() => {
+    checkScrollability();
+    window.addEventListener('resize', checkScrollability);
+    return () => window.removeEventListener('resize', checkScrollability);
+  }, [checkScrollability, seasons]);
+
+  useEffect(() => {
+    const el = seasonRailRef.current;
+    if (!el) return;
+    const activeBtn = el.querySelector(`[data-season-idx="${selectedSeasonIdx}"]`) as HTMLElement | null;
+    if (activeBtn) {
+      activeBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    }
+    const timer = setTimeout(checkScrollability, 300);
+    return () => clearTimeout(timer);
+  }, [selectedSeasonIdx, checkScrollability]);
+
+  const scrollSeasonRail = (direction: 'left' | 'right') => {
+    const el = seasonRailRef.current;
+    if (!el) return;
+    const amount = direction === 'left' ? -280 : 280;
+    el.scrollBy({ left: amount, behavior: 'smooth' });
+    setTimeout(checkScrollability, 350);
+  };
+
+  const isSeasonOngoing = (season: Season): boolean => {
+    const seasonNumber = Number(season.seasonNumber || (season as any).season_number);
+    const hasUnreleased = season.episodes?.some(isEpisodeUnreleased);
+    return Boolean(
+      hasUnreleased ||
+      (seriesStatus?.isOngoing &&
+        (seriesStatus.ongoingSeason ? seasonNumber === seriesStatus.ongoingSeason : seasonNumber === (seriesStatus?.currentSeason || seasons.length)))
+    );
+  };
+
   return (
     <div className="bg-cinema-900/70 border border-white/[0.06] rounded-2xl p-3 sm:p-6 backdrop-blur-xl">
-      {/* Header & Season Selector */}
-      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 sm:gap-4 mb-4 sm:mb-5 pb-3 sm:pb-4 border-b border-white/[0.05]">
-        <div className="flex items-center gap-3 shrink-0">
+      {/* Row 1: Header Info & Season Quick Switcher Dropdown */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 sm:pb-4 border-b border-white/[0.05]">
+        {/* Left: TV Icon + Title + Episode Summary & Status Badges */}
+        <div className="flex items-center gap-3 min-w-0">
           <div className="p-2 sm:p-2.5 rounded-xl bg-brand-gold/10 text-brand-champagne shrink-0 flex items-center justify-center">
             <Tv className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
-          <div className="shrink-0 min-w-0">
-            <h4 className="font-display font-medium text-white text-xs sm:text-sm tracking-wider uppercase whitespace-nowrap">
-              {t('episodeListTitle')}
-            </h4>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h4 className="font-display font-bold text-white text-xs sm:text-sm tracking-wider uppercase whitespace-nowrap">
+                {t('episodeListTitle')}
+              </h4>
+              {seasons.length > 1 && (
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/[0.06] text-slate-300 border border-white/10 font-medium whitespace-nowrap">
+                  {seasons.length} {language === 'en' ? 'Seasons' : 'Musim'}
+                </span>
+              )}
+            </div>
+
             <div className="flex items-center gap-2 sm:gap-2.5 mt-1 flex-wrap">
               <p className="text-[11px] text-slate-400 font-light whitespace-nowrap">
                 {releasedCount < currentSeason.episodes.length
@@ -571,45 +626,131 @@ export const EpisodeList: React.FC<EpisodeListProps> = ({
           </div>
         </div>
 
-        {/* Season Pill Buttons with Complete / On Going Indicators */}
+        {/* Right: Quick Season Dropdown Selector & Navigation */}
         {seasons.length > 1 && (
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1 -mx-1 px-1 sm:mx-0 sm:px-0 scroll-smooth min-w-0 flex-1 xl:justify-end">
+          <div className="flex items-center gap-1.5 shrink-0 self-start md:self-center">
+            {/* Prev Season button */}
+            <button
+              type="button"
+              disabled={selectedSeasonIdx <= 0}
+              onClick={() => {
+                if (selectedSeasonIdx > 0) {
+                  playClick();
+                  setSelectedSeasonIdx(selectedSeasonIdx - 1);
+                }
+              }}
+              className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center bg-white/[0.04] hover:bg-white/[0.1] border border-white/10 text-slate-300 hover:text-white transition-all disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
+              title={language === 'en' ? 'Previous Season' : 'Musim Sebelumnya'}
+              aria-label={language === 'en' ? 'Previous Season' : 'Musim Sebelumnya'}
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+
+            {/* Custom styled select box */}
+            <div className="relative">
+              <select
+                value={selectedSeasonIdx}
+                onChange={(e) => {
+                  playClick();
+                  setSelectedSeasonIdx(Number(e.target.value));
+                }}
+                className="appearance-none bg-cinema-800/90 hover:bg-cinema-800 text-white font-medium text-xs rounded-lg pl-3 pr-8 py-1.5 sm:py-2 border border-white/15 focus:outline-none focus:border-[#E50914] cursor-pointer shadow-sm transition-all max-w-[210px] sm:max-w-[280px] truncate"
+              >
+                {seasons.map((season, idx) => {
+                  const ongoing = isSeasonOngoing(season);
+                  return (
+                    <option key={season.seasonNumber || idx} value={idx} className="bg-cinema-900 text-white py-1">
+                      {season.title || `Season ${idx + 1}`} ({season.episodes?.length || 0} Eps) {ongoing ? '• ON GOING' : '• COMPLETE'}
+                    </option>
+                  );
+                })}
+              </select>
+              <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            </div>
+
+            {/* Next Season button */}
+            <button
+              type="button"
+              disabled={selectedSeasonIdx >= seasons.length - 1}
+              onClick={() => {
+                if (selectedSeasonIdx < seasons.length - 1) {
+                  playClick();
+                  setSelectedSeasonIdx(selectedSeasonIdx + 1);
+                }
+              }}
+              className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center bg-white/[0.04] hover:bg-white/[0.1] border border-white/10 text-slate-300 hover:text-white transition-all disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
+              title={language === 'en' ? 'Next Season' : 'Musim Selanjutnya'}
+              aria-label={language === 'en' ? 'Next Season' : 'Musim Selanjutnya'}
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Row 2: Dedicated Season Pill Buttons Rail with smooth scroll & gradient masks */}
+      {seasons.length > 1 && (
+        <div className="relative my-3 sm:my-4">
+          {/* Left Arrow Button */}
+          {canScrollLeft && (
+            <button
+              type="button"
+              onClick={() => scrollSeasonRail('left')}
+              className="absolute left-0 top-1/2 -translate-y-1/2 z-20 w-7 h-7 rounded-full bg-cinema-900/95 hover:bg-[#E50914] text-white border border-white/20 flex items-center justify-center shadow-xl transition-all cursor-pointer"
+              aria-label="Scroll left"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+          )}
+
+          {/* Left fade gradient mask */}
+          <div
+            className={`absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-cinema-900 to-transparent z-10 pointer-events-none transition-opacity duration-300 ${
+              canScrollLeft ? 'opacity-100' : 'opacity-0'
+            }`}
+          />
+
+          {/* Scrollable Container */}
+          <div
+            ref={seasonRailRef}
+            onScroll={checkScrollability}
+            className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1 px-1 scroll-smooth"
+          >
             {seasons.map((season, idx) => {
-              const sNum = season.seasonNumber;
-              const hasSeasonUnreleased = season.episodes?.some(isEpisodeUnreleased);
-              const isThisSeasonOngoing = Boolean(
-                hasSeasonUnreleased ||
-                (seriesStatus?.isOngoing &&
-                  (seriesStatus.ongoingSeason ? sNum === seriesStatus.ongoingSeason : sNum === (seriesStatus?.currentSeason || seasons.length)))
-              );
+              const ongoing = isSeasonOngoing(season);
               const isSelected = selectedSeasonIdx === idx;
 
               return (
                 <button
-                  key={season.seasonNumber}
+                  key={season.seasonNumber || idx}
+                  data-season-idx={idx}
                   onClick={() => {
                     playClick();
                     setSelectedSeasonIdx(idx);
                   }}
                   onMouseEnter={playHover}
-                  className={`px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs transition-all duration-300 flex items-center justify-center gap-1.5 shrink-0 cursor-pointer whitespace-nowrap leading-none ${
+                  className={`px-3 py-1.5 rounded-full text-xs transition-all duration-300 flex items-center justify-center gap-1.5 shrink-0 cursor-pointer whitespace-nowrap leading-none ${
                     isSelected
-                      ? 'bg-[#E50914] text-white font-bold shadow-glow-red'
-                      : 'bg-white/[0.04] text-slate-300 hover:text-white border border-white/[0.06]'
+                      ? 'bg-[#E50914] text-white font-bold shadow-glow-red scale-[1.02]'
+                      : 'bg-white/[0.04] text-slate-300 hover:text-white hover:bg-white/[0.08] border border-white/[0.06]'
                   }`}
                 >
-                  <span className="leading-none">{season.title}</span>
-                  {isThisSeasonOngoing ? (
-                    <span className={`text-[8px] leading-none px-1.5 py-0.5 rounded-full font-semibold flex items-center justify-center gap-0.5 tracking-wider uppercase ${
-                      isSelected ? 'bg-black/30 text-amber-200' : 'bg-amber-500/20 text-amber-300'
-                    }`}>
+                  <span className="leading-none">{season.title || `Season ${idx + 1}`}</span>
+                  {ongoing ? (
+                    <span
+                      className={`text-[8px] leading-none px-1.5 py-0.5 rounded-full font-semibold flex items-center justify-center gap-0.5 tracking-wider uppercase ${
+                        isSelected ? 'bg-black/30 text-amber-200' : 'bg-amber-500/20 text-amber-300'
+                      }`}
+                    >
                       <span className="w-1 h-1 rounded-full bg-amber-400 animate-pulse" />
                       ON GOING
                     </span>
                   ) : (
-                    <span className={`text-[8px] leading-none px-1.5 py-0.5 rounded-full font-semibold flex items-center justify-center gap-0.5 tracking-wider uppercase ${
-                      isSelected ? 'bg-black/30 text-emerald-200' : 'bg-emerald-500/20 text-emerald-300'
-                    }`}>
+                    <span
+                      className={`text-[8px] leading-none px-1.5 py-0.5 rounded-full font-semibold flex items-center justify-center gap-0.5 tracking-wider uppercase ${
+                        isSelected ? 'bg-black/30 text-emerald-200' : 'bg-emerald-500/20 text-emerald-300'
+                      }`}
+                    >
                       ✓ COMPLETE
                     </span>
                   )}
@@ -617,8 +758,27 @@ export const EpisodeList: React.FC<EpisodeListProps> = ({
               );
             })}
           </div>
-        )}
-      </div>
+
+          {/* Right fade gradient mask */}
+          <div
+            className={`absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-cinema-900 to-transparent z-10 pointer-events-none transition-opacity duration-300 ${
+              canScrollRight ? 'opacity-100' : 'opacity-0'
+            }`}
+          />
+
+          {/* Right Arrow Button */}
+          {canScrollRight && (
+            <button
+              type="button"
+              onClick={() => scrollSeasonRail('right')}
+              className="absolute right-0 top-1/2 -translate-y-1/2 z-20 w-7 h-7 rounded-full bg-cinema-900/95 hover:bg-[#E50914] text-white border border-white/20 flex items-center justify-center shadow-xl transition-all cursor-pointer"
+              aria-label="Scroll right"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Episode Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-[480px] overflow-y-auto pr-1 custom-scrollbar">
