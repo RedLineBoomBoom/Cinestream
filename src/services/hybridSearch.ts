@@ -40,6 +40,7 @@ export interface UnifiedSearchResult {
   originalLanguage?: string;
   rating: number; // 0 - 10
   year: number;
+  releaseDate?: string;
   duration?: string;
   episodeDuration?: string;
   synopsis: string;
@@ -76,6 +77,65 @@ function normalizeTitle(t: string): string {
     .trim();
 }
 
+export type SearchSortOption = 'year-desc' | 'year-asc' | 'rating-desc' | 'relevance';
+
+/**
+ * Sorts unified search results by criteria (defaults to newest release year descending).
+ */
+export function sortUnifiedSearchResults(
+  items: UnifiedSearchResult[],
+  sortBy: SearchSortOption = 'year-desc'
+): UnifiedSearchResult[] {
+  if (sortBy === 'relevance') {
+    return items;
+  }
+
+  return [...items].sort((a, b) => {
+    const yearA = typeof a.year === 'number' && a.year > 0 ? a.year : 0;
+    const yearB = typeof b.year === 'number' && b.year > 0 ? b.year : 0;
+
+    if (sortBy === 'year-desc') {
+      if (yearA > 0 && yearB === 0) return -1;
+      if (yearA === 0 && yearB > 0) return 1;
+      if (yearB !== yearA) return yearB - yearA;
+
+      if (a.releaseDate && b.releaseDate) {
+        const dateDiff = b.releaseDate.localeCompare(a.releaseDate);
+        if (dateDiff !== 0) return dateDiff;
+      }
+
+      const ratingDiff = (b.rating || 0) - (a.rating || 0);
+      if (ratingDiff !== 0) return ratingDiff;
+
+      return (a.title || '').localeCompare(b.title || '');
+    }
+
+    if (sortBy === 'year-asc') {
+      if (yearA > 0 && yearB === 0) return -1;
+      if (yearA === 0 && yearB > 0) return 1;
+      if (yearA !== yearB) return yearA - yearB;
+
+      if (a.releaseDate && b.releaseDate) {
+        const dateDiff = a.releaseDate.localeCompare(b.releaseDate);
+        if (dateDiff !== 0) return dateDiff;
+      }
+
+      const ratingDiff = (b.rating || 0) - (a.rating || 0);
+      if (ratingDiff !== 0) return ratingDiff;
+
+      return (a.title || '').localeCompare(b.title || '');
+    }
+
+    if (sortBy === 'rating-desc') {
+      const ratingDiff = (b.rating || 0) - (a.rating || 0);
+      if (ratingDiff !== 0) return ratingDiff;
+      return (yearB || 0) - (yearA || 0);
+    }
+
+    return 0;
+  });
+}
+
 /**
  * Perform a hybrid search across selected or all database engines
  */
@@ -90,25 +150,25 @@ export async function searchHybrid(
   // 1. If searching specifically Anime
   if (sourceFilter === 'anime') {
     const animeItems = await searchAnime(trimmed);
-    return animeItems.map((a) => convertAnimeToUnified(a));
+    return sortUnifiedSearchResults(animeItems.map((a) => convertAnimeToUnified(a)), 'year-desc');
   }
 
   // 2. If searching specifically TVMaze
   if (sourceFilter === 'tvmaze') {
     const tvShows = await searchTvMaze(trimmed);
-    return tvShows.map((s) => convertTvMazeToUnified(s));
+    return sortUnifiedSearchResults(tvShows.map((s) => convertTvMazeToUnified(s)), 'year-desc');
   }
 
   // 3. If searching specifically OMDb / IMDb
   if (sourceFilter === 'omdb') {
     const omdbItems = await searchOmdb(trimmed);
-    return omdbItems.map((o) => convertOmdbToUnified(o));
+    return sortUnifiedSearchResults(omdbItems.map((o) => convertOmdbToUnified(o)), 'year-desc');
   }
 
   // 4. If searching specifically TMDB
   if (sourceFilter === 'tmdb') {
     const tmdbItems = await searchTMDB(trimmed, 1, language);
-    return tmdbItems.map((t) => convertTmdbToUnified(t));
+    return sortUnifiedSearchResults(tmdbItems.map((t) => convertTmdbToUnified(t)), 'year-desc');
   }
 
   // 5. 'all' / Hybrid: Query all in parallel with timeout safeguards
@@ -164,7 +224,7 @@ export async function searchHybrid(
     }
   }
 
-  return unifiedList;
+  return sortUnifiedSearchResults(unifiedList, 'year-desc');
 }
 
 /**
@@ -189,6 +249,7 @@ function convertTmdbToUnified(item: TmdbSearchResult): UnifiedSearchResult {
     originalLanguage: item.originalLanguage,
     rating: item.rating,
     year: item.year,
+    releaseDate: item.releaseDate || undefined,
     duration: item.duration,
     episodeDuration: item.episodeDuration,
     synopsis: item.synopsis,
@@ -230,6 +291,7 @@ function convertAnimeToUnified(a: AnimeItem): UnifiedSearchResult {
     backdrop: a.backdrop,
     rating: a.rating,
     year: a.year,
+    releaseDate: a.startDate || undefined,
     duration: a.type === 'movie' ? '1j 45m' : undefined,
     episodeDuration: a.type !== 'movie' ? (a.episodeLength ? `${a.episodeLength}m / ep` : '24m / ep') : undefined,
     synopsis: a.synopsis,
@@ -259,6 +321,7 @@ function convertTvMazeToUnified(s: TvMazeShow): UnifiedSearchResult {
     poster: s.image?.original || s.image?.medium || '',
     rating: s.rating.average ? parseFloat((s.rating.average).toFixed(1)) : 0,
     year: isNaN(year) ? 0 : year,
+    releaseDate: s.premiered || undefined,
     episodeDuration: `${epMins}m / ep`,
     synopsis: s.summary || '',
     extraBadge: networkName,
@@ -279,6 +342,7 @@ function convertOmdbToUnified(o: OmdbItem): UnifiedSearchResult {
     poster: o.poster,
     rating: 0,
     year: o.year,
+    releaseDate: o.year ? `${o.year}-01-01` : undefined,
     duration: o.type !== 'series' ? '2j 00m' : undefined,
     episodeDuration: o.type === 'series' ? '45m / ep' : undefined,
     synopsis: '',

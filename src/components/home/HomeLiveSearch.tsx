@@ -18,6 +18,7 @@ import {
   ExternalLink,
   ChevronDown,
   ArrowUp,
+  Calendar,
 } from 'lucide-react';
 import type { MediaItem } from '../../types/media';
 import {
@@ -27,8 +28,10 @@ import {
 import { getAbsoluteWatchUrl } from '../../utils/navigation';
 import {
   searchHybrid,
+  sortUnifiedSearchResults,
   resolveToPlayableMediaItem,
   type UnifiedSearchResult,
+  type SearchSortOption,
 } from '../../services/hybridSearch';
 import { getSeriesStatus, formatGenres, getMediaTitle, getMediaPoster, getMediaBackdrop, formatMediaDuration } from '../../utils/formatters';
 import { fetchTrendingAnime } from '../../services/anime';
@@ -92,6 +95,7 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
 
   const [query, setQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState<MediaFilter>(getInitialFilter);
+  const [searchSort, setSearchSort] = useState<SearchSortOption>('year-desc');
   const [results, setResults] = useState<UnifiedSearchResult[]>([]);
   const [trending, setTrending] = useState<UnifiedSearchResult[]>([]);
   const [trendingAnime, setTrendingAnime] = useState<UnifiedSearchResult[]>([]);
@@ -351,10 +355,17 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
     return () => clearTimeout(timeout);
   }, [floatingQuery, activeFilter, language]);
 
-  // Filtered items based on 'all' | 'movie' | 'tv' | 'anime'
+  // Filtered items based on 'all' | 'movie' | 'tv' | 'anime' and sorted by release year / criteria
   const displayItems = useMemo(() => {
     if (query.trim()) {
-      return results;
+      const filtered = results.filter((item) => {
+        if (activeFilter === 'all') return true;
+        if (activeFilter === 'movie') return item.mediaType === 'movie';
+        if (activeFilter === 'tv') return item.mediaType === 'series';
+        if (activeFilter === 'anime') return item.mediaType === 'anime';
+        return true;
+      });
+      return sortUnifiedSearchResults(filtered, searchSort);
     }
 
     if (activeFilter === 'anime') {
@@ -369,7 +380,7 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
     });
 
     return sourceItems;
-  }, [query, results, trending, trendingAnime, activeFilter]);
+  }, [query, results, trending, trendingAnime, activeFilter, searchSort]);
 
   const handleSelectMedia = async (
     item: UnifiedSearchResult,
@@ -875,7 +886,36 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
             )}
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 flex-wrap justify-end">
+            {query.trim() && (
+              <div className="flex items-center gap-1.5 bg-[#141414] hover:bg-[#1f1f1f] border border-white/15 focus-within:border-[#E50914] px-2.5 sm:px-3 py-1 rounded-full text-xs transition-colors shadow-sm">
+                <Calendar className="w-3.5 h-3.5 text-[#E50914] shrink-0" />
+                <label htmlFor="search-sort-select" className="text-[11px] text-neutral-400 font-sans hidden sm:inline shrink-0 select-none">
+                  {t('sortByLabel')}:
+                </label>
+                <select
+                  id="search-sort-select"
+                  value={searchSort}
+                  onChange={(e) => {
+                    playClick();
+                    setSearchSort(e.target.value as SearchSortOption);
+                  }}
+                  aria-label={t('sortByLabel')}
+                  className="bg-transparent text-white font-medium text-xs focus:outline-none cursor-pointer pr-1"
+                >
+                  <option value="year-desc" className="bg-[#181818] text-white">
+                    {t('sortYearDesc')}
+                  </option>
+                  <option value="year-asc" className="bg-[#181818] text-white">
+                    {t('sortYearAsc')}
+                  </option>
+                  <option value="rating-desc" className="bg-[#181818] text-white">
+                    {t('sortRatingDesc')}
+                  </option>
+                </select>
+              </div>
+            )}
+
             <span className="text-xs font-mono font-bold text-white bg-[#E50914]/20 border border-[#E50914]/30 px-2.5 sm:px-3 py-1 rounded-full">
               {displayItems.length} {language === 'en' ? 'Titles' : 'Judul'}
             </span>

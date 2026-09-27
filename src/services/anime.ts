@@ -14,6 +14,7 @@ export interface AnimeItem {
   synopsis: string;
   rating: number; // Scaled to 0 - 10
   year: number;
+  startDate?: string;
   episodeCount?: number;
   episodeLength?: number;
   type: 'TV' | 'movie' | 'OVA' | 'ONA' | 'special' | 'music';
@@ -61,6 +62,7 @@ export async function searchAnime(query: string): Promise<AnimeItem[]> {
             synopsis: attr.synopsis || '',
             rating: ratingOutOf10,
             year: isNaN(year) ? 0 : year,
+            startDate: attr.startDate || undefined,
             episodeCount: attr.episodeCount,
             episodeLength: typeof attr.episodeLength === 'number' ? attr.episodeLength : 24,
             type: (attr.showType || 'TV').toLowerCase() === 'movie' ? 'movie' : 'TV',
@@ -93,6 +95,7 @@ export async function searchAnime(query: string): Promise<AnimeItem[]> {
           synopsis: item.synopsis || '',
           rating: item.score || 0,
           year: item.year || (item.aired?.from ? parseInt(item.aired.from.split('-')[0], 10) : 0),
+          startDate: item.aired?.from ? item.aired.from.slice(0, 10) : undefined,
           episodeCount: item.episodes,
           episodeLength: item.duration ? parseInt(item.duration, 10) || 24 : 24,
           type: (item.type || 'TV').toLowerCase() === 'movie' ? 'movie' : 'TV',
@@ -141,6 +144,7 @@ export async function fetchTrendingAnime(): Promise<AnimeItem[]> {
         synopsis: attr.synopsis || '',
         rating: ratingOutOf10,
         year: isNaN(year) ? 0 : year,
+        startDate: attr.startDate || undefined,
         episodeCount: attr.episodeCount,
         type: (attr.showType || 'TV').toLowerCase() === 'movie' ? 'movie' : 'TV',
         status: attr.status || '',

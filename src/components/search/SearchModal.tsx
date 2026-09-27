@@ -26,6 +26,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { getAbsoluteWatchUrl } from '../../utils/navigation';
 import {
   searchHybrid,
+  sortUnifiedSearchResults,
   resolveToPlayableMediaItem,
   type UnifiedSearchResult,
   type SearchDatabaseSource,
@@ -129,14 +130,14 @@ export const SearchModal: React.FC<SearchModalProps> = ({
             setStoredGeminiApiKey(activeKey);
           }
           const aiResults = await searchWithAI(trimmed, language, activeKey);
-          setResults(aiResults);
+          setResults(sortUnifiedSearchResults(aiResults, 'year-desc'));
         } else {
           const hybridResults = await searchHybrid(
             trimmed,
             source as 'all' | 'tmdb' | 'anime' | 'tvmaze' | 'omdb',
             language
           );
-          setResults(hybridResults);
+          setResults(sortUnifiedSearchResults(hybridResults, 'year-desc'));
         }
       } catch (err) {
         console.error('Error during search:', err);
