@@ -393,6 +393,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
   const [directHlsError, setDirectHlsError] = useState<string | null>(null);
   const [directStreamQuality, setDirectStreamQuality] = useState<string | null>(null);
   const [nativeResolution, setNativeResolution] = useState<{ width: number; height: number } | null>(null);
+  const prevBlobUrlRef = useRef<string | null>(null);
 
   // HLS Video Quality Selection State
   const [qualityLevels, setQualityLevels] = useState<{ index: number; label: string; height: number; width?: number; bitrate: number }[]>([]);
@@ -1136,42 +1137,31 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
 
     const triggerFallback = (reason?: string) => {
       if (!isMounted) return;
-      const isIndo = isIndonesianMedia(media);
-      const fallbackServer = isIndo
-        ? (availableServers.find((s) => !s.isDirectHls && (s.id.includes('videasy') || s.name.toLowerCase().includes('server 5') || s.name.toLowerCase().includes('videasy')))
-           || availableServers.find((s) => !s.isDirectHls && s.id.includes('vidsrc'))
-           || availableServers.find((s) => !s.isDirectHls))
-        : (availableServers.find((s) => !s.isDirectHls && s.id.includes('vidsrc'))
-           || availableServers.find((s) => !s.isDirectHls && s.id.includes('autoembed'))
-           || availableServers.find((s) => !s.isDirectHls));
-
-      if (fallbackServer && onSelectServer) {
-        onSelectServer(fallbackServer);
-        if (theaterToastTimeoutRef.current) clearTimeout(theaterToastTimeoutRef.current);
-        setTheaterToast(
-          language === 'en'
-            ? `⚡ Direct stream unavailable, switched to ${fallbackServer.name.split('•')[0]?.trim() || 'standard server'}`
-            : `⚡ Direct stream belum tersedia, dialihkan otomatis ke ${fallbackServer.name.split('•')[0]?.trim() || 'server alternatif'}`
-        );
-        theaterToastTimeoutRef.current = setTimeout(() => setTheaterToast(null), 3500);
-      } else {
-        setDirectHlsError(reason || (language === 'en' ? 'Direct stream unavailable for this title' : 'Direct stream belum tersedia untuk judul ini'));
-      }
+      setDirectHlsError(reason || (language === 'en' ? 'Direct stream unavailable for this title' : 'Direct stream belum tersedia untuk judul ini'));
     };
 
     fetchDirectStream(tmdbId, media.type || 'movie', seasonNum, epNum)
       .then(async (res) => {
         if (!isMounted) return;
-        if (res.success && res.proxyStreamUrl) {
-          // Probe proxy stream accessibility to verify upstream manifest actually serves valid video
+        if (res.success && (res.playlistContent || res.proxyStreamUrl)) {
           try {
-            const probeRes = await fetch(res.proxyStreamUrl, { method: 'GET', signal: AbortSignal.timeout(4000) });
-            if (!probeRes.ok) throw new Error(`HTTP ${probeRes.status}`);
-            const peekText = await probeRes.text();
-            if (!peekText.includes('#EXTM3U')) throw new Error('Invalid playlist');
-
             if (!isMounted) return;
-            setDirectHlsUrl(res.proxyStreamUrl);
+
+            // Revoke any previous Blob URL to prevent memory leaks
+            if (prevBlobUrlRef.current) {
+              URL.revokeObjectURL(prevBlobUrlRef.current);
+              prevBlobUrlRef.current = null;
+            }
+
+            if (res.playlistContent) {
+              const blob = new Blob([res.playlistContent], { type: 'application/vnd.apple.mpegurl' });
+              const blobUrl = URL.createObjectURL(blob);
+              prevBlobUrlRef.current = blobUrl;
+              setDirectHlsUrl(blobUrl);
+            } else if (res.proxyStreamUrl) {
+              setDirectHlsUrl(res.proxyStreamUrl);
+            }
+
             if (res.quality) {
               setDirectStreamQuality(res.quality);
             }
@@ -1183,21 +1173,16 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
               const target = language === 'id' ? (ind || eng) : (eng || ind);
               if (target) {
                 const proxyVtt = `/api/stream/proxy?url=${encodeURIComponent(target.file)}`;
-                fetch(proxyVtt, { method: 'GET', signal: AbortSignal.timeout(3000) })
-                  .then((r) => {
-                    if (r.ok && isMounted) {
-                      setActiveSubtitleTrack({
-                        id: `stream-sub-${target.label}`,
-                        label: target.label,
-                        language: target.label.toLowerCase().includes('ind') ? 'id' : 'en',
-                        src: proxyVtt,
-                        delaySeconds: 0,
-                      });
-                    }
-                  })
-                  .catch(() => {});
+                setActiveSubtitleTrack({
+                  id: `stream-sub-${target.label}`,
+                  label: target.label,
+                  language: target.label.toLowerCase().includes('ind') ? 'id' : 'en',
+                  src: proxyVtt,
+                  delaySeconds: 0,
+                });
               }
             }
+
             if (theaterToastTimeoutRef.current) clearTimeout(theaterToastTimeoutRef.current);
             setTheaterToast(
               language === 'en'
@@ -1205,9 +1190,9 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                 : '✨ Jalur Direct HLS Native Bebas Iklan Terhubung!'
             );
             theaterToastTimeoutRef.current = setTimeout(() => setTheaterToast(null), 3000);
-          } catch (probeErr: any) {
-            console.warn('[Cinestream] Direct HLS probe failed, falling back:', probeErr?.message);
-            triggerFallback(probeErr?.message);
+          } catch (setupErr: any) {
+            console.warn('[Cinestream] Direct HLS setup failed:', setupErr?.message);
+            triggerFallback(setupErr?.message);
           }
         } else {
           triggerFallback(res.error);
@@ -1222,6 +1207,10 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
 
     return () => {
       isMounted = false;
+      if (prevBlobUrlRef.current) {
+        URL.revokeObjectURL(prevBlobUrlRef.current);
+        prevBlobUrlRef.current = null;
+      }
     };
   }, [activeServer?.id, activeServer?.isDirectHls, media.id, media.tmdbId, media.type, currentEpisode?.id, currentEpisode?.seasonNumber, currentEpisode?.episodeNumber, language]);
 
@@ -1280,7 +1269,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
   const hlsInstanceRef = useRef<Hls | null>(null);
 
   useEffect(() => {
-    const isHls = typeof videoSource === 'string' && (videoSource.includes('.m3u8') || videoSource.includes('/api/stream/proxy'));
+    const isHls = isDirectHlsActive || (typeof videoSource === 'string' && (videoSource.includes('.m3u8') || videoSource.includes('/api/stream/proxy') || videoSource.startsWith('blob:')));
     const video = videoRef.current;
 
     if (!isEmbedStream && isHls && video) {
@@ -1394,11 +1383,15 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                     }
                   }, 1000 * networkRecoveryAttempts);
                 } else {
-                  console.error('[Cinestream HLS] Max network recoveries reached. Triggering failover...');
+                  console.error('[Cinestream HLS] Max network recoveries reached.');
                   hls.destroy();
                   hlsInstanceRef.current = null;
                   setIsBuffering(false);
-                  handleSmartFailover();
+                  if (isDirectHlsActive) {
+                    setDirectHlsError(language === 'en' ? 'Streaming network error. Please try again or switch server.' : 'Koneksi streaming terputus. Silakan coba lagi atau beralih server.');
+                  } else {
+                    handleSmartFailover();
+                  }
                 }
                 break;
 
@@ -1413,11 +1406,15 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                   hls.swapAudioCodec();
                   hls.recoverMediaError();
                 } else {
-                  console.error('[Cinestream HLS] Unrecoverable media decoding error. Triggering failover...');
+                  console.error('[Cinestream HLS] Unrecoverable media decoding error.');
                   hls.destroy();
                   hlsInstanceRef.current = null;
                   setIsBuffering(false);
-                  handleSmartFailover();
+                  if (isDirectHlsActive) {
+                    setDirectHlsError(language === 'en' ? 'Media decoding error. Please try again or switch server.' : 'Gagal memproses video stream. Silakan coba lagi atau beralih server.');
+                  } else {
+                    handleSmartFailover();
+                  }
                 }
                 break;
 
@@ -1426,7 +1423,11 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                 hls.destroy();
                 hlsInstanceRef.current = null;
                 setIsBuffering(false);
-                handleSmartFailover();
+                if (isDirectHlsActive) {
+                  setDirectHlsError(language === 'en' ? 'Playback error. Please try again or switch server.' : 'Terjadi kendala pemutaran. Silakan coba lagi atau beralih server.');
+                } else {
+                  handleSmartFailover();
+                }
                 break;
             }
           } else if (data.details === Hls.ErrorDetails.BUFFER_STALLED_ERROR) {
@@ -3974,8 +3975,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
             key={isDirectHlsActive ? `direct-${media.id}-${currentEpisode?.id || 'movie'}` : videoSource}
             ref={videoRef}
             src={
-              typeof videoSource === 'string' &&
-              (videoSource.includes('.m3u8') || videoSource.includes('/api/stream/proxy')) &&
+              (isDirectHlsActive || (typeof videoSource === 'string' && (videoSource.includes('.m3u8') || videoSource.includes('/api/stream/proxy') || videoSource.startsWith('blob:')))) &&
               Hls.isSupported()
                 ? undefined
                 : (isDirectHlsActive && !directHlsUrl ? undefined : videoSource)

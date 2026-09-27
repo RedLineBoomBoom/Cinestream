@@ -3,6 +3,7 @@ export interface DirectStreamInfo {
   provider?: string;
   proxyStreamUrl?: string;
   rawStreamUrl?: string;
+  playlistContent?: string;
   quality?: string;
   subtitles?: Array<{ file: string; label: string; kind: string; default?: boolean }>;
   error?: string;
