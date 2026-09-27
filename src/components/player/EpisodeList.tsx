@@ -523,17 +523,17 @@ export const EpisodeList: React.FC<EpisodeListProps> = ({
   return (
     <div className="bg-cinema-900/70 border border-white/[0.06] rounded-2xl p-3 sm:p-6 backdrop-blur-xl">
       {/* Header & Season Selector */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 sm:mb-5 pb-3 sm:pb-4 border-b border-white/[0.05]">
-        <div className="flex items-center gap-2.5">
-          <div className="p-2 rounded-lg bg-brand-gold/10 text-brand-champagne shrink-0">
-            <Tv className="w-4 h-4" />
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 sm:gap-4 mb-4 sm:mb-5 pb-3 sm:pb-4 border-b border-white/[0.05]">
+        <div className="flex items-center gap-3 shrink-0">
+          <div className="p-2 sm:p-2.5 rounded-xl bg-brand-gold/10 text-brand-champagne shrink-0 flex items-center justify-center">
+            <Tv className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
-          <div>
-            <h4 className="font-display font-medium text-white text-xs sm:text-sm tracking-wider uppercase">
+          <div className="shrink-0 min-w-0">
+            <h4 className="font-display font-medium text-white text-xs sm:text-sm tracking-wider uppercase whitespace-nowrap">
               {t('episodeListTitle')}
             </h4>
-            <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2.5 mt-1">
-              <p className="text-[11px] text-slate-400 font-light">
+            <div className="flex items-center gap-2 sm:gap-2.5 mt-1 flex-wrap">
+              <p className="text-[11px] text-slate-400 font-light whitespace-nowrap">
                 {releasedCount < currentSeason.episodes.length
                   ? (language === 'en'
                       ? `${releasedCount} of ${currentSeason.episodes.length} Episodes released`
@@ -544,26 +544,26 @@ export const EpisodeList: React.FC<EpisodeListProps> = ({
               </p>
               {seriesStatus && (
                 seriesStatus.completedSeasonsLabel && seriesStatus.ongoingSeasonLabel ? (
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="text-[8.5px] uppercase font-sans tracking-wider px-2 py-0.5 rounded font-semibold border flex items-center gap-1 bg-emerald-500/20 text-emerald-300 border-emerald-500/40 shadow-sm whitespace-nowrap">
+                  <div className="flex items-center gap-1.5 flex-nowrap">
+                    <span className="text-[8.5px] uppercase font-sans tracking-wider px-2 py-0.5 rounded font-semibold border flex items-center justify-center gap-1 bg-emerald-500/20 text-emerald-300 border-emerald-500/40 shadow-sm whitespace-nowrap leading-none">
                       <span className="text-[9px] leading-none">✓</span>
-                      <span>{seriesStatus.completedSeasonsLabel}</span>
+                      <span className="leading-none">{seriesStatus.completedSeasonsLabel}</span>
                     </span>
-                    <span className="text-[8.5px] uppercase font-sans tracking-wider px-2 py-0.5 rounded font-semibold border flex items-center gap-1 bg-amber-500/20 text-amber-300 border-amber-500/40 shadow-sm whitespace-nowrap">
+                    <span className="text-[8.5px] uppercase font-sans tracking-wider px-2 py-0.5 rounded font-semibold border flex items-center justify-center gap-1 bg-amber-500/20 text-amber-300 border-amber-500/40 shadow-sm whitespace-nowrap leading-none">
                       <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
-                      <span>{seriesStatus.ongoingSeasonLabel}</span>
+                      <span className="leading-none">{seriesStatus.ongoingSeasonLabel}</span>
                     </span>
                   </div>
                 ) : (
                   <span
-                    className={`text-[8.5px] uppercase font-sans tracking-wider px-2 py-0.5 rounded font-semibold border flex items-center gap-1 whitespace-nowrap ${seriesStatus.badgeClass}`}
+                    className={`text-[8.5px] uppercase font-sans tracking-wider px-2 py-0.5 rounded font-semibold border flex items-center justify-center gap-1 whitespace-nowrap leading-none ${seriesStatus.badgeClass}`}
                   >
                     {seriesStatus.isOngoing ? (
                       <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
                     ) : (
                       <span className="text-[9px] leading-none">✓</span>
                     )}
-                    <span>{seriesStatus.seasonBreakdown || seriesStatus.label}</span>
+                    <span className="leading-none">{seriesStatus.seasonBreakdown || seriesStatus.label}</span>
                   </span>
                 )
               )}
@@ -573,7 +573,7 @@ export const EpisodeList: React.FC<EpisodeListProps> = ({
 
         {/* Season Pill Buttons with Complete / On Going Indicators */}
         {seasons.length > 1 && (
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1 -mx-1 px-1 sm:mx-0 sm:px-0 scroll-smooth">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1 -mx-1 px-1 sm:mx-0 sm:px-0 scroll-smooth min-w-0 flex-1 xl:justify-end">
             {seasons.map((season, idx) => {
               const sNum = season.seasonNumber;
               const hasSeasonUnreleased = season.episodes?.some(isEpisodeUnreleased);
@@ -592,22 +592,22 @@ export const EpisodeList: React.FC<EpisodeListProps> = ({
                     setSelectedSeasonIdx(idx);
                   }}
                   onMouseEnter={playHover}
-                  className={`px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs transition-all duration-300 flex items-center gap-1.5 shrink-0 cursor-pointer whitespace-nowrap ${
+                  className={`px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs transition-all duration-300 flex items-center justify-center gap-1.5 shrink-0 cursor-pointer whitespace-nowrap leading-none ${
                     isSelected
                       ? 'bg-[#E50914] text-white font-bold shadow-glow-red'
                       : 'bg-white/[0.04] text-slate-300 hover:text-white border border-white/[0.06]'
                   }`}
                 >
-                  <span>{season.title}</span>
+                  <span className="leading-none">{season.title}</span>
                   {isThisSeasonOngoing ? (
-                    <span className={`text-[8px] px-1.5 py-0.5 rounded-full font-semibold flex items-center gap-0.5 tracking-wider uppercase ${
+                    <span className={`text-[8px] leading-none px-1.5 py-0.5 rounded-full font-semibold flex items-center justify-center gap-0.5 tracking-wider uppercase ${
                       isSelected ? 'bg-black/30 text-amber-200' : 'bg-amber-500/20 text-amber-300'
                     }`}>
                       <span className="w-1 h-1 rounded-full bg-amber-400 animate-pulse" />
                       ON GOING
                     </span>
                   ) : (
-                    <span className={`text-[8px] px-1.5 py-0.5 rounded-full font-semibold flex items-center gap-0.5 tracking-wider uppercase ${
+                    <span className={`text-[8px] leading-none px-1.5 py-0.5 rounded-full font-semibold flex items-center justify-center gap-0.5 tracking-wider uppercase ${
                       isSelected ? 'bg-black/30 text-emerald-200' : 'bg-emerald-500/20 text-emerald-300'
                     }`}>
                       ✓ COMPLETE

@@ -169,30 +169,32 @@ export const Navbar: React.FC<NavbarProps> = ({
           : 'calc(env(safe-area-inset-top, 0px) + 16px)',
       }}
     >
-      <div className="max-w-[1720px] 2xl:max-w-[1880px] 3xl:max-w-[2200px] 4xl:max-w-[2600px] mx-auto px-3 sm:px-4 lg:px-6 xl:px-8 2xl:px-12 flex items-center justify-between gap-1.5 sm:gap-2 lg:gap-3 xl:gap-6 w-full">
-        {/* Brand Logo - Modern Netflix-Style Streaming Identity */}
-        <a
-          href="/"
-          onClick={(e) => {
-            if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return;
-            e.preventDefault();
-            playClick();
-            onSelectTab('home');
-          }}
-          onMouseEnter={playHover}
-          className="flex items-center gap-2 sm:gap-2.5 cursor-pointer select-none group no-underline text-inherit shrink-0"
-        >
-          <div className="w-8 h-8 rounded bg-[#E50914] flex items-center justify-center shadow-lg shadow-red-900/50 group-hover:scale-105 transition-transform duration-200 shrink-0">
-            <Play className="w-4 h-4 text-white fill-white ml-0.5" />
-          </div>
+      <div className="max-w-[1720px] 2xl:max-w-[1880px] 3xl:max-w-[2200px] 4xl:max-w-[2600px] mx-auto px-3 sm:px-4 lg:px-6 xl:px-8 2xl:px-12 flex lg:grid lg:grid-cols-[1fr_auto_1fr] items-center justify-between gap-1.5 sm:gap-2 lg:gap-3 xl:gap-6 w-full">
+        {/* Brand Logo - Left Column */}
+        <div className="flex items-center justify-start shrink-0 min-w-0">
+          <a
+            href="/"
+            onClick={(e) => {
+              if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return;
+              e.preventDefault();
+              playClick();
+              onSelectTab('home');
+            }}
+            onMouseEnter={playHover}
+            className="flex items-center gap-2 sm:gap-2.5 cursor-pointer select-none group no-underline text-inherit shrink-0"
+          >
+            <div className="w-8 h-8 rounded bg-[#E50914] flex items-center justify-center shadow-lg shadow-red-900/50 group-hover:scale-105 transition-transform duration-200 shrink-0">
+              <Play className="w-4 h-4 text-white fill-white ml-0.5" />
+            </div>
 
-          <span className="font-display font-black text-xl lg:text-xl xl:text-2xl 2xl:text-3xl tracking-tight text-[#E50914] leading-none uppercase drop-shadow-[0_2px_10px_rgba(229,9,20,0.4)] whitespace-nowrap">
-            CINESTREAM
-          </span>
-        </a>
+            <span className="font-display font-black text-xl lg:text-xl xl:text-2xl 2xl:text-3xl tracking-tight text-[#E50914] leading-none uppercase drop-shadow-[0_2px_10px_rgba(229,9,20,0.4)] whitespace-nowrap">
+              CINESTREAM
+            </span>
+          </a>
+        </div>
 
-        {/* Desktop Navigation Links */}
-        <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1 2xl:gap-1.5 min-w-0 flex-1 justify-center px-1">
+        {/* Desktop Navigation Links - Centered to the Viewport */}
+        <nav className="hidden lg:flex items-center justify-center gap-0.5 xl:gap-1 2xl:gap-1.5 min-w-0 px-1 justify-self-center">
           {/* Primary Links (always visible on lg and above) */}
           {primaryNavLinks.map((link) => {
             const isActive = activeTab === link.id;
@@ -201,6 +203,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <a
                 key={link.id}
                 href={targetUrl}
+                title={link.fullLabel || link.label}
                 onClick={(e) => {
                   if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return;
                   e.preventDefault();
@@ -217,8 +220,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                 {link.id === 'advanced-search' && (
                   <SlidersHorizontal className={`w-3 h-3 xl:w-3.5 xl:h-3.5 ${isActive ? 'text-[#E50914]' : 'text-slate-400'}`} />
                 )}
-                <span className="hidden 2xl:inline">{link.fullLabel || link.label}</span>
-                <span className="2xl:hidden">{link.label}</span>
+                <span className="hidden 3xl:inline">{link.fullLabel || link.label}</span>
+                <span className="3xl:hidden">{link.label}</span>
 
                 {link.count !== undefined && link.count > 0 ? (
                   <span
@@ -245,6 +248,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <a
                   key={link.id}
                   href={targetUrl}
+                  title={link.fullLabel || link.label}
                   onClick={(e) => {
                     if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return;
                     e.preventDefault();
@@ -264,8 +268,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                   {link.id === 'watch-party' && (
                     <Users className={`w-3 h-3 xl:w-3.5 xl:h-3.5 ${isActive ? 'text-[#E50914]' : liveRoomsCount > 0 ? 'text-emerald-400' : 'text-slate-400'}`} />
                   )}
-                  <span className="hidden 2xl:inline">{link.fullLabel || link.label}</span>
-                  <span className="2xl:hidden">{link.label}</span>
+                  <span className="hidden 3xl:inline">{link.fullLabel || link.label}</span>
+                  <span className="3xl:hidden">{link.label}</span>
 
                   {link.id === 'watch-party' && liveRoomsCount > 0 ? (
                     <span className="flex items-center gap-1 text-[9px] px-1.5 py-0.5 rounded-full font-bold leading-none bg-emerald-500/25 text-emerald-300 border border-emerald-400/40">
@@ -369,8 +373,8 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
         </nav>
 
-        {/* Right Controls */}
-        <div className="flex items-center gap-1 sm:gap-1.5 xl:gap-2 shrink-0">
+        {/* Right Controls - Right Column */}
+        <div className="flex items-center justify-end gap-1 sm:gap-1.5 xl:gap-2 shrink-0 justify-self-end">
           {/* AI Search Quick Button */}
           <button
             onClick={() => {
@@ -380,10 +384,10 @@ export const Navbar: React.FC<NavbarProps> = ({
             onMouseEnter={playHover}
             aria-label={t('aiSearchTab')}
             title={t('aiSearchTab')}
-            className="hidden sm:flex items-center justify-center gap-1.5 h-8 w-8 2xl:w-auto px-0 2xl:px-3 rounded-full bg-gradient-to-r from-purple-600/20 via-pink-600/20 to-red-600/20 hover:from-purple-600/35 hover:via-pink-600/35 hover:to-red-600/35 border border-purple-500/35 hover:border-purple-400 text-purple-200 hover:text-white transition-all text-xs font-semibold shadow-sm cursor-pointer active:scale-95 shrink-0"
+            className="hidden sm:flex items-center justify-center gap-1.5 h-8 w-8 3xl:w-auto px-0 3xl:px-3 rounded-full bg-gradient-to-r from-purple-600/20 via-pink-600/20 to-red-600/20 hover:from-purple-600/35 hover:via-pink-600/35 hover:to-red-600/35 border border-purple-500/35 hover:border-purple-400 text-purple-200 hover:text-white transition-all text-xs font-semibold shadow-sm cursor-pointer active:scale-95 shrink-0"
           >
             <Sparkles className="w-3.5 h-3.5 text-amber-300 animate-pulse shrink-0" />
-            <span className="hidden 2xl:inline bg-gradient-to-r from-purple-200 via-pink-200 to-amber-200 bg-clip-text text-transparent font-bold whitespace-nowrap">
+            <span className="hidden 3xl:inline bg-gradient-to-r from-purple-200 via-pink-200 to-amber-200 bg-clip-text text-transparent font-bold whitespace-nowrap">
               {t('aiSearchTab')}
             </span>
           </button>
@@ -394,10 +398,10 @@ export const Navbar: React.FC<NavbarProps> = ({
             onMouseEnter={playHover}
             aria-label={language === 'en' ? 'Surprise Me — Mood Picker' : 'Kejutkan Aku — Mood Picker'}
             title={language === 'en' ? 'Surprise Me — Mood Picker' : 'Kejutkan Aku — Mood Picker'}
-            className="hidden sm:flex items-center justify-center gap-1.5 h-8 w-8 2xl:w-auto px-0 2xl:px-3 rounded-full bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 hover:border-amber-400/60 text-amber-200 hover:text-amber-100 transition-all text-xs font-semibold shadow-sm cursor-pointer active:scale-95 shrink-0"
+            className="hidden sm:flex items-center justify-center gap-1.5 h-8 w-8 3xl:w-auto px-0 3xl:px-3 rounded-full bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 hover:border-amber-400/60 text-amber-200 hover:text-amber-100 transition-all text-xs font-semibold shadow-sm cursor-pointer active:scale-95 shrink-0"
           >
             <Dices className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-            <span className="hidden 2xl:inline font-bold whitespace-nowrap">
+            <span className="hidden 3xl:inline font-bold whitespace-nowrap">
               {language === 'en' ? 'Surprise Me' : 'Kejutkan Aku'}
             </span>
           </button>
@@ -411,11 +415,11 @@ export const Navbar: React.FC<NavbarProps> = ({
             onMouseEnter={playHover}
             aria-label={t('searchQuick')}
             title={t('searchQuick')}
-            className="flex items-center justify-center gap-1.5 w-8 h-8 2xl:w-auto 2xl:h-8 2xl:px-3 rounded-full bg-white/[0.08] hover:bg-white/[0.15] border border-white/10 text-white transition-all text-xs shrink-0"
+            className="flex items-center justify-center gap-1.5 h-8 px-2 sm:px-2.5 rounded-full bg-white/[0.08] hover:bg-white/[0.15] border border-white/10 text-white transition-all text-xs shrink-0 cursor-pointer"
           >
             <Search className="w-3.5 h-3.5 text-white shrink-0" />
-            <span className="hidden 2xl:inline font-normal text-slate-200 whitespace-nowrap">{t('searchQuick')}</span>
-            <kbd className="hidden 2xl:inline-block px-1.5 py-0.5 rounded bg-black/50 text-[9px] text-slate-400 font-mono border border-white/10">
+            <span className="hidden 3xl:inline font-normal text-slate-200 whitespace-nowrap">{t('searchQuick')}</span>
+            <kbd className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-black/50 text-[9px] text-slate-400 font-mono border border-white/10">
               ⌘K
             </kbd>
           </button>
