@@ -48,12 +48,23 @@ export async function resolveBestServer(options: {
     (Array.isArray(media?.originCountry) && media?.originCountry.some((c) => c.toUpperCase() === 'ID')) ||
     media?.originalLanguage?.toLowerCase() === 'id';
 
+  const originCountries = (media as any)?.originCountry || (media as any)?.origin_country || [];
+  const originStr = Array.isArray(originCountries) ? originCountries.join(' ').toLowerCase() : String(originCountries).toLowerCase();
+  const origLang = String(media?.originalLanguage || (media as any)?.original_language || '').toLowerCase();
+
+  const isJapanese =
+    countryStr.includes('jepang') ||
+    countryStr.includes('japan') ||
+    countryStr === 'jp' ||
+    originStr.includes('jp') ||
+    origLang === 'ja' ||
+    origLang === 'jpn';
+
   const isAnime =
     !isIndo &&
     (media?.type === 'anime' ||
-    genreStr.includes('anime') ||
-    genreStr.includes('anim') ||
-    ((countryStr.includes('jepang') || countryStr.includes('japan')) && (media?.type === 'series' || genreStr.includes('anim'))));
+      genreStr.includes('anime') ||
+      (isJapanese && (genreStr.includes('anim') || media?.type === 'series')));
 
   const isAsian =
     isIndo ||

@@ -444,25 +444,36 @@ export function formatServerName(name: string, lang: 'id' | 'en' = 'id'): string
  * Detects whether a media item is an anime (Japanese animation).
  */
 export function isAnimeMedia(
-  media?: { type?: string; mediaType?: string; genres?: string[]; country?: string } | null
+  media?: any
 ): boolean {
   if (!media) return false;
   const mediaType = (media.type || media.mediaType || '').toLowerCase();
   if (mediaType === 'anime') return true;
-  const genres = media.genres || [];
-  if (
-    genres.some((g) => {
-      const l = g.toLowerCase();
-      return l.includes('anime') || l.includes('animasi jepang');
-    })
-  ) {
+
+  const genres = (media.genres || []).map((g: any) => String(g).toLowerCase());
+  if (genres.some((g: string) => g.includes('anime') || g.includes('animasi jepang'))) {
     return true;
   }
-  const country = (media.country || '').toLowerCase();
-  if (
-    (country.includes('jepang') || country.includes('japan')) &&
-    (mediaType === 'series' || genres.some((g) => g.toLowerCase().includes('anim')))
-  ) {
+
+  const country = String(media.country || '').toLowerCase();
+  const originCountries = media.originCountry || media.origin_country || [];
+  const originStr = Array.isArray(originCountries)
+    ? originCountries.map((c: any) => String(c).toLowerCase()).join(' ')
+    : String(originCountries).toLowerCase();
+  const origLang = String(media.originalLanguage || media.original_language || '').toLowerCase();
+
+  const isJapanese =
+    country.includes('jepang') ||
+    country.includes('japan') ||
+    country === 'jp' ||
+    originStr.includes('jp') ||
+    origLang === 'ja' ||
+    origLang === 'jpn' ||
+    origLang === 'japanese';
+
+  const isAnimated = genres.some((g: string) => g.includes('anim')) || mediaType === 'anime';
+
+  if (isJapanese && (isAnimated || mediaType === 'series')) {
     return true;
   }
   return false;
@@ -792,6 +803,12 @@ export function getServerBadgeInfo(
 
   // Direct Native HLS Stream (Ad-Free)
   if (id.includes('direct') || name.includes('direct') || name.includes('server 0') || (server as any).isDirectHls) {
+    if (isAnime) {
+      return {
+        label: lang === 'en' ? '✨ Ad-Free Native (Dub Eng)' : '✨ Bebas Iklan (Dub Eng)',
+        color: 'text-emerald-300 bg-emerald-500/20 border-emerald-500/40 font-bold shadow-sm',
+      };
+    }
     return {
       label: lang === 'en' ? '✨ Ad-Free Native HLS' : '✨ Bebas Iklan (Native HLS)',
       color: 'text-emerald-300 bg-emerald-500/20 border-emerald-500/40 font-bold shadow-sm',
