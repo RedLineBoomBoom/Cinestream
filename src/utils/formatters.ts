@@ -601,19 +601,29 @@ export function ensureDirectHlsServer(
     (s) =>
       s.isDirectHls ||
       s.id?.includes('direct-m3u8') ||
+      s.id?.includes('vidsrc-buzz') ||
       (s.name && s.name.toLowerCase().includes('server 0')) ||
       (s.name && s.name.toLowerCase().includes('direct hls'))
   );
 
+  const effectiveTmdbId = tmdbId || 0;
+  const defaultBuzzUrl = isTv
+    ? `https://vidsrc.buzz/embed/tv/${effectiveTmdbId}/${sNum}/${epNum}`
+    : `https://vidsrc.buzz/embed/movie/${effectiveTmdbId}`;
+
   if (existingIdx === 0) {
     // Already at index 0, ensure flags and proper labels
     const current0 = list[0];
+    const isRealM3u8 = typeof current0.url === 'string' && current0.url.includes('.m3u8');
     list[0] = {
       ...current0,
-      isDirectHls: true,
-      isEmbed: false,
+      id: current0.id?.includes('direct-m3u8') ? (isTv ? `srv-vidsrc-buzz-s${sNum}e${epNum}` : 'srv-vidsrc-buzz') : current0.id,
+      name: isRealM3u8 ? current0.name : 'Server 0 • VidBuzz Ultra (Direct Cinema)',
+      url: current0.url && !current0.url.includes('/api/stream/resolve') ? current0.url : defaultBuzzUrl,
+      isDirectHls: isRealM3u8,
+      isEmbed: !isRealM3u8,
       status: 'online',
-      quality: current0.quality || '1080p FHD (No Ads)',
+      quality: current0.quality || '1080p FHD',
       speed: current0.speed || '4 ms',
     };
     return list;
@@ -622,35 +632,35 @@ export function ensureDirectHlsServer(
   if (existingIdx > 0) {
     // Exists but not at index 0 -> move to index 0
     const [found] = list.splice(existingIdx, 1);
+    const isRealM3u8 = typeof found.url === 'string' && found.url.includes('.m3u8');
     const standardized: Server = {
       ...found,
-      isDirectHls: true,
-      isEmbed: false,
+      id: found.id?.includes('direct-m3u8') ? (isTv ? `srv-vidsrc-buzz-s${sNum}e${epNum}` : 'srv-vidsrc-buzz') : found.id,
+      name: isRealM3u8 ? found.name : 'Server 0 • VidBuzz Ultra (Direct Cinema)',
+      url: found.url && !found.url.includes('/api/stream/resolve') ? found.url : defaultBuzzUrl,
+      isDirectHls: isRealM3u8,
+      isEmbed: !isRealM3u8,
       status: 'online',
-      quality: found.quality || '1080p FHD (No Ads)',
+      quality: found.quality || '1080p FHD',
       speed: found.speed || '4 ms',
     };
     return [standardized, ...list];
   }
 
   // Not found in list: generate Server 0
-  const effectiveTmdbId = tmdbId || 0;
   const server0Id = isTv
-    ? `srv-direct-m3u8-s${sNum}e${epNum}`
-    : 'srv-direct-m3u8';
-  const server0Url = isTv
-    ? `/api/stream/resolve?tmdbId=${effectiveTmdbId}&type=tv&season=${sNum}&episode=${epNum}`
-    : `/api/stream/resolve?tmdbId=${effectiveTmdbId}&type=movie`;
+    ? `srv-vidsrc-buzz-s${sNum}e${epNum}`
+    : 'srv-vidsrc-buzz';
 
   const server0: Server = {
     id: server0Id,
-    name: 'Server 0 • Direct HLS (Bebas Iklan Native)',
+    name: 'Server 0 • VidBuzz Ultra (Direct Cinema)',
     speed: '4 ms',
-    quality: '1080p FHD (No Ads)',
-    url: server0Url,
+    quality: '1080p FHD',
+    url: defaultBuzzUrl,
     status: 'online',
-    isEmbed: false,
-    isDirectHls: true,
+    isEmbed: true,
+    isDirectHls: false,
   };
 
   if (list.length === 0) {
@@ -782,13 +792,29 @@ export function getDefaultServer(
     if (serverPro) return serverPro;
   }
 
-  // 3. Media Non-Indonesia yang memiliki Server 0 Direct HLS (Prioritas Utama #1)
-  const directHlsServer = list.find(
-    (s) => s.isDirectHls || s.id?.includes('direct-m3u8') || (s.name && s.name.toLowerCase().includes('server 0'))
-  );
-  if (directHlsServer) return directHlsServer;
+  // 3. Film & Series Standar (Hollywood & Internasional):
+  // Prioritaskan Server 6 (VidLink Pro HD: Default), lalu Server 1 (VidSrc Prime), lalu Server 0 (VidBuzz Ultra), lalu Server 2 (AutoEmbed)
+  const server6 = list.find((s) => {
+    const id = (s.id || '').toLowerCase();
+    const name = (s.name || '').toLowerCase();
+    return id.includes('vidlink') || name.includes('vidlink') || name.includes('server 6');
+  });
+  if (server6) return server6;
 
-  // 4. Film / Series Standar (Hollywood & Internasional): Prioritaskan Server 2 (AutoEmbed Ultra)
+  const server1 = list.find((s) => {
+    const id = (s.id || '').toLowerCase();
+    const name = (s.name || '').toLowerCase();
+    return id.includes('vidsrc') || name.includes('server 1');
+  });
+  if (server1) return server1;
+
+  const server0 = list.find((s) => {
+    const id = (s.id || '').toLowerCase();
+    const name = (s.name || '').toLowerCase();
+    return id.includes('vidsrc-buzz') || name.includes('server 0');
+  });
+  if (server0) return server0;
+
   const server2 = list.find((s) => {
     const id = (s.id || '').toLowerCase();
     const name = (s.name || '').toLowerCase();
@@ -796,8 +822,8 @@ export function getDefaultServer(
   });
   if (server2) return server2;
 
-  // 5. Return index 1 (Server 2 in 0-indexed list) if present, else fallback to index 0
-  return list[1] || list[0];
+  // Fallback to first available server
+  return list[0];
 }
 
 /**
@@ -813,7 +839,7 @@ export function getServerBadgeInfo(
   const name = (server.name || '').toLowerCase();
 
   // Direct Native HLS Stream (Ad-Free)
-  if (id.includes('direct') || name.includes('direct') || name.includes('server 0') || (server as any).isDirectHls) {
+  if ((server as any).isDirectHls || id.includes('direct-m3u8')) {
     if (isAnime) {
       return {
         label: lang === 'en' ? '✨ Ad-Free Native (Dub Eng)' : '✨ Bebas Iklan (Dub Eng)',
@@ -823,6 +849,14 @@ export function getServerBadgeInfo(
     return {
       label: lang === 'en' ? '✨ Ad-Free Native HLS' : '✨ Bebas Iklan (Native HLS)',
       color: 'text-emerald-300 bg-emerald-500/20 border-emerald-500/40 font-bold shadow-sm',
+    };
+  }
+
+  // Server 0: VidBuzz Ultra Direct Cinema
+  if (id.includes('vidsrc-buzz') || name.includes('server 0')) {
+    return {
+      label: lang === 'en' ? '⚡ VidBuzz (Fast Cinema)' : '⚡ VidBuzz (Fast Cinema)',
+      color: 'text-amber-300 bg-amber-500/20 border-amber-500/40 font-bold shadow-sm',
     };
   }
 

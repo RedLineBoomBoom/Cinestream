@@ -1273,6 +1273,11 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
     const video = videoRef.current;
 
     if (!isEmbedStream && isHls && video) {
+      // Guard against non-streaming or unresolved API URLs to prevent fatal syntax crashes
+      if (!videoSource || videoSource.includes('/api/stream/resolve') || typeof videoSource !== 'string' || (!videoSource.includes('.m3u8') && !videoSource.includes('/api/stream/proxy') && !videoSource.startsWith('blob:'))) {
+        return;
+      }
+
       if (Hls.isSupported()) {
         if (hlsInstanceRef.current) {
           hlsInstanceRef.current.destroy();

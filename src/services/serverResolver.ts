@@ -98,9 +98,12 @@ export async function resolveBestServer(options: {
     const name = (srv.name || '').toLowerCase();
     let baseScore = 50;
 
-    if (srv.isDirectHls || id.includes('direct-m3u8') || name.includes('server 0')) {
-      // Server 0: Direct HLS (Bebas Iklan Native) - highest priority native stream, but NEVER for Indonesian media as Direct HLS providers do not host them
-      baseScore += isIndo ? -120 : 80;
+    if (id.includes('vidsrc-buzz') || (name.includes('server 0') && !srv.isDirectHls)) {
+      // Server 0: VidBuzz Ultra Direct Cinema
+      baseScore += isIndo ? -20 : isAnime ? 35 : 65;
+    } else if (srv.isDirectHls || id.includes('direct-m3u8')) {
+      // Real Direct HLS stream
+      baseScore += isIndo ? -120 : 40;
     } else if (id.includes('videasy') || id.includes('smashy') || id.includes('vidsrc-pro') || url.includes('videasy') || url.includes('anyembed')) {
       // Server 5: Videasy Ultra (Sub Indo & Multi-Audio) - primary hub for Indonesian cinema & series
       baseScore += isIndo ? 95 : isAnime ? 45 : isAsian ? 45 : 40;
@@ -111,14 +114,14 @@ export async function resolveBestServer(options: {
       // 2Embed has proven unmatched coverage for Asian drama & Anime original Japanese audio
       baseScore += isIndo ? 35 : isAnime ? 65 : isAsian ? 55 : 35;
     } else if (id.includes('vidlink') || url.includes('vidlink')) {
-      // VidLink supports dual audio track switching
-      baseScore += isIndo ? 30 : isAnime ? 35 : 30;
+      // VidLink supports dual audio track switching and ultra stable 1080p
+      baseScore += isIndo ? 30 : isAnime ? 35 : 85;
     } else if (id.includes('vidsrc') || url.includes('vidsrc')) {
       // VidSrc Prime has massive global library for Hollywood, local, and worldwide titles
-      baseScore += isIndo ? 55 : isAnime ? 25 : isAsian ? 45 : 55;
+      baseScore += isIndo ? 55 : isAnime ? 25 : isAsian ? 45 : 75;
     } else if (id.includes('vcr') || url.includes('vcr')) {
       // Server 7: VCR Anime specialized for Japanese animation original dubbing & multi-audio
-      baseScore += isAnime ? 85 : isAsian ? 50 : 30;
+      baseScore += isAnime ? 90 : isAsian ? 50 : 30;
     } else if (id.includes('multiembed') || url.includes('multiembed')) {
       baseScore += isIndo ? 45 : 28;
     }
@@ -161,8 +164,10 @@ export async function resolveBestServer(options: {
   const rawClean = winner.server.name.split('•')[1]?.trim() || winner.server.name;
   const cleanName = formatServerName(rawClean, lang);
   let reason = '';
-  if (winner.server.isDirectHls || winner.server.id?.toLowerCase().includes('direct-m3u8') || winner.server.name?.toLowerCase().includes('server 0')) {
+  if (winner.server.isDirectHls || winner.server.id?.toLowerCase().includes('direct-m3u8')) {
     reason = lang === 'en' ? 'Direct HLS Native (Ad-Free High Speed)' : 'Direct HLS Native (Bebas Iklan & Buffer Kilat)';
+  } else if (winner.server.id?.toLowerCase().includes('vidsrc-buzz') || winner.server.name?.toLowerCase().includes('server 0')) {
+    reason = lang === 'en' ? 'VidBuzz Ultra (Fast Stream)' : 'VidBuzz Ultra (Streaming Cepat & Lancar)';
   } else if (isIndo && (winner.server.id.includes('videasy') || winner.server.id.includes('smashy') || winner.server.url.includes('videasy') || winner.server.id.includes('vidsrc'))) {
     reason = lang === 'en' ? 'Verified Indonesian Cinema Primary Stream' : 'Jalur Andalan Sinema & Serial Indonesia';
   } else if (isAnime && winner.server.id.includes('2embed')) {

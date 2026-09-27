@@ -13,14 +13,13 @@ const VIDEO_STREAMS = {
 // Multi-Engine High Availability Streaming Servers with Auto-Failover
 export const createMovieServers = (tmdbId: number, _fallbackUrl?: string) => [
   {
-    id: 'srv-direct-m3u8',
-    name: 'Server 0 • Direct HLS (Bebas Iklan Native)',
+    id: 'srv-vidsrc-buzz',
+    name: 'Server 0 • VidBuzz Ultra (Direct Cinema)',
     speed: '4 ms',
-    quality: '1080p FHD (No Ads)',
-    url: `/api/stream/resolve?tmdbId=${tmdbId}&type=movie`,
+    quality: '1080p FHD',
+    url: `https://vidsrc.buzz/embed/movie/${tmdbId}`,
     status: 'online' as const,
-    isEmbed: false,
-    isDirectHls: true,
+    isEmbed: true,
   },
   {
     id: 'srv-vidsrc',
@@ -95,14 +94,13 @@ export const createTvServers = (
   _fallbackUrl?: string
 ) => [
   {
-    id: `srv-direct-m3u8-s${seasonNumber}e${episodeNumber}`,
-    name: 'Server 0 • Direct HLS (Bebas Iklan Native)',
+    id: `srv-vidsrc-buzz-s${seasonNumber}e${episodeNumber}`,
+    name: 'Server 0 • VidBuzz Ultra (Direct Cinema)',
     speed: '4 ms',
-    quality: '1080p FHD (No Ads)',
-    url: `/api/stream/resolve?tmdbId=${tmdbId}&type=tv&season=${seasonNumber}&episode=${episodeNumber}`,
+    quality: '1080p FHD',
+    url: `https://vidsrc.buzz/embed/tv/${tmdbId}/${seasonNumber}/${episodeNumber}`,
     status: 'online' as const,
-    isEmbed: false,
-    isDirectHls: true,
+    isEmbed: true,
   },
   {
     id: `srv-vidsrc-s${seasonNumber}e${episodeNumber}`,
