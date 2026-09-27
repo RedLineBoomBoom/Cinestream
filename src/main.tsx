@@ -4,10 +4,15 @@ import { useRegisterSW } from 'virtual:pwa-register/react'
 import './index.css'
 import App from './App.tsx'
 
-import { notifyUpdateAvailable } from './utils/pwaUpdate'
+import { notifyUpdateAvailable, startVersionWatchdog } from './utils/pwaUpdate'
 
 // PWA Service Worker — auto-update manager across all devices
 function ServiceWorkerManager() {
+  // Start continuous multi-device version watchdog
+  useEffect(() => {
+    return startVersionWatchdog();
+  }, []);
+
   const { updateServiceWorker } = useRegisterSW({
     onRegisteredSW(_swUrl, r) {
       if (!r) return;

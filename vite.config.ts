@@ -105,10 +105,10 @@ export default defineConfig({
       },
       workbox: {
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-        cacheId: 'cinestream-pwa',
+        cacheId: 'cinestream-pwa-v1.5.1',
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff2}'],
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api\//, /^\/privacy/, /^\/terms/],
+        navigateFallbackDenylist: [/^\/api\//, /^\/privacy/, /^\/terms/, /^\/version\.json/, /^\/Cinestream/],
         cleanupOutdatedCaches: true,
         skipWaiting: true,
         clientsClaim: true,

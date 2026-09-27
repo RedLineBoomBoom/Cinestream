@@ -1,16 +1,35 @@
+param(
+    [string]$Version = ""
+)
+
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
-$distPath = "D:\CODING\Streaming\dist"
-$apkPath = "D:\CODING\Streaming\public\Cinestream.apk"
-$versionedApkPath = "D:\CODING\Streaming\public\Cinestream-v1.5.0.apk"
+$rootPath = Split-Path -Parent $PSScriptRoot
+$distPath = Join-Path $rootPath "dist"
+$publicDir = Join-Path $rootPath "public"
+$apkPath = Join-Path $publicDir "Cinestream.apk"
+$androidPublicAssets = Join-Path $rootPath "android\app\src\main\assets\public"
+
+if (-not $Version) {
+    $pwaPath = Join-Path $rootPath "src\utils\pwaUpdate.ts"
+    if (Test-Path $pwaPath) {
+        $content = Get-Content $pwaPath -Raw
+        if ($content -match "APP_VERSION\s*=\s*['""]([^'""]+)['""]") {
+            $Version = $matches[1]
+        }
+    }
+}
+if (-not $Version) { $Version = "1.5.1" }
+
+$versionedApkPath = Join-Path $publicDir "Cinestream-v$Version.apk"
 
 if (-not (Test-Path $apkPath)) {
     Write-Error "APK file not found: $apkPath"
     exit 1
 }
 
-Write-Host "Opening APK for updating: $apkPath"
+Write-Host "Opening APK for updating ($Version): $apkPath"
 $archive = [System.IO.Compression.ZipFile]::Open($apkPath, [System.IO.Compression.ZipArchiveMode]::Update)
 
 # 1. Collect and remove all old entries inside assets/public/
@@ -48,6 +67,13 @@ foreach ($file in $distFiles) {
 $archive.Dispose()
 Write-Host "Successfully updated $apkPath with fresh dist web assets!"
 
-# Synchronize to versioned APK
+# 3. Synchronize to versioned APK
 Copy-Item -Path $apkPath -Destination $versionedApkPath -Force
 Write-Host "Successfully synchronized to $versionedApkPath (Size: $((Get-Item $versionedApkPath).Length / 1MB) MB)"
+
+# 4. Synchronize dist into android/app/src/main/assets/public/ if it exists
+if (Test-Path $androidPublicAssets) {
+    Write-Host "Syncing dist/ to android/app/src/main/assets/public/..."
+    Copy-Item -Path "$distPath\*" -Destination $androidPublicAssets -Recurse -Force
+    Write-Host "Successfully synced Android native assets!"
+}

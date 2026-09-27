@@ -95,7 +95,7 @@ function computeCRC32(buf) {
 const publicDir = path.resolve(__dirname, '../public');
 
 // Extract APP_VERSION from pwaUpdate.ts
-let appVersion = '1.4.6';
+let appVersion = '1.5.1';
 try {
   const pwaUpdatePath = path.resolve(__dirname, '../src/utils/pwaUpdate.ts');
   const pwaContent = fs.readFileSync(pwaUpdatePath, 'utf8');
@@ -105,6 +105,30 @@ try {
   }
 } catch (e) {
   console.warn('Could not read version from pwaUpdate.ts, defaulting to', appVersion);
+}
+
+// Generate / update version.json in public (and dist if exists)
+const versionInfo = {
+  version: appVersion,
+  buildTime: Date.now(),
+  releaseDate: new Date().toISOString(),
+  apkUrl: `/Cinestream-v${appVersion}.apk`,
+  canonicalApkUrl: '/Cinestream.apk',
+  features: [
+    'Universal Server 0 Direct HLS across all routes',
+    'Real-time multi-device instant sync (Browser, PWA, APK)',
+    'Built-in player watchdog and failover'
+  ]
+};
+
+try {
+  fs.writeFileSync(path.join(publicDir, 'version.json'), JSON.stringify(versionInfo, null, 2), 'utf8');
+  const distDir = path.resolve(__dirname, '../dist');
+  if (fs.existsSync(distDir)) {
+    fs.writeFileSync(path.join(distDir, 'version.json'), JSON.stringify(versionInfo, null, 2), 'utf8');
+  }
+} catch (err) {
+  console.warn('Could not write version.json:', err);
 }
 
 const canonicalApkPath = path.join(publicDir, 'Cinestream.apk');
@@ -117,7 +141,7 @@ if (fs.existsSync(canonicalApkPath) && fs.statSync(canonicalApkPath).size > 1000
     try {
       const psScript = path.resolve(__dirname, 'update-apk-assets.ps1');
       if (fs.existsSync(psScript)) {
-        execSync(`powershell -ExecutionPolicy Bypass -File "${psScript}"`, { stdio: 'inherit' });
+        execSync(`powershell -ExecutionPolicy Bypass -File "${psScript}" -Version "${appVersion}"`, { stdio: 'inherit' });
       }
     } catch (err) {
       console.warn('Could not inject dist assets into APK via powershell:', err);
@@ -126,6 +150,29 @@ if (fs.existsSync(canonicalApkPath) && fs.statSync(canonicalApkPath).size > 1000
   } else {
     fs.copyFileSync(canonicalApkPath, versionedApkPath);
   }
+
+  // Ensure dist folder receives the finalized APK binaries
+  if (fs.existsSync(distDir)) {
+    try {
+      fs.copyFileSync(canonicalApkPath, path.join(distDir, 'Cinestream.apk'));
+      fs.copyFileSync(versionedApkPath, path.join(distDir, `Cinestream-v${appVersion}.apk`));
+    } catch (err) {
+      console.warn('Could not copy APK to dist:', err);
+    }
+  }
+
+  // Also sync dist to android native assets directory if present
+  const androidPublicAssets = path.resolve(__dirname, '../android/app/src/main/assets/public');
+  if (fs.existsSync(distDir) && fs.existsSync(androidPublicAssets)) {
+    try {
+      console.log('Synchronizing dist assets to android/app/src/main/assets/public/...');
+      fs.cpSync(distDir, androidPublicAssets, { recursive: true, force: true });
+      console.log('Successfully synchronized Android native assets!');
+    } catch (e) {
+      console.warn('Failed to copy to android native assets:', e);
+    }
+  }
+
   console.log(`Successfully synced real APK (${(fs.statSync(canonicalApkPath).size / 1024 / 1024).toFixed(2)} MB) to Cinestream-v${appVersion}.apk and Cinestream.apk`);
 } else {
   const manifestXml = `<?xml version="1.0" encoding="utf-8"?>

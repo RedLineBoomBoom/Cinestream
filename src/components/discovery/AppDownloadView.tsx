@@ -63,7 +63,7 @@ export const AppDownloadView: React.FC<AppDownloadViewProps> = ({ onBackToHome }
 
   const handleCopyLink = () => {
     playClick();
-    const url = typeof window !== 'undefined' ? `${window.location.origin}/Cinestream-v${APP_VERSION}.apk` : 'https://cinestream-nova.vercel.app/Cinestream-v1.5.0.apk';
+    const url = typeof window !== 'undefined' ? `${window.location.origin}/Cinestream-v${APP_VERSION}.apk` : `https://cinestream-nova.vercel.app/Cinestream-v${APP_VERSION}.apk`;
     navigator.clipboard.writeText(url).then(() => {
       playSuccess();
       setCopiedLink(true);

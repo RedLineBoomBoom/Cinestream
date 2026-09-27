@@ -1,8 +1,8 @@
-# 🎬 CINESTREAM NOVA • [OFFICIAL FULL RELEASE v1.5.0]
+# 🎬 CINESTREAM NOVA • [OFFICIAL FULL RELEASE v1.5.1]
 
 <div align="center">
 
-![CINESTREAM NOVA](https://img.shields.io/badge/CINESTREAM-FULL_RELEASE_v1.5.0-E50914?style=for-the-badge&logo=netflix&logoColor=white)
+![CINESTREAM NOVA](https://img.shields.io/badge/CINESTREAM-FULL_RELEASE_v1.5.1-E50914?style=for-the-badge&logo=netflix&logoColor=white)
 ![React 19](https://img.shields.io/badge/React-19.2.8-61DAFB?style=for-the-badge&logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-8.2.2-646CFF?style=for-the-badge&logo=vite&logoColor=white)
@@ -20,13 +20,27 @@
 
 ---
 
-## 🌟 Major Release (v1.5.0) — Breakthrough Features & Architectural Upgrades
+## 🌟 Major Release (v1.5.1) — Universal Server 0 & Multi-Device Live Sync
 
-> **Cinestream v1.5.0** brings fundamental advancements in streaming stability, native playback quality, and ad-blocking defense. This milestone introduces a first-party **Server 0 Direct HLS Engine**, enterprise-grade **Buffer Watchdog Architecture**, **Dynamic Resolution Detection**, and a **Built-in Native AdBlock/AdGuard Engine** directly inside the Android APK.
+> **Cinestream v1.5.1** guarantees **Server 0 Direct HLS** universally across every film and series route, and deploys a **Multi-Device Instant Sync Architecture** that forces real-time cache busting and automated updates across all Browsers, PWA clients, and Android APK devices.
 
 ---
 
-### 🚀 Key Highlights & New Capabilities in v1.5.0:
+### 🚀 Key Highlights & New Capabilities in v1.5.1:
+
+#### 1. ⚡ Universal Server 0 Direct HLS Guarantee
+- **Pervasive Direct HLS Default**: Server 0 Direct HLS is automatically synthesized and guaranteed across all routes (`/?watch=`, `/?play=`, `/party`, and modal detail triggers), ensuring the primary player option is always pure ad-free direct HLS.
+- **Dynamic TMDB Resolution & Fallback**: Automatically resolves TMDB identifiers and metadata for mock or external items, ensuring 100% route compatibility without relying on manual selection.
+
+#### 2. 🔄 Multi-Device Instant Sync & Cache-Busting Pipeline
+- **Real-Time Version Watchdog (`/version.json`)**: Actively polls the edge server every 25s, on app startup, and on resume/focus. If a new version is detected, it automatically clears stale caches and refreshes.
+- **Dedicated In-App APK Upgrade System**: For native Android APK devices, the app detects new builds and presents an instant 1-tap download prompt directly delivering `Cinestream-v1.5.1.apk`.
+- **Aggressive Edge & Browser Cache Busting**: Zero-cache headers (`no-cache, no-store, must-revalidate, max-age=0`) enforced across Vercel edge CDN, index.html, service worker manifests, and binary packages.
+- **Synchronized Native Android Assets**: Production web bundles are automatically synchronized into `android/app/src/main/assets/public/` for unified offline and native packaging.
+
+---
+
+## 🌟 Previous Major Release (v1.5.0) — Direct HLS & AdBlock Engine
 
 #### 1. ⚡ Server 0 • Direct HLS Native Engine (Ad-Free & Keyless)
 - **Direct HTML5 Playback**: Plays raw master `.m3u8` streams natively in the HTML5 video element without third-party iframe embeds, eliminating all rogue ad scripts, pop-unders, and external player lag.
@@ -57,7 +71,7 @@
 - **Drag & Drop Local Files**: Simply drag and drop any local `.srt` or `.vtt` file directly onto the video player for instant local subtitle rendering.
 
 #### 6. 📱 Android APK & Smart TV Distribution
-- **Synchronized Standalone APK**: One-click download for `Cinestream-v1.5.0.apk` and `Cinestream.apk` (9.95 MB) with optimized Android WebView runtime.
+- **Synchronized Standalone APK**: One-click download for `Cinestream-v1.5.1.apk` and `Cinestream.apk` with optimized Android WebView runtime.
 - **Big Screen & Android TV Ready**: Fully compatible with Android TV, Mi Box, and Smart TVs with native remote control D-pad navigation.
 
 ---
