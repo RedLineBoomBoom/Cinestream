@@ -3,6 +3,7 @@ import { Buffer } from 'node:buffer';
 
 // Per-instance token cache (1 minute TTL) to avoid hitting generate.php on every segment
 const tokenCache = new Map<string, { token: string; timestamp: number }>();
+const tokenPromiseCache = new Map<string, Promise<string>>();
 const TOKEN_TTL_MS = 60 * 1000; // 1 minute
 
 async function getHostToken(origin: string): Promise<string> {
@@ -11,23 +12,34 @@ async function getHostToken(origin: string): Promise<string> {
     return cached.token;
   }
 
-  try {
-    const res = await fetch(`${origin}/generate.php`, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-        'Referer': 'https://cloudorchestranova.com/'
-      },
-      signal: AbortSignal.timeout(5000)
-    });
-    if (res.ok) {
-      const token = (await res.text()).trim();
-      if (token && token.length > 20) {
-        tokenCache.set(origin, { token, timestamp: Date.now() });
-        return token;
+  if (tokenPromiseCache.has(origin)) {
+    return tokenPromiseCache.get(origin)!;
+  }
+
+  const p = (async () => {
+    try {
+      const res = await fetch(`${origin}/generate.php`, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+          'Referer': 'https://cloudorchestranova.com/'
+        },
+        signal: AbortSignal.timeout(5000)
+      });
+      if (res.ok) {
+        const token = (await res.text()).trim();
+        if (token && token.length > 20) {
+          tokenCache.set(origin, { token, timestamp: Date.now() });
+          return token;
+        }
       }
-    }
-  } catch {}
-  return '';
+    } catch {}
+    return '';
+  })().finally(() => {
+    tokenPromiseCache.delete(origin);
+  });
+
+  tokenPromiseCache.set(origin, p);
+  return p;
 }
 
 function applyFreshToken(rawUrl: string, token: string): string {
@@ -142,6 +154,9 @@ export default async function handler(req: any, res: any) {
       // Binary video chunk (.ts, page-*.html, audio, video/mp2t)
       res.setHeader('Content-Type', 'video/mp2t');
       res.setHeader('Cache-Control', 'public, max-age=86400, immutable');
+      res.setHeader('Accept-Ranges', 'bytes');
+      const cl = upstream.headers.get('content-length');
+      if (cl) res.setHeader('Content-Length', cl);
       const ab = await upstream.arrayBuffer();
       return res.status(upstream.status).send(Buffer.from(ab));
     }

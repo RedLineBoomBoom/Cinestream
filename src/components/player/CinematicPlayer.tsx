@@ -532,6 +532,24 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
     durationRef.current = duration;
   }, [duration]);
 
+  // Buffering Watchdog: auto-clear stuck buffering spinner after 4 seconds and nudge playhead if stalled
+  useEffect(() => {
+    if (!isBuffering) return;
+    const timer = setTimeout(() => {
+      setIsBuffering(false);
+      const v = videoRef.current;
+      if (v && !v.paused) {
+        try {
+          if (v.currentTime < 1 && v.buffered.length > 0 && v.buffered.start(0) > v.currentTime) {
+            v.currentTime = v.buffered.start(0) + 0.05;
+          }
+          v.play().catch(() => {});
+        } catch {}
+      }
+    }, 4000);
+    return () => clearTimeout(timer);
+  }, [isBuffering]);
+
   // Sleep Timer State, Refs & Drift-free Countdown
   const [isSleepTimerOpen, setIsSleepTimerOpen] = useState(false);
   const [sleepTimerOption, setSleepTimerOption] = useState<SleepTimerOption>(null);
@@ -1153,13 +1171,17 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
               prevBlobUrlRef.current = null;
             }
 
-            if (res.playlistContent) {
+            // Always prioritize full HTTP proxyStreamUrl so Hls.js can resolve sub-playlists and chunks with standard URLs
+            if (res.proxyStreamUrl) {
+              const fullUrl = res.proxyStreamUrl.startsWith('http')
+                ? res.proxyStreamUrl
+                : (typeof window !== 'undefined' ? `${window.location.origin}${res.proxyStreamUrl}` : res.proxyStreamUrl);
+              setDirectHlsUrl(fullUrl);
+            } else if (res.playlistContent) {
               const blob = new Blob([res.playlistContent], { type: 'application/vnd.apple.mpegurl' });
               const blobUrl = URL.createObjectURL(blob);
               prevBlobUrlRef.current = blobUrl;
               setDirectHlsUrl(blobUrl);
-            } else if (res.proxyStreamUrl) {
-              setDirectHlsUrl(res.proxyStreamUrl);
             }
 
             if (res.quality) {
@@ -1313,10 +1335,10 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
           fragLoadingRetryDelay: 1000,
           fragLoadingMaxRetryTimeout: 64000,
 
-          // Intelligent Adaptive Bitrate (ABR) Controller with Conservative Headroom
-          abrEwmaDefaultEstimate: 5000000, // 5 Mbps initial bandwidth estimate
+          // Intelligent Adaptive Bitrate (ABR) Controller with Fast Initial Playhead
+          abrEwmaDefaultEstimate: 2000000, // 2 Mbps initial bandwidth estimate for instant start
           abrBandWidthFactor: 0.85,        // 85% bandwidth utilization safety margin
-          abrBandWidthUpFactor: 0.70,      // Only step up resolution when 30% headroom exists
+          abrBandWidthUpFactor: 0.70,      // Scale up smoothly
           abrMaxWithRealBitrate: true,
           progressive: true,
         });
@@ -1331,9 +1353,14 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
         hls.on(Hls.Events.FRAG_LOADED, () => {
           networkRecoveryAttempts = 0;
           mediaRecoveryAttempts = 0;
+          setIsBuffering(false);
         });
 
         hls.on(Hls.Events.FRAG_BUFFERED, () => {
+          setIsBuffering(false);
+        });
+
+        hls.on(Hls.Events.BUFFER_APPENDED, () => {
           setIsBuffering(false);
         });
 
@@ -1354,7 +1381,13 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
             }
           }
           if (autoPlay) {
-            video.play().catch(() => {});
+            video.play().then(() => {
+              setIsPlaying(true);
+              setIsBuffering(false);
+            }).catch(() => {
+              setIsPlaying(false);
+              setIsBuffering(false);
+            });
           }
         });
 
@@ -4012,6 +4045,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
               }
             }}
             onPause={() => {
+              setIsBuffering(false);
               handleNativePause();
               setIsActivelyWatching(false);
               if (partyStatus === 'connected' && !isRemoteSyncRef.current) {
@@ -4023,12 +4057,18 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
               }
             }}
             onEnded={() => {
+              setIsBuffering(false);
               setIsActivelyWatching(false);
               handleNativeEnded();
             }}
-            onWaiting={() => setIsBuffering(true)}
+            onWaiting={() => {
+              if (videoRef.current && !videoRef.current.paused) {
+                setIsBuffering(true);
+              }
+            }}
             onPlaying={() => {
               setIsBuffering(false);
+              setIsPlaying(true);
               setIsActivelyWatching(true);
               hasPlayedThisSession.current = true;
               hasInteractedWithPlayer.current = true;
@@ -4369,7 +4409,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
       )}
 
       {/* Center Buffering Spinner */}
-      {!isEmbedStream && isBuffering && (
+      {!isEmbedStream && isBuffering && isPlaying && (
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
           <div className="flex flex-col items-center gap-3 p-4 rounded-2xl bg-black/70 border border-white/10 backdrop-blur-md">
             <Loader2 className="w-8 h-8 text-brand-gold animate-spin" />
