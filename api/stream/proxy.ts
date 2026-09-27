@@ -1,6 +1,49 @@
 // @ts-nocheck
 import { Buffer } from 'node:buffer';
 
+// Per-instance token cache (1 minute TTL) to avoid hitting generate.php on every segment
+const tokenCache = new Map<string, { token: string; timestamp: number }>();
+const TOKEN_TTL_MS = 60 * 1000; // 1 minute
+
+async function getHostToken(origin: string): Promise<string> {
+  const cached = tokenCache.get(origin);
+  if (cached && Date.now() - cached.timestamp < TOKEN_TTL_MS) {
+    return cached.token;
+  }
+
+  try {
+    const res = await fetch(`${origin}/generate.php`, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+        'Referer': 'https://cloudorchestranova.com/'
+      },
+      signal: AbortSignal.timeout(5000)
+    });
+    if (res.ok) {
+      const token = (await res.text()).trim();
+      if (token && token.length > 20) {
+        tokenCache.set(origin, { token, timestamp: Date.now() });
+        return token;
+      }
+    }
+  } catch {}
+  return '';
+}
+
+function applyFreshToken(rawUrl: string, token: string): string {
+  if (!token) return rawUrl;
+  try {
+    const u = new URL(rawUrl);
+    u.searchParams.set('token', token);
+    return u.toString();
+  } catch {
+    if (rawUrl.includes('token=')) {
+      return rawUrl.replace(/token=[^&]+/, `token=${token}`);
+    }
+    return rawUrl + (rawUrl.includes('?') ? '&' : '?') + 'token=' + token;
+  }
+}
+
 export default async function handler(req: any, res: any) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
@@ -11,19 +54,46 @@ export default async function handler(req: any, res: any) {
   }
 
   try {
-    const { url: targetUrl, referer } = req.query || {};
+    const { url: rawTargetUrl, referer } = req.query || {};
 
-    if (!targetUrl || typeof targetUrl !== 'string') {
+    if (!rawTargetUrl || typeof rawTargetUrl !== 'string') {
       return res.status(400).end('Missing url parameter');
     }
 
-    const upstream = await fetch(targetUrl, {
+    let targetUrl = rawTargetUrl;
+    const origin = new URL(targetUrl).origin;
+
+    // Refresh token with this Lambda instance's exact IP if target uses tokens
+    if (targetUrl.includes('token=') || targetUrl.includes('/pl/') || targetUrl.includes('/content/')) {
+      const freshToken = await getHostToken(origin);
+      if (freshToken) {
+        targetUrl = applyFreshToken(targetUrl, freshToken);
+      }
+    }
+
+    let upstream = await fetch(targetUrl, {
       headers: {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-        ...(referer ? { Referer: String(referer) } : { Referer: 'https://cloudorchestranova.com/' })
+        Referer: String(referer || 'https://cloudorchestranova.com/')
       },
       signal: AbortSignal.timeout(20000)
     });
+
+    // Auto-heal on 403 Forbidden: force refresh token and retry once
+    if (upstream.status === 403 && (targetUrl.includes('/pl/') || targetUrl.includes('/content/') || targetUrl.includes('token='))) {
+      tokenCache.delete(origin);
+      const forcedToken = await getHostToken(origin);
+      if (forcedToken) {
+        targetUrl = applyFreshToken(targetUrl, forcedToken);
+        upstream = await fetch(targetUrl, {
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+            Referer: String(referer || 'https://cloudorchestranova.com/')
+          },
+          signal: AbortSignal.timeout(20000)
+        });
+      }
+    }
 
     if (!upstream.ok) {
       return res.status(upstream.status).end(`Upstream returned HTTP ${upstream.status}`);
