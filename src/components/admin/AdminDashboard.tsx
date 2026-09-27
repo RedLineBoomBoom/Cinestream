@@ -1302,7 +1302,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             },
             {
               id: 'direct-hls',
-              label: language === 'en' ? 'Server 0 VidBuzz' : 'Server 0 VidBuzz',
+              label: language === 'en' ? 'Server 0 Direct HLS' : 'Server 0 Direct HLS',
               icon: Zap,
               badge: directHlsItems.length > 0 ? directHlsItems.length : undefined,
               highlight: directHlsItems.length > 0,
@@ -1527,7 +1527,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <div className="flex items-center justify-between text-slate-400 mb-2">
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-bold uppercase tracking-wider text-amber-300">
-                      Server 0 VidBuzz Ultra
+                      Server 0 Direct HLS Ultra
                     </span>
                     <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/35">
                       {totalDirectEpisodes} EP
@@ -3271,13 +3271,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <h3 className="text-lg font-bold text-white flex items-center gap-2">
                   <Zap className="w-5 h-5 text-amber-400 fill-amber-400" />
                   {language === 'en'
-                    ? 'Server 0 • VidBuzz Ultra Archive'
+                    ? 'Server 0 • Direct HLS Media Archive'
                     : 'Arsip Media Server 0 • VidBuzz Ultra'}
                 </h3>
                 <p className="text-xs text-slate-400 mt-1">
                   {language === 'en'
-                    ? 'Catalog of movies and series episodes using VidBuzz Ultra embed (vidsrc.buzz) for fast, reliable cinema-quality playback with automatic Server 0 routing.'
-                    : 'Katalog film dan serial televisi yang menggunakan VidBuzz Ultra embed (vidsrc.buzz) untuk pemutaran cinema berkualitas tinggi dan otomatis menjadi server default.'}
+                    ? 'Catalog of movies and series episodes using Playwright HLS extractor \(vidsrc.sh\) for native ad-free Direct HLS playback with automatic Server 0 routing.'
+                    : 'Katalog film dan serial televisi yang menggunakan Playwright headless scraper \(vidsrc.sh\) untuk mendapatkan stream HLS asli bebas iklan dan otomatis menjadi server default.'}
                 </p>
               </div>
 
@@ -3823,8 +3823,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <span className="text-base leading-none">💡</span>
               <p className="leading-relaxed">
                 {language === 'en'
-                  ? 'Note: Server 0 (VidBuzz Ultra) embeds video directly via vidsrc.buzz with fast cinema-quality playback. If an embed server (S1 - S6) shows "server IP address could not be found" or connection failed, the domain might be blocked by your local ISP DNS. Use Cloudflare 1.1.1.1 / WARP DNS, or switch to Server 0 or alternative servers.'
-                  : 'Catatan: Server 0 (VidBuzz Ultra) memutar video langsung via vidsrc.buzz dengan kualitas cinema yang cepat. Jika player embed (S1 - S6) menampilkan "server IP address could not be found" atau koneksi gagal, domain mirror tersebut mungkin diblokir oleh DNS operator internet lokal (ISP). Solusi: Gunakan Server 0 (VidBuzz), aktifkan DNS 1.1.1.1 (Cloudflare) / WARP, atau uji server alternatif lainnya.'}
+                  ? 'Note: Server 0 \(Direct HLS\) extracts native HLS streams via vidsrc.sh Playwright with fast cinema-quality playback. If an embed server (S1 - S6) shows "server IP address could not be found" or connection failed, the domain might be blocked by your local ISP DNS. Use Cloudflare 1.1.1.1 / WARP DNS, or switch to Server 0 or alternative servers.'
+                  : 'Catatan: Server 0 \(Direct HLS\) mengekstrak stream HLS asli via vidsrc.sh Playwright dengan kualitas cinema yang cepat. Jika player embed (S1 - S6) menampilkan "server IP address could not be found" atau koneksi gagal, domain mirror tersebut mungkin diblokir oleh DNS operator internet lokal (ISP). Solusi: Gunakan Server 0 (VidBuzz), aktifkan DNS 1.1.1.1 (Cloudflare) / WARP, atau uji server alternatif lainnya.'}
               </p>
             </div>
           </div>

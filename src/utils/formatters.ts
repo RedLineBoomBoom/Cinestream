@@ -607,24 +607,23 @@ export function ensureDirectHlsServer(
   );
 
   const effectiveTmdbId = tmdbId || 0;
-  const defaultBuzzUrl = isTv
-    ? `https://vidsrc.buzz/embed/tv/${effectiveTmdbId}/${sNum}/${epNum}`
-    : `https://vidsrc.buzz/embed/movie/${effectiveTmdbId}`;
+  const defaultDirectUrl = isTv
+    ? `/api/stream/resolve?tmdbId=${effectiveTmdbId}&type=tv&season=${sNum}&episode=${epNum}`
+    : `/api/stream/resolve?tmdbId=${effectiveTmdbId}&type=movie`;
 
   if (existingIdx === 0) {
-    // Already at index 0, ensure flags and proper labels
+    // Already at index 0, ensure it's properly flagged as Direct HLS
     const current0 = list[0];
-    const isRealM3u8 = typeof current0.url === 'string' && current0.url.includes('.m3u8');
     list[0] = {
       ...current0,
-      id: current0.id?.includes('direct-m3u8') ? (isTv ? `srv-vidsrc-buzz-s${sNum}e${epNum}` : 'srv-vidsrc-buzz') : current0.id,
-      name: isRealM3u8 ? current0.name : 'Server 0 • VidBuzz Ultra (Direct Cinema)',
-      url: current0.url && !current0.url.includes('/api/stream/resolve') ? current0.url : defaultBuzzUrl,
-      isDirectHls: isRealM3u8,
-      isEmbed: !isRealM3u8,
+      id: current0.id?.includes('vidsrc-buzz') ? (isTv ? `srv-direct-m3u8-s${sNum}e${epNum}` : 'srv-direct-m3u8') : current0.id,
+      name: 'Server 0 • Direct HLS (Bebas Iklan Native)',
+      url: current0.url?.includes('/api/stream/resolve') ? current0.url : defaultDirectUrl,
+      isDirectHls: true,
+      isEmbed: false,
       status: 'online',
       quality: current0.quality || '1080p FHD',
-      speed: current0.speed || '4 ms',
+      speed: current0.speed || '2 ms',
     };
     return list;
   }
@@ -632,35 +631,34 @@ export function ensureDirectHlsServer(
   if (existingIdx > 0) {
     // Exists but not at index 0 -> move to index 0
     const [found] = list.splice(existingIdx, 1);
-    const isRealM3u8 = typeof found.url === 'string' && found.url.includes('.m3u8');
     const standardized: Server = {
       ...found,
-      id: found.id?.includes('direct-m3u8') ? (isTv ? `srv-vidsrc-buzz-s${sNum}e${epNum}` : 'srv-vidsrc-buzz') : found.id,
-      name: isRealM3u8 ? found.name : 'Server 0 • VidBuzz Ultra (Direct Cinema)',
-      url: found.url && !found.url.includes('/api/stream/resolve') ? found.url : defaultBuzzUrl,
-      isDirectHls: isRealM3u8,
-      isEmbed: !isRealM3u8,
+      id: found.id?.includes('vidsrc-buzz') ? (isTv ? `srv-direct-m3u8-s${sNum}e${epNum}` : 'srv-direct-m3u8') : found.id,
+      name: 'Server 0 • Direct HLS (Bebas Iklan Native)',
+      url: found.url?.includes('/api/stream/resolve') ? found.url : defaultDirectUrl,
+      isDirectHls: true,
+      isEmbed: false,
       status: 'online',
       quality: found.quality || '1080p FHD',
-      speed: found.speed || '4 ms',
+      speed: found.speed || '2 ms',
     };
     return [standardized, ...list];
   }
 
-  // Not found in list: generate Server 0
+  // Not found in list: inject Server 0
   const server0Id = isTv
-    ? `srv-vidsrc-buzz-s${sNum}e${epNum}`
-    : 'srv-vidsrc-buzz';
+    ? `srv-direct-m3u8-s${sNum}e${epNum}`
+    : 'srv-direct-m3u8';
 
   const server0: Server = {
     id: server0Id,
-    name: 'Server 0 • VidBuzz Ultra (Direct Cinema)',
-    speed: '4 ms',
+    name: 'Server 0 • Direct HLS (Bebas Iklan Native)',
+    speed: '2 ms',
     quality: '1080p FHD',
-    url: defaultBuzzUrl,
+    url: defaultDirectUrl,
     status: 'online',
-    isEmbed: true,
-    isDirectHls: false,
+    isEmbed: false,
+    isDirectHls: true,
   };
 
   if (list.length === 0) {
@@ -793,7 +791,14 @@ export function getDefaultServer(
   }
 
   // 3. Film & Series Standar (Hollywood & Internasional):
-  // Prioritaskan Server 6 (VidLink Pro HD: Default), lalu Server 1 (VidSrc Prime), lalu Server 0 (VidBuzz Ultra), lalu Server 2 (AutoEmbed)
+  // Prioritaskan Server 0 (Direct HLS Native: Bebas Iklan), lalu Server 6 (VidLink), lalu Server 1 (VidSrc), lalu Server 2 (AutoEmbed)
+  const server0 = list.find((s) => {
+    const id = (s.id || '').toLowerCase();
+    const name = (s.name || '').toLowerCase();
+    return s.isDirectHls || id.includes('direct-m3u8') || name.includes('direct hls');
+  });
+  if (server0) return server0;
+
   const server6 = list.find((s) => {
     const id = (s.id || '').toLowerCase();
     const name = (s.name || '').toLowerCase();
@@ -804,16 +809,9 @@ export function getDefaultServer(
   const server1 = list.find((s) => {
     const id = (s.id || '').toLowerCase();
     const name = (s.name || '').toLowerCase();
-    return id.includes('vidsrc') || name.includes('server 1');
+    return id.includes('vidsrc') && !id.includes('buzz') || name.includes('server 1');
   });
   if (server1) return server1;
-
-  const server0 = list.find((s) => {
-    const id = (s.id || '').toLowerCase();
-    const name = (s.name || '').toLowerCase();
-    return id.includes('vidsrc-buzz') || name.includes('server 0');
-  });
-  if (server0) return server0;
 
   const server2 = list.find((s) => {
     const id = (s.id || '').toLowerCase();

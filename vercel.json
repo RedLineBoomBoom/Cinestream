@@ -9,6 +9,14 @@
       "destination": "/index.html"
     }
   ],
+  "functions": {
+    "api/stream/resolve.ts": {
+      "maxDuration": 60
+    },
+    "api/stream/proxy.ts": {
+      "maxDuration": 30
+    }
+  },
   "headers": [
     {
       "source": "/(.*).apk",

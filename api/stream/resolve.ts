@@ -1,229 +1,198 @@
-function safeUnpack(packedStr: string): string | null {
-  try {
-    const withoutEval = packedStr.trim().replace(/^eval\s*\(/, '').replace(/\)\s*;?$/, '');
-    const fn = new Function('return ' + withoutEval);
-    const result = fn();
-    if (typeof result === 'string') return result;
-  } catch {}
+// Vercel serverless handler — Direct HLS extractor via Playwright headless browser
 
-  try {
-    const match = packedStr.match(/}\s*\('([\s\S]*?)',\s*(\d+),\s*(\d+),\s*'([\s\S]*?)'\.split\('\|'\)/);
-    if (match) {
-      let [, p, aStr, cStr, kStr] = match;
-      const a = parseInt(aStr, 10);
-      let c = parseInt(cStr, 10);
-      const dict = kStr.split('|');
-      while (c--) {
-        if (dict[c]) {
-          const regex = new RegExp('\\b' + c.toString(a) + '\\b', 'g');
-          p = p.replace(regex, dict[c]);
-        }
-      }
-      return p;
-    }
-  } catch {}
+// ─── Playwright + Sparticuz Chromium for serverless ───────────────────────
+// We intercept the actual .m3u8 network request made by the player's JS
+// instead of trying to scrape/unpack obfuscated JavaScript.
+// This is the only reliable method after all major providers added JS encryption.
 
-  return null;
-}
-
-export async function extractM3u8From2Embed(
-  tmdbId: string | number,
-  type: 'movie' | 'tv' | 'series' = 'movie',
-  season: number = 1,
-  episode: number = 1
-): Promise<{
+interface ExtractResult {
   success: boolean;
   streamUrl?: string;
   playlistContent?: string;
   quality?: string;
   referer?: string;
-  mediaId?: string;
   provider?: string;
   subtitles?: Array<{ file: string; label: string; kind: string; default?: boolean }>;
   error?: string;
-}> {
+}
+
+async function extractM3u8WithPlaywright(
+  tmdbId: string | number,
+  type: 'movie' | 'tv' | 'series',
+  season: number,
+  episode: number
+): Promise<ExtractResult> {
+  const isTv = type === 'tv' || type === 'series';
+  const targetUrl = isTv
+    ? `https://vidsrc.sh/embed/tv/id/${tmdbId}/${season}/${episode}`
+    : `https://vidsrc.sh/embed/movie/id/${tmdbId}`;
+
+  let browser: any = null;
+
   try {
-    const isTv = type === 'tv' || type === 'series';
-    const embedUrl = isTv
-      ? `https://www.2embed.cc/embedtv/${tmdbId}&s=${season}&e=${episode}`
-      : `https://www.2embed.cc/embed/${tmdbId}`;
+    // Dynamically import to avoid issues when running locally without chromium
+    const { chromium: playwrightChromium } = await import('playwright-core');
+    const chromium = await import('@sparticuz/chromium');
 
-    const res1 = await fetch(embedUrl, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-        'Referer': 'https://www.google.com/'
-      },
-      signal: AbortSignal.timeout(10000)
+    const executablePath = await (chromium as any).default.executablePath();
+
+    browser = await playwrightChromium.launch({
+      args: (chromium as any).default.args,
+      executablePath,
+      headless: true,
     });
-    if (!res1.ok) throw new Error(`2embed HTTP ${res1.status}`);
-    const html1 = await res1.text();
 
-    const swishMatch = html1.match(/data-src="([^"]+swish[^"]+)"/i);
-    if (!swishMatch) throw new Error('Direct stream source not available on 2embed for this title');
-    const swishUrl = swishMatch[1];
-
-    const res2 = await fetch(swishUrl, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-        'Referer': embedUrl
+    const context = await browser.newContext({
+      userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+      extraHTTPHeaders: {
+        'Accept-Language': 'en-US,en;q=0.9',
       },
-      signal: AbortSignal.timeout(10000)
     });
-    if (!res2.ok) throw new Error(`Swish HTTP ${res2.status}`);
-    const html2 = await res2.text();
 
-    const frameMatch = html2.match(/<iframe[^>]+id="framesrc"[^>]*src="([^"]+)"/i) || html2.match(/src="([a-zA-Z0-9_-]{8,})"[^>]*id="framesrc"/i);
-    const mediaId = frameMatch ? frameMatch[1] : null;
-    if (!mediaId) throw new Error('Media ID not found in player frame');
+    const page = await context.newPage();
 
-    const mirrors = ['https://swishsrv.com', 'https://embedwish.com', 'https://2vcdn.skin', 'https://streamwish.to'];
-    let unpacked: string | null = null;
-    let activeMirror = 'https://swishsrv.com';
-    let vcdnUrl = `${activeMirror}/e/${mediaId}`;
+    // Collect intercepted m3u8 URLs from network traffic
+    const capturedM3u8: string[] = [];
+    const capturedReferer = { value: targetUrl };
 
-    for (const mirror of mirrors) {
+    page.on('request', (request: any) => {
+      const url = request.url();
+      // Capture m3u8 playlist requests — these are the real stream URLs
+      if (url.includes('.m3u8') && !url.includes('thumbnail') && !url.includes('preview')) {
+        capturedM3u8.push(url);
+        // The referer header used for this request
+        const headers = request.headers();
+        if (headers['referer']) capturedReferer.value = headers['referer'];
+      }
+    });
+
+    // Navigate to the embed player
+    await page.goto(targetUrl, {
+      waitUntil: 'networkidle',
+      timeout: 30000,
+    });
+
+    // Wait up to 15 seconds for an m3u8 to be captured
+    // Some players need a user interaction to start, so we also click the play area
+    if (capturedM3u8.length === 0) {
       try {
-        const testUrl = `${mirror}/e/${mediaId}`;
-        const res3 = await fetch(testUrl, {
-          headers: {
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-            'Referer': swishUrl
-          },
-          signal: AbortSignal.timeout(6000)
-        });
-        if (!res3.ok) continue;
-        const html3 = await res3.text();
-        const packedMatch = html3.match(/eval\(function\(p,a,c,k,e,d\)[\s\S]*?\.split\('\|'\)\)\)/);
-        if (packedMatch) {
-          const result = safeUnpack(packedMatch[0]);
-          if (result && (result.includes('"hls4"') || result.includes('"hls2"') || result.includes('.m3u8') || result.includes('"file"'))) {
-            unpacked = result;
-            activeMirror = mirror;
-            vcdnUrl = testUrl;
-            break;
-          }
-        }
+        await page.click('body', { timeout: 3000 });
       } catch {}
+      await page.waitForTimeout(8000);
     }
 
-    if (!unpacked) throw new Error('Packed script not found on CDN mirrors');
-
-    const hlsMatch = unpacked.match(/"hls4"\s*:\s*"([^"]+)"/) ||
-                     unpacked.match(/"hls2"\s*:\s*"([^"]+)"/) ||
-                     unpacked.match(/"file"\s*:\s*"([^"]+\.m3u8[^"]*)"/);
-    if (!hlsMatch) throw new Error('HLS playlist link not found in unpacked source');
-
-    let streamUrl = hlsMatch[1];
-    if (streamUrl.startsWith('/')) {
-      streamUrl = `${activeMirror}${streamUrl}`;
+    // If still nothing, wait a bit more
+    if (capturedM3u8.length === 0) {
+      await page.waitForTimeout(5000);
     }
 
-    // Fetch master playlist in the SAME request to guarantee matching IP token
-    const resMaster = await fetch(streamUrl, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-        'Referer': vcdnUrl
-      },
-      signal: AbortSignal.timeout(8000)
-    });
-    if (!resMaster.ok) throw new Error(`Master playlist HTTP ${resMaster.status}`);
-    const masterText = await resMaster.text();
+    await browser.close();
+    browser = null;
 
-    let finalPlaylistContent = masterText;
-    let detectedQuality = 'Direct Native Stream';
-
-    // Parse resolution from master playlist
-    const resolutions = [...masterText.matchAll(/RESOLUTION=(\d+)x(\d+)/g)].map(m => ({
-      width: parseInt(m[1], 10),
-      height: parseInt(m[2], 10)
-    })).sort((a, b) => b.height - a.height);
-    if (resolutions.length > 0) {
-      const top = resolutions[0];
-      if (top.height >= 1000 || top.width >= 1900) detectedQuality = '1080p FHD (Direct Native)';
-      else if (top.height >= 700 || top.width >= 1200) detectedQuality = '720p HD (Direct Native)';
-      else if (top.height >= 450 || top.width >= 800) detectedQuality = '480p SD (Direct Native)';
-      else detectedQuality = `${top.height}p (Direct Native)`;
+    if (capturedM3u8.length === 0) {
+      return {
+        success: false,
+        error: 'No HLS stream intercepted from vidsrc.sh — player may require additional interaction or the title is unavailable',
+      };
     }
 
-    // Check if master playlist points to a sub-playlist (e.g. index-v1-a1.m3u8)
-    const masterLines = masterText.split('\n');
-    const subPlaylistLine = masterLines.find(l => {
-      const t = l.trim();
-      return t && !t.startsWith('#') && (t.endsWith('.m3u8') || t.includes('.m3u8'));
-    });
+    // Prefer master playlists (no resolution segment in URL), then any m3u8
+    // Master playlists typically don't have "seg" or "index" in their path
+    const masterCandidates = capturedM3u8.filter(
+      u => !u.includes('/seg') && !u.includes('index-') && !u.includes('chunk')
+    );
+    const streamUrl = masterCandidates.length > 0 ? masterCandidates[0] : capturedM3u8[0];
 
-    if (subPlaylistLine) {
-      const subUrl = new URL(subPlaylistLine.trim(), streamUrl).toString();
-      const resSub = await fetch(subUrl, {
+    // Fetch the playlist content to rewrite relative URLs to absolute
+    let playlistContent: string | undefined;
+    let detectedQuality = 'Direct Native Stream (vidsrc.sh)';
+
+    try {
+      const resMaster = await fetch(streamUrl, {
         headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-          'Referer': vcdnUrl
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+          'Referer': capturedReferer.value,
         },
-        signal: AbortSignal.timeout(8000)
+        signal: AbortSignal.timeout(10000),
       });
-      if (resSub.ok) {
-        const subText = await resSub.text();
-        const baseSubUrl = new URL(subUrl);
-        // Ensure all relative segment paths are converted to absolute URLs
-        finalPlaylistContent = subText
-          .split('\n')
-          .map(line => {
+
+      if (resMaster.ok) {
+        const masterText = await resMaster.text();
+
+        // Detect quality from RESOLUTION tags
+        const resolutions = [...masterText.matchAll(/RESOLUTION=(\d+)x(\d+)/g)].map(m => ({
+          width: parseInt(m[1], 10),
+          height: parseInt(m[2], 10),
+        })).sort((a, b) => b.height - a.height);
+
+        if (resolutions.length > 0) {
+          const top = resolutions[0];
+          if (top.height >= 1000 || top.width >= 1900) detectedQuality = '1080p FHD (Direct Native)';
+          else if (top.height >= 700 || top.width >= 1200) detectedQuality = '720p HD (Direct Native)';
+          else if (top.height >= 450 || top.width >= 800) detectedQuality = '480p SD (Direct Native)';
+          else detectedQuality = `${top.height}p (Direct Native)`;
+        }
+
+        // Resolve sub-playlist if master points to another m3u8
+        const masterLines = masterText.split('\n');
+        const subLine = masterLines.find(l => {
+          const t = l.trim();
+          return t && !t.startsWith('#') && t.includes('.m3u8');
+        });
+
+        if (subLine) {
+          const subUrl = new URL(subLine.trim(), streamUrl).toString();
+          try {
+            const resSub = await fetch(subUrl, {
+              headers: {
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+                'Referer': capturedReferer.value,
+              },
+              signal: AbortSignal.timeout(8000),
+            });
+            if (resSub.ok) {
+              const subText = await resSub.text();
+              const baseSubUrl = new URL(subUrl);
+              playlistContent = subText.split('\n').map(line => {
+                const trimmed = line.trim();
+                if (!trimmed || trimmed.startsWith('#')) return line;
+                return new URL(trimmed, baseSubUrl).toString();
+              }).join('\n');
+            }
+          } catch {}
+        } else {
+          // Master contains direct segments — rewrite relative URLs
+          const baseMasterUrl = new URL(streamUrl);
+          playlistContent = masterText.split('\n').map(line => {
             const trimmed = line.trim();
             if (!trimmed || trimmed.startsWith('#')) return line;
-            return new URL(trimmed, baseSubUrl).toString();
-          })
-          .join('\n');
-      }
-    } else {
-      // Master playlist already contains direct segments, resolve any relative paths
-      const baseMasterUrl = new URL(streamUrl);
-      finalPlaylistContent = masterText
-        .split('\n')
-        .map(line => {
-          const trimmed = line.trim();
-          if (!trimmed || trimmed.startsWith('#')) return line;
-          return new URL(trimmed, baseMasterUrl).toString();
-        })
-        .join('\n');
-    }
-
-    let subtitleTracks: Array<{ file: string; label: string; kind: string; default?: boolean }> = [];
-    try {
-      const tracksMatch = unpacked.match(/tracks\s*:\s*(\[[^\]]+\])/);
-      if (tracksMatch) {
-        const rawJson = tracksMatch[1]
-          .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
-          .replace(/'/g, '"');
-        const parsed = JSON.parse(rawJson);
-        subtitleTracks = parsed
-          .filter((t: any) => (t.kind === 'captions' || t.kind === 'subtitles') && !t.file.includes('premilkyway.com'))
-          .map((t: any) => ({
-            file: t.file.startsWith('/') ? `${activeMirror}${t.file}` : t.file,
-            label: t.label || 'Subtitle',
-            kind: 'subtitles',
-            default: Boolean(t.default),
-          }));
+            return new URL(trimmed, baseMasterUrl).toString();
+          }).join('\n');
+        }
       }
     } catch {}
 
     return {
       success: true,
       streamUrl,
-      playlistContent: finalPlaylistContent,
+      playlistContent,
       quality: detectedQuality,
-      referer: vcdnUrl,
-      mediaId,
-      provider: `Cinestream Direct HLS (${activeMirror.replace('https://', '')})`,
-      subtitles: subtitleTracks,
+      referer: capturedReferer.value,
+      provider: 'Cinestream Direct HLS (vidsrc.sh via Playwright)',
+      subtitles: [],
     };
   } catch (err: any) {
+    if (browser) {
+      try { await browser.close(); } catch {}
+    }
     return {
       success: false,
-      error: err?.message || 'Failed to extract direct HLS stream',
+      error: `Playwright extraction failed: ${err?.message || 'Unknown error'}`,
     };
   }
 }
 
+// ─── Handler ───────────────────────────────────────────────────────────────
 export default async function handler(req: any, res: any) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
@@ -245,7 +214,7 @@ export default async function handler(req: any, res: any) {
     const epNum = parseInt(String(episode), 10) || 1;
     const normType = String(type) === 'tv' || String(type) === 'series' ? 'tv' : 'movie';
 
-    const extracted = await extractM3u8From2Embed(String(tmdbId), normType, seasonNum, epNum);
+    const extracted = await extractM3u8WithPlaywright(String(tmdbId), normType, seasonNum, epNum);
 
     if (!extracted.success || (!extracted.streamUrl && !extracted.playlistContent)) {
       return res.status(404).json(extracted);
@@ -262,9 +231,8 @@ export default async function handler(req: any, res: any) {
       proxyStreamUrl: proxyUrl,
       rawStreamUrl: extracted.streamUrl,
       referer: extracted.referer,
-      mediaId: extracted.mediaId,
       quality: extracted.quality || 'Direct Native Stream',
-      subtitles: extracted.subtitles || []
+      subtitles: extracted.subtitles || [],
     });
   } catch (err: any) {
     return res.status(500).json({ success: false, error: err?.message || 'Resolver serverless error' });
