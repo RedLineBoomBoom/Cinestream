@@ -766,7 +766,7 @@ export function getDefaultServer(
     if (server3) return server3;
   }
 
-  // 2. KHUSUS Anime: Prioritaskan Server VCR (Dub Original Jepang), lalu Server 3 (2Embed), lalu Server 5
+  // 2. KHUSUS Anime: Prioritaskan Server 6 (VCR Anime: Dub Original Jepang), lalu Server 3 (2Embed), lalu Server 5
   if (isAnimeMedia(media)) {
     const serverVcr = list.find((s) => {
       const id = (s.id || '').toLowerCase();

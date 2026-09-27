@@ -89,8 +89,8 @@ export const AudioBoosterModal: React.FC<AudioBoosterModalProps> = ({
     const id = (srv.id || '').toLowerCase();
     const name = (srv.name || '').toLowerCase();
     return (
-      id.includes('vidlink') ||
-      name.includes('vidlink') ||
+      id.includes('videasy') ||
+      name.includes('videasy') ||
       id.includes('multiembed') ||
       name.includes('multistream') ||
       id.includes('vidsrc') ||
@@ -193,14 +193,14 @@ export const AudioBoosterModal: React.FC<AudioBoosterModalProps> = ({
               </div>
               <p className="text-[11px] text-white/70">
                 {language === 'en'
-                  ? 'Server 6 (VidLink) and Server 4 use 2.0 Stereo re-encoding with boosted, clear dialogue:'
-                  : 'Server 6 (VidLink) dan Server 4 menggunakan re-encode Stereo 2.0 dengan normalisasi vokal kencang & jernih:'}
+                  ? 'Server 5 (Videasy) and Server 4 use 2.0 Stereo re-encoding with boosted, clear dialogue:'
+                  : 'Server 5 (Videasy) dan Server 4 menggunakan re-encode Stereo 2.0 dengan normalisasi vokal kencang & jernih:'}
               </p>
 
               <div className="grid grid-cols-1 gap-2 pt-1">
                 {recommendedServers.map((srv) => {
                   const isActive = srv.id === activeServer?.id;
-                  const isVidLink = srv.id.includes('vidlink') || srv.name.toLowerCase().includes('vidlink');
+                  const isVideasy = srv.id.includes('videasy') || srv.name.toLowerCase().includes('videasy');
                   const isMulti = srv.id.includes('multiembed') || srv.name.toLowerCase().includes('multistream');
 
                   return (
@@ -217,14 +217,14 @@ export const AudioBoosterModal: React.FC<AudioBoosterModalProps> = ({
                         <span className={`w-7 h-7 rounded-lg text-xs font-black flex items-center justify-center shrink-0 ${
                           isActive ? 'bg-amber-400 text-black' : 'bg-white/10 text-white'
                         }`}>
-                          {isVidLink ? 'S6' : isMulti ? 'S4' : 'S1'}
+                          {isVideasy ? 'S5' : isMulti ? 'S4' : 'S1'}
                         </span>
                         <div className="min-w-0">
                           <p className="text-xs font-bold truncate">
                             {formatServerName(srv.name, language)}
                           </p>
                           <p className="text-[10px] text-amber-300/80 font-mono">
-                            {isVidLink
+                            {isVideasy
                               ? (language === 'en' ? '🔊 Stereo 2.0 Loud & Clear Dialogue' : '🔊 Audio Stereo 2.0 Kencang & Vokal Jernih')
                               : isMulti
                               ? (language === 'en' ? '🔊 Multi-host Alternate Audio' : '🔊 Multi-Sumber dengan Opsi Audio')

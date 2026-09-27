@@ -217,7 +217,7 @@ export const translations = {
     dialogueClarityDesc: 'Membuat suara percakapan terdengar jelas dan tajam di speaker HP.',
     audioBoostLevel: 'Tingkat Penguatan Audio:',
     recommendedAudioServers: 'Rekomendasi Server dengan Audio Kencang:',
-    audioTipIframe: 'Sebagian besar film memiliki format audio 5.1 bioskop di mana vokal aktor berada di channel tengah yang sering terdengar pelan di speaker HP/laptop. Pastikan volume slider di pojok kanan bawah pemutar video ditarik ke 100%, atau ganti ke Server 6 / Server 4 yang memiliki audio stereo kencang.',
+    audioTipIframe: 'Sebagian besar film memiliki format audio 5.1 bioskop di mana vokal aktor berada di channel tengah yang sering terdengar pelan di speaker HP/laptop. Pastikan volume slider di pojok kanan bawah pemutar video ditarik ke 100%, atau ganti ke Server 5 / Server 4 yang memiliki audio stereo kencang.',
 
     // Hero Banner
     trendingSpotlight: 'Sedang Populer & Trending',
@@ -755,7 +755,7 @@ export const translations = {
     dialogueClarityDesc: 'Makes character speech crisp and intelligible on mobile speakers.',
     audioBoostLevel: 'Audio Boost Multiplier:',
     recommendedAudioServers: 'Recommended Loud Audio Servers:',
-    audioTipIframe: 'Most cinema movies use 5.1 surround mixes where dialogue is in the center channel, which can sound quiet on stereo speakers. Set the player volume slider in the bottom-right corner to 100%, or switch to Server 6 / Server 4 for louder stereo mastering.',
+    audioTipIframe: 'Most cinema movies use 5.1 surround mixes where dialogue is in the center channel, which can sound quiet on stereo speakers. Set the player volume slider in the bottom-right corner to 100%, or switch to Server 5 / Server 4 for louder stereo mastering.',
 
     // Hero Banner
     trendingSpotlight: 'Trending & Popular Now',

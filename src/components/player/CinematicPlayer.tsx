@@ -3942,7 +3942,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                        || availableServers.find((s) => !s.isDirectHls && s.id.includes('vidsrc'))
                        || availableServers.find((s) => !s.isDirectHls))
                     : isAnime
-                    ? (availableServers.find((s) => !s.isDirectHls && (s.id.includes('vcr') || s.name.toLowerCase().includes('vcr') || s.name.toLowerCase().includes('server 7')))
+                    ? (availableServers.find((s) => !s.isDirectHls && (s.id.includes('vcr') || s.name.toLowerCase().includes('vcr') || s.name.toLowerCase().includes('server 6') || s.name.toLowerCase().includes('server 7')))
                        || availableServers.find((s) => !s.isDirectHls && (s.id.includes('2embed') || s.name.toLowerCase().includes('2embed') || s.name.toLowerCase().includes('server 3')))
                        || availableServers.find((s) => !s.isDirectHls && s.id.includes('vidsrc'))
                        || availableServers.find((s) => !s.isDirectHls))
@@ -3954,7 +3954,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                   const label = isIndo
                     ? (language === 'en' ? 'Switch to Server 5 (Videasy Ultra)' : 'Beralih ke Server 5 (Videasy: Sub Indo)')
                     : isAnime
-                    ? (language === 'en' ? 'Switch to Server 7 (VCR Anime: Original Dub)' : 'Beralih ke Server 7 (VCR Anime: Dub Original)')
+                    ? (language === 'en' ? 'Switch to Server 6 (VCR Anime: Original Dub)' : 'Beralih ke Server 6 (VCR Anime: Dub Original)')
                     : (language === 'en' ? 'Switch to Server 1 (VidSrc)' : 'Beralih ke Server 1 (VidSrc)');
 
                   return (
