@@ -418,6 +418,8 @@ export function formatServerName(name: string, lang: 'id' | 'en' = 'id'): string
       .replace(/\(Cadangan Siap Saji\)/gi, '(Instant Backup)')
       .replace(/\(Cadangan\)/gi, '(Backup)')
       .replace(/\(Audio Stereo Jernih\)/gi, '(Crystal Clear Audio)')
+      .replace(/\(Dub Original & Multi-Audio\)/gi, '(Original Dub & Multi-Audio)')
+      .replace(/\(Audio Jepang\)/gi, '(Japanese Audio)')
       .replace(/\(Bebas Iklan Native\)/gi, '(Ad-Free Native)')
       .replace(/\(Bebas Iklan\)/gi, '(Ad-Free)');
   }
@@ -436,6 +438,8 @@ export function formatServerName(name: string, lang: 'id' | 'en' = 'id'): string
     .replace(/\(Instant Backup\)/gi, '(Cadangan Siap Saji)')
     .replace(/\(Backup\)/gi, '(Cadangan)')
     .replace(/\(Crystal Clear Audio\)/gi, '(Audio Stereo Jernih)')
+    .replace(/\(Original Dub & Multi-Audio\)/gi, '(Dub Original & Multi-Audio)')
+    .replace(/\(Japanese Audio\)/gi, '(Audio Jepang)')
     .replace(/\(Ad-Free Native\)/gi, '(Bebas Iklan Native)')
     .replace(/\(Ad-Free\)/gi, '(Bebas Iklan)');
 }
@@ -754,8 +758,15 @@ export function getDefaultServer(
     if (server3) return server3;
   }
 
-  // 2. KHUSUS Anime: Prioritaskan Server 3 (2Embed: Original Japanese Audio), lalu Server 5
+  // 2. KHUSUS Anime: Prioritaskan Server 7 (VCR Anime: Dub Original Jepang), lalu Server 3 (2Embed), lalu Server 5
   if (isAnimeMedia(media)) {
+    const serverVcr = list.find((s) => {
+      const id = (s.id || '').toLowerCase();
+      const name = (s.name || '').toLowerCase();
+      return id.includes('vcr') || name.includes('vcr') || name.includes('server 7');
+    });
+    if (serverVcr) return serverVcr;
+
     const serverAnime = list.find((s) => {
       const id = (s.id || '').toLowerCase();
       const name = (s.name || '').toLowerCase();
@@ -851,6 +862,12 @@ export function getServerBadgeInfo(
 
   // Anime-tailored audio and language badges
   if (isAnime) {
+    if (id.includes('vcr') || name.includes('vcr')) {
+      return {
+        label: lang === 'en' ? '🇯🇵 VCR Anime (Original Dub)' : '🇯🇵 VCR Anime (Dub Original)',
+        color: 'text-rose-300 bg-rose-500/20 border-rose-500/40 font-bold shadow-sm',
+      };
+    }
     if (id.includes('2embed') || name.includes('2embed')) {
       return {
         label: lang === 'en' ? '🇯🇵 Original JP Audio' : '🇯🇵 Audio Asli Jepang',
@@ -918,6 +935,12 @@ export function getServerBadgeInfo(
     return {
       label: lang === 'en' ? '🔊 Stereo Audio HD' : '🔊 Audio Stereo Jernih',
       color: 'text-amber-400 bg-amber-500/10 border-amber-500/20 font-semibold',
+    };
+  }
+  if (id.includes('vcr') || name.includes('vcr')) {
+    return {
+      label: lang === 'en' ? '🎌 VCR Anime' : '🎌 VCR Anime',
+      color: 'text-rose-300 bg-rose-500/15 border-rose-500/30 font-semibold',
     };
   }
   return {

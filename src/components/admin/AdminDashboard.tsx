@@ -632,7 +632,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [testMediaType, setTestMediaType] = useState<'movie' | 'tv'>('movie');
   const [testSeason, setTestSeason] = useState('1');
   const [testEpisode, setTestEpisode] = useState('1');
-  const [testServer, setTestServer] = useState<'direct-hls' | 'vidlink' | 'autoembed' | '2embed' | 'vidsrc' | 'multiembed' | 'videasy' | 'anyembed'>('direct-hls');
+  const [testServer, setTestServer] = useState<'direct-hls' | 'vidlink' | 'autoembed' | '2embed' | 'vidsrc' | 'multiembed' | 'videasy' | 'anyembed' | 'vcr'>('direct-hls');
   const [testEmbedUrl, setTestEmbedUrl] = useState('');
   const [testerTmdbMedia, setTesterTmdbMedia] = useState<MediaItem | null>(null);
 
@@ -1069,6 +1069,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     } else if (testServer === 'vidlink') {
       const s = testerServers.find((srv) => srv.id.includes('vidlink'));
       if (s) return s;
+    } else if (testServer === 'vcr') {
+      const s = testerServers.find((srv) => srv.id.includes('vcr'));
+      if (s) return s;
     }
     return testerServers[0];
   }, [testerServers, testServer]);
@@ -1089,6 +1092,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       setTestServer('videasy');
     } else if (srv.id.includes('vidlink')) {
       setTestServer('vidlink');
+    } else if (srv.id.includes('vcr')) {
+      setTestServer('vcr');
     }
   }, []);
 
@@ -3673,6 +3678,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     <option value="multiembed">Server 4 • MultiStream Pro</option>
                     <option value="videasy">Server 5 • Videasy Ultra (Sub Indo)</option>
                     <option value="vidlink">Server 6 • VidLink Pro HD (Default)</option>
+                    <option value="vcr">Server 7 • VCR Anime (Dub Original)</option>
                   </select>
                 </div>
               </div>
@@ -3692,6 +3698,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     { id: 'multiembed', label: 'S4 • MultiStream' },
                     { id: 'videasy', label: 'S5 • Videasy' },
                     { id: 'vidlink', label: 'S6 • VidLink' },
+                    { id: 'vcr', label: 'S7 • VCR Anime' },
                   ].map((s) => (
                     <button
                       key={s.id}

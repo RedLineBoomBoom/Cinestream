@@ -116,6 +116,9 @@ export async function resolveBestServer(options: {
     } else if (id.includes('vidsrc') || url.includes('vidsrc')) {
       // VidSrc Prime has massive global library for Hollywood, local, and worldwide titles
       baseScore += isIndo ? 55 : isAnime ? 25 : isAsian ? 45 : 55;
+    } else if (id.includes('vcr') || url.includes('vcr')) {
+      // Server 7: VCR Anime specialized for Japanese animation original dubbing & multi-audio
+      baseScore += isAnime ? 85 : isAsian ? 50 : 30;
     } else if (id.includes('multiembed') || url.includes('multiembed')) {
       baseScore += isIndo ? 45 : 28;
     }

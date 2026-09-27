@@ -76,6 +76,15 @@ export const createMovieServers = (tmdbId: number, _fallbackUrl?: string) => [
     status: 'online' as const,
     isEmbed: true,
   },
+  {
+    id: 'srv-vcr',
+    name: 'Server 7 • VCR Anime (Dub Original & Multi-Audio)',
+    speed: '7 ms',
+    quality: '1080p FHD (Audio Jepang)',
+    url: `https://streamsrcs.2embed.cc/vcr?tmdb=${tmdbId}`,
+    status: 'online' as const,
+    isEmbed: true,
+  },
 ];
 
 // Multi-Engine High Availability Streaming Servers for TV Series
@@ -146,6 +155,15 @@ export const createTvServers = (
     speed: '19 ms',
     quality: '1080p FHD',
     url: `https://vidlink.pro/tv/${tmdbId}/${seasonNumber}/${episodeNumber}`,
+    status: 'online' as const,
+    isEmbed: true,
+  },
+  {
+    id: `srv-vcr-s${seasonNumber}e${episodeNumber}`,
+    name: 'Server 7 • VCR Anime (Dub Original & Multi-Audio)',
+    speed: '7 ms',
+    quality: '1080p FHD (Audio Jepang)',
+    url: `https://streamsrcs.2embed.cc/vcr-tv?tmdb=${tmdbId}&s=${seasonNumber}&e=${episodeNumber}`,
     status: 'online' as const,
     isEmbed: true,
   },

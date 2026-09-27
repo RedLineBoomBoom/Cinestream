@@ -34,7 +34,7 @@ import {
   MessageSquare,
 } from 'lucide-react';
 import type { MediaItem, Server, Episode } from '../../types/media';
-import { formatTime, parseDurationToSeconds, formatServerName, getDefaultServer, ensureDirectHlsServer, extractTmdbId, isIndonesianMedia } from '../../utils/formatters';
+import { formatTime, parseDurationToSeconds, formatServerName, getDefaultServer, ensureDirectHlsServer, extractTmdbId, isIndonesianMedia, isAnimeMedia } from '../../utils/formatters';
 import { useWatchlist } from '../../context/WatchlistContext';
 import { useSound } from '../../context/SoundContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -3931,8 +3931,14 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
               <div className="flex items-center gap-3">
                 {(() => {
                   const isIndo = isIndonesianMedia(media);
+                  const isAnime = isAnimeMedia(media);
                   const fallbackServer = isIndo
                     ? (availableServers.find((s) => !s.isDirectHls && (s.id.includes('videasy') || s.name.toLowerCase().includes('server 5') || s.name.toLowerCase().includes('videasy')))
+                       || availableServers.find((s) => !s.isDirectHls && s.id.includes('vidsrc'))
+                       || availableServers.find((s) => !s.isDirectHls))
+                    : isAnime
+                    ? (availableServers.find((s) => !s.isDirectHls && (s.id.includes('vcr') || s.name.toLowerCase().includes('vcr') || s.name.toLowerCase().includes('server 7')))
+                       || availableServers.find((s) => !s.isDirectHls && (s.id.includes('2embed') || s.name.toLowerCase().includes('2embed') || s.name.toLowerCase().includes('server 3')))
                        || availableServers.find((s) => !s.isDirectHls && s.id.includes('vidsrc'))
                        || availableServers.find((s) => !s.isDirectHls))
                     : (availableServers.find((s) => !s.isDirectHls && s.id.includes('vidsrc'))
@@ -3942,6 +3948,8 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                   if (!fallbackServer) return null;
                   const label = isIndo
                     ? (language === 'en' ? 'Switch to Server 5 (Videasy Ultra)' : 'Beralih ke Server 5 (Videasy: Sub Indo)')
+                    : isAnime
+                    ? (language === 'en' ? 'Switch to Server 7 (VCR Anime: Original Dub)' : 'Beralih ke Server 7 (VCR Anime: Dub Original)')
                     : (language === 'en' ? 'Switch to Server 1 (VidSrc)' : 'Beralih ke Server 1 (VidSrc)');
 
                   return (
