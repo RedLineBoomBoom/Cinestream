@@ -19,10 +19,10 @@ export default async function handler(req: any, res: any) {
 
     const upstream = await fetch(targetUrl, {
       headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-        ...(referer ? { Referer: String(referer) } : {})
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+        ...(referer ? { Referer: String(referer) } : { Referer: 'https://cloudorchestranova.com/' })
       },
-      signal: AbortSignal.timeout(15000)
+      signal: AbortSignal.timeout(20000)
     });
 
     if (!upstream.ok) {
@@ -30,8 +30,11 @@ export default async function handler(req: any, res: any) {
     }
 
     const contentType = upstream.headers.get('content-type') || '';
+    const isM3u8 = contentType.includes('mpegurl') || targetUrl.includes('.m3u8');
+    const isVideoChunk = targetUrl.includes('/content/') || targetUrl.includes('page-') || targetUrl.includes('.ts') || targetUrl.includes('.m4s');
+    const isSubtitle = !isVideoChunk && (targetUrl.includes('.vtt') || targetUrl.includes('.srt'));
 
-    if (contentType.includes('mpegurl') || targetUrl.includes('.m3u8')) {
+    if (isM3u8) {
       const text = await upstream.text();
       if (!text.includes('#EXTM3U')) {
         return res.status(502).end('Upstream stream playlist invalid or returned error page');
@@ -47,27 +50,28 @@ export default async function handler(req: any, res: any) {
             if (trimmed.includes('URI="')) {
               return line.replace(/URI="([^"]+)"/, (_match, uri) => {
                 const absolute = new URL(uri, baseUrl).toString();
-                return `URI="/api/stream/proxy?url=${encodeURIComponent(absolute)}&referer=${encodeURIComponent(String(referer || ''))}"`;
+                return `URI="/api/stream/proxy?url=${encodeURIComponent(absolute)}&referer=${encodeURIComponent(String(referer || 'https://cloudorchestranova.com/'))}"`;
               });
             }
             return line;
           }
           const absolute = new URL(trimmed, baseUrl).toString();
-          return `/api/stream/proxy?url=${encodeURIComponent(absolute)}&referer=${encodeURIComponent(String(referer || ''))}`;
+          return `/api/stream/proxy?url=${encodeURIComponent(absolute)}&referer=${encodeURIComponent(String(referer || 'https://cloudorchestranova.com/'))}`;
         })
         .join('\n');
 
       res.setHeader('Content-Type', 'application/vnd.apple.mpegurl');
       res.setHeader('Cache-Control', 'no-cache');
       return res.status(upstream.status).send(rewritten);
-    } else if (contentType.includes('text') || targetUrl.includes('.vtt') || targetUrl.includes('.srt')) {
+    } else if (isSubtitle) {
       const text = await upstream.text();
       res.setHeader('Content-Type', 'text/vtt; charset=utf-8');
       res.setHeader('Cache-Control', 'public, max-age=86400');
       return res.status(upstream.status).send(text);
     } else {
-      res.setHeader('Content-Type', contentType || 'video/mp2t');
-      res.setHeader('Cache-Control', 'public, max-age=3600, immutable');
+      // Binary video chunk (.ts, page-*.html, audio, video/mp2t)
+      res.setHeader('Content-Type', 'video/mp2t');
+      res.setHeader('Cache-Control', 'public, max-age=86400, immutable');
       const ab = await upstream.arrayBuffer();
       return res.status(upstream.status).send(Buffer.from(ab));
     }

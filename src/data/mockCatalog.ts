@@ -69,7 +69,7 @@ export const createMovieServers = (tmdbId: number, _fallbackUrl?: string) => [
   },
   {
     id: 'srv-vcr',
-    name: 'Server 6 • VCR Anime (Dub Original & Multi-Audio)',
+    name: 'Server 7 • VCR Anime (Dub Original & Multi-Audio)',
     speed: '7 ms',
     quality: '1080p FHD (Audio Jepang)',
     url: `https://streamsrcs.2embed.cc/vcr?tmdb=${tmdbId}`,
@@ -142,7 +142,7 @@ export const createTvServers = (
   },
   {
     id: `srv-vcr-s${seasonNumber}e${episodeNumber}`,
-    name: 'Server 6 • VCR Anime (Dub Original & Multi-Audio)',
+    name: 'Server 7 • VCR Anime (Dub Original & Multi-Audio)',
     speed: '7 ms',
     quality: '1080p FHD (Audio Jepang)',
     url: `https://streamsrcs.2embed.cc/vcr-tv?tmdb=${tmdbId}&s=${seasonNumber}&e=${episodeNumber}`,

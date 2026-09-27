@@ -95,15 +95,11 @@ export async function resolveBestServer(options: {
   const scoredList = candidates.map((srv) => {
     const id = (srv.id || '').toLowerCase();
     const url = (srv.url || '').toLowerCase();
-    const name = (srv.name || '').toLowerCase();
     let baseScore = 50;
 
-    if (id.includes('vidsrc-buzz') || (name.includes('server 0') && !srv.isDirectHls)) {
-      // Server 0: VidBuzz Ultra Direct Cinema
-      baseScore += isIndo ? -20 : isAnime ? 35 : 65;
-    } else if (srv.isDirectHls || id.includes('direct-m3u8')) {
-      // Real Direct HLS stream
-      baseScore += isIndo ? -120 : 40;
+    if (srv.isDirectHls || id.includes('direct-m3u8')) {
+      // Server 0: Real Native Direct HLS stream (ad-free, 1080p)
+      baseScore += isIndo ? -120 : isAnime ? 20 : 85;
     } else if (id.includes('videasy') || id.includes('smashy') || id.includes('vidsrc-pro') || url.includes('videasy') || url.includes('anyembed')) {
       // Server 5: Videasy Ultra (Sub Indo & Multi-Audio) - primary hub for Indonesian cinema & series
       baseScore += isIndo ? 95 : isAnime ? 45 : isAsian ? 45 : 40;
