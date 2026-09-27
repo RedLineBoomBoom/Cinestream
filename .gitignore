@@ -28,3 +28,6 @@ dist-ssr
 # Production APK artifacts for distribution (tracked for direct user download & Vercel deployment)
 !public/Cinestream.apk
 !public/Cinestream-v*.apk
+
+.vercel
+.env*
