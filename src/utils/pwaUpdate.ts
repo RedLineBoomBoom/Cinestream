@@ -5,7 +5,7 @@
 
 import { Capacitor } from '@capacitor/core';
 
-export const APP_VERSION = '1.5.7';
+export const APP_VERSION = '1.5.8';
 export const UPDATE_AVAILABLE_EVENT = 'cinestream:sw-update-available';
 
 type UpdateCallback = (available: boolean, version?: string) => void;
@@ -69,13 +69,13 @@ export function subscribeToUpdate(callback: UpdateCallback): () => void {
 /**
  * Actively triggers a check for new version from /version.json and Service Worker across all devices
  */
-export async function checkForAppUpdate(): Promise<{ hasUpdate: boolean; message: string; version?: string }> {
+export async function checkForAppUpdate(lang: 'id' | 'en' = 'id'): Promise<{ hasUpdate: boolean; message: string; version?: string }> {
   if (typeof window === 'undefined') {
     return { hasUpdate: false, message: 'SSR' };
   }
 
   if (!navigator.onLine) {
-    return { hasUpdate: false, message: 'Koneksi offline' };
+    return { hasUpdate: false, message: lang === 'en' ? 'Offline connection' : 'Koneksi offline' };
   }
 
   let foundNew = false;
@@ -140,14 +140,18 @@ export async function checkForAppUpdate(): Promise<{ hasUpdate: boolean; message
     return {
       hasUpdate: true,
       version: newVer,
-      message: `Pembaruan Cinestream v${newVer} ditemukan dan siap dipasang!`,
+      message: lang === 'en'
+        ? `Cinestream update v${newVer} found and ready to install!`
+        : `Pembaruan Cinestream v${newVer} ditemukan dan siap dipasang!`,
     };
   }
 
   return {
     hasUpdate: false,
     version: APP_VERSION,
-    message: `Cinestream sudah versi terbaru (v${APP_VERSION})`,
+    message: lang === 'en'
+      ? `Cinestream is up to date (v${APP_VERSION})`
+      : `Cinestream sudah versi terbaru (v${APP_VERSION})`,
   };
 }
 

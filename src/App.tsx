@@ -348,7 +348,7 @@ const MainContent: React.FC = () => {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [language]);
 
   // Spotlight & Editor's Choice Real-time Integration
   const [spotlightConfig, setSpotlightConfig] = useState<SpotlightConfig>(() => {
@@ -951,7 +951,7 @@ const MainContent: React.FC = () => {
       if (sortBy === 'latest') return b.year - a.year;
       return 0;
     });
-  }, [fullCatalog, filterType, activeTab, selectedGenre, selectedCountry, selectedYear, sortBy]);
+  }, [fullCatalog, filterType, activeTab, selectedGenre, selectedCountry, selectedYear, sortBy, language]);
 
   // Watchlist Items (instant sync from context map + fullCatalog + history fallback)
   const watchlistItems = useMemo(() => {

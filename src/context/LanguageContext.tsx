@@ -1122,6 +1122,9 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     try {
       localStorage.setItem('cinestream_lang', lang);
       document.documentElement.lang = lang;
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('cinestream:language-change', { detail: { language: lang } }));
+      }
     } catch {
       // ignore
     }

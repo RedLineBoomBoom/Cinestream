@@ -63,13 +63,81 @@ export async function translateText(text: string, targetLang: 'id' | 'en'): Prom
     return memoryCache[cacheId];
   }
 
-  // 1. Primary Engine: Google Translate Free Endpoint
+  // 1. Primary Engine: MyMemory API (Fast, reliable, doesn't block with CAPTCHA)
+  try {
+    const pair = targetLang === 'id' ? 'en|id' : 'id|en';
+
+    // If text is short (<= 450 chars), translate in one request
+    if (clean.length <= 450) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 3500);
+      const fallbackUrl = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(clean)}&langpair=${pair}`;
+      const res = await fetch(fallbackUrl, { signal: controller.signal });
+      clearTimeout(timeoutId);
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.responseData?.translatedText && !data.responseData.translatedText.includes('MYMEMORY WARNING')) {
+          const translated = data.responseData.translatedText.trim();
+          persistCache(cacheId, translated);
+          return translated;
+        }
+      }
+    } else {
+      // For longer text: split by sentences and translate in chunks
+      const sentences = clean.split(/(?<=[.?!])\s+/);
+      const chunks: string[] = [];
+      let currentChunk = '';
+
+      for (const sentence of sentences) {
+        if ((currentChunk + ' ' + sentence).length > 400 && currentChunk.length > 0) {
+          chunks.push(currentChunk.trim());
+          currentChunk = sentence;
+        } else {
+          currentChunk = currentChunk ? `${currentChunk} ${sentence}` : sentence;
+        }
+      }
+      if (currentChunk.trim()) {
+        chunks.push(currentChunk.trim());
+      }
+
+      const translatedChunks = await Promise.all(
+        chunks.slice(0, 5).map(async (chunk) => {
+          try {
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 3000);
+            const res = await fetch(
+              `https://api.mymemory.translated.net/get?q=${encodeURIComponent(chunk)}&langpair=${pair}`,
+              { signal: controller.signal }
+            );
+            clearTimeout(timeoutId);
+            if (res.ok) {
+              const data = await res.json();
+              if (data?.responseData?.translatedText && !data.responseData.translatedText.includes('MYMEMORY WARNING')) {
+                return data.responseData.translatedText.trim();
+              }
+            }
+          } catch {}
+          return chunk;
+        })
+      );
+
+      const fullTranslated = translatedChunks.join(' ').trim();
+      if (fullTranslated && fullTranslated !== clean) {
+        persistCache(cacheId, fullTranslated);
+        return fullTranslated;
+      }
+    }
+  } catch {
+    // fallback to secondary engine
+  }
+
+  // 2. Secondary Engine: Google Translate Free Endpoint (short 1.5s timeout)
   try {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 6000);
+    const timeoutId = setTimeout(() => controller.abort(), 1500);
 
     const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${targetLang}&dt=t&q=${encodeURIComponent(
-      clean
+      clean.slice(0, 1000)
     )}`;
     const res = await fetch(url, { signal: controller.signal });
     clearTimeout(timeoutId);
@@ -85,29 +153,10 @@ export async function translateText(text: string, targetLang: 'id' | 'en'): Prom
       }
     }
   } catch {
-    // try fallback
-  }
-
-  // 2. Secondary Fallback: MyMemory API (capped at first 450 chars)
-  try {
-    const pair = targetLang === 'id' ? 'en|id' : 'id|en';
-    const fallbackUrl = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(
-      clean.slice(0, 450)
-    )}&langpair=${pair}`;
-    const res = await fetch(fallbackUrl);
-    if (res.ok) {
-      const data = await res.json();
-      if (data?.responseData?.translatedText) {
-        const translated = data.responseData.translatedText;
-        persistCache(cacheId, translated);
-        return translated;
-      }
-    }
-  } catch {
     // ignore
   }
 
-  // Graceful fallback to original text if offline
+  // Graceful fallback to original text if offline or translation unavailable
   return clean;
 }
 

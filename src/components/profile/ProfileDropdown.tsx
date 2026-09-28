@@ -21,6 +21,7 @@ import {
   Share2,
   Smartphone,
   Download,
+  Globe,
 } from 'lucide-react';
 import { useUserProfile } from '../../context/UserProfileContext';
 import { useWatchlist } from '../../context/WatchlistContext';
@@ -58,7 +59,7 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
   const { user, openAuthModal, signOut } = useAuth();
   const { watchlist, historyItems } = useWatchlist();
   const { playClick, playHover, playSuccess, playWhoosh } = useSound();
-  const { language, t } = useLanguage();
+  const { language, toggleLanguage, t } = useLanguage();
 
   const isAdmin = isAdminUser(user, profile as any);
 
@@ -67,7 +68,12 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
   const [activeTab, setActiveTab] = useState<'overview' | 'customize'>('overview');
   const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth < 1024);
   const [isCheckingUpdate, setIsCheckingUpdate] = useState(false);
-  const [updateStatusMsg, setUpdateStatusMsg] = useState<string | null>(null);
+  const [updateResult, setUpdateResult] = useState<{
+    hasUpdate: boolean;
+    version?: string;
+    isError?: boolean;
+    isOffline?: boolean;
+  } | null>(null);
   const [showProfileCard, setShowProfileCard] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -75,12 +81,16 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
   const handleCheckUpdate = async () => {
     playClick();
     setIsCheckingUpdate(true);
-    setUpdateStatusMsg(null);
+    setUpdateResult(null);
     try {
-      const res = await checkForAppUpdate();
-      setUpdateStatusMsg(res.message);
+      if (!navigator.onLine) {
+        setUpdateResult({ hasUpdate: false, isOffline: true });
+        return;
+      }
+      const res = await checkForAppUpdate(language);
+      setUpdateResult({ hasUpdate: res.hasUpdate, version: res.version });
     } catch {
-      setUpdateStatusMsg(language === 'en' ? 'Update check failed' : 'Gagal memeriksa pembaruan');
+      setUpdateResult({ hasUpdate: false, isError: true });
     } finally {
       setIsCheckingUpdate(false);
     }
@@ -525,6 +535,33 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
                 : 'Data Anda tersimpan di perangkat ini. Masuk untuk mencadangkan ke cloud.'}
             </p>
 
+            {/* Language Switcher Setting in Profile */}
+            <div className="flex items-center justify-between p-3 rounded-xl bg-white/[0.03] border border-white/[0.06]">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-white/[0.06] border border-white/10 flex items-center justify-center text-brand-champagne shrink-0">
+                  <Globe className="w-4 h-4" />
+                </div>
+                <div>
+                  <div className="text-xs font-semibold text-white">
+                    {language === 'en' ? 'Language / Bahasa' : 'Bahasa / Language'}
+                  </div>
+                  <div className="text-[10px] text-slate-400">
+                    {language === 'en' ? 'Active: English (EN)' : 'Aktif: Bahasa Indonesia (ID)'}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  playClick();
+                  toggleLanguage();
+                }}
+                className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-white transition-all cursor-pointer flex items-center gap-1.5 shrink-0"
+              >
+                <span>{language === 'en' ? '🇮🇩 Switch to ID' : '🇬🇧 Switch to EN'}</span>
+              </button>
+            </div>
+
             {/* App Version & PWA Update Section */}
             <div className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.06] space-y-2">
               <div className="flex items-center justify-between">
@@ -539,9 +576,19 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
                 </span>
               </div>
 
-              {updateStatusMsg && (
-                <p className="text-[11px] text-emerald-400 font-medium leading-tight">
-                  {updateStatusMsg}
+              {updateResult && (
+                <p className={`text-[11px] font-medium leading-tight ${updateResult.isError ? 'text-red-400' : 'text-emerald-400'}`}>
+                  {updateResult.isError
+                    ? (language === 'en' ? 'Update check failed' : 'Gagal memeriksa pembaruan')
+                    : updateResult.isOffline
+                    ? (language === 'en' ? 'Offline connection' : 'Koneksi offline')
+                    : updateResult.hasUpdate
+                    ? (language === 'en'
+                        ? `Cinestream update v${updateResult.version} found and ready to install!`
+                        : `Pembaruan Cinestream v${updateResult.version} ditemukan dan siap dipasang!`)
+                    : (language === 'en'
+                        ? `Cinestream is up to date (v${updateResult.version || APP_VERSION})`
+                        : `Cinestream sudah versi terbaru (v${updateResult.version || APP_VERSION})`)}
                 </p>
               )}
 
