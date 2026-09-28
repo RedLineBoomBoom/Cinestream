@@ -8,6 +8,7 @@
     "build": "node scripts/create-apk.js && tsc -b && vite build && node scripts/create-apk.js",
     "lint": "oxlint",
     "preview": "vite preview",
+    "deploy": "npx vercel --prod --yes",
     "cap:sync": "npm run build && npx cap sync",
     "cap:open": "npx cap open android"
   },
