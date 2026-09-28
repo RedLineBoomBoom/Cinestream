@@ -635,14 +635,14 @@ export function ensureDirectHlsServer(
     const standardized: Server = {
       ...found,
       id: found.id?.includes('vidsrc-buzz') ? (isTv ? `srv-direct-m3u8-s${sNum}e${epNum}` : 'srv-direct-m3u8') : found.id,
-      name: 'Server 0 • Direct HLS (🔒 Pemeliharaan)',
+      name: 'Server 0 • Direct HLS (Bebas Iklan Native)',
       url: found.url?.includes('/api/stream/resolve') ? found.url : defaultDirectUrl,
       isDirectHls: true,
       isEmbed: false,
-      status: 'locked',
-      isLocked: true,
+      status: 'online',
+      isLocked: false,
       quality: found.quality || '1080p FHD',
-      speed: 'Offline',
+      speed: '2 ms',
     };
     return [standardized, ...list];
   }
@@ -654,14 +654,14 @@ export function ensureDirectHlsServer(
 
   const server0: Server = {
     id: server0Id,
-    name: 'Server 0 • Direct HLS (🔒 Pemeliharaan)',
-    speed: 'Offline',
+    name: 'Server 0 • Direct HLS (Bebas Iklan Native)',
+    speed: '2 ms',
     quality: '1080p FHD',
     url: defaultDirectUrl,
-    status: 'locked',
+    status: 'online',
     isEmbed: false,
     isDirectHls: true,
-    isLocked: true,
+    isLocked: false,
   };
 
   if (list.length === 0) {
@@ -795,7 +795,15 @@ export function getDefaultServer(
   }
 
   // 3. Film & Series Standar (Hollywood, Internasional, & Seluruh Judul):
-  // DEFAULT UTAMA: Server 2 • AutoEmbed Ultra (Anti-Macet HD)
+  // DEFAULT UTAMA: Server 0 • Direct HLS Native (Bebas Iklan 1080p)
+  const server0 = list.find((s) => {
+    const id = (s.id || '').toLowerCase();
+    const name = (s.name || '').toLowerCase();
+    return (s.isDirectHls || id.includes('direct-m3u8') || name.includes('direct hls') || name.includes('server 0')) && isUnlocked(s);
+  });
+  if (server0) return server0;
+
+  // Fallback 1: Server 2 • AutoEmbed Ultra (Anti-Macet HD)
   const server2 = list.find((s) => {
     const id = (s.id || '').toLowerCase();
     const name = (s.name || '').toLowerCase();
@@ -803,7 +811,7 @@ export function getDefaultServer(
   });
   if (server2) return server2;
 
-  // Fallback 1: Server 1 • VidSrc Prime (Ultra Stabil)
+  // Fallback 2: Server 1 • VidSrc Prime (Ultra Stabil)
   const server1 = list.find((s) => {
     const id = (s.id || '').toLowerCase();
     const name = (s.name || '').toLowerCase();
@@ -811,7 +819,7 @@ export function getDefaultServer(
   });
   if (server1) return server1;
 
-  // Fallback 2: Server 5 • Videasy Ultra
+  // Fallback 3: Server 5 • Videasy Ultra
   const server5 = list.find((s) => {
     const id = (s.id || '').toLowerCase();
     const name = (s.name || '').toLowerCase();
@@ -819,7 +827,7 @@ export function getDefaultServer(
   });
   if (server5) return server5;
 
-  // Fallback 3: Server 3 • 2Embed
+  // Fallback 4: Server 3 • 2Embed
   const server3 = list.find((s) => {
     const id = (s.id || '').toLowerCase();
     const name = (s.name || '').toLowerCase();
@@ -832,13 +840,14 @@ export function getDefaultServer(
   return (
     unlocked ||
     list[0] || {
-      id: 'srv-autoembed',
-      name: 'Server 2 • AutoEmbed Ultra',
-      speed: '18 ms',
+      id: 'srv-direct-m3u8',
+      name: 'Server 0 • Direct HLS (Bebas Iklan Native)',
+      speed: '2 ms',
       quality: '1080p FHD',
-      url: 'https://player.autoembed.cc',
+      url: '/api/stream/resolve',
       status: 'online',
-      isEmbed: true,
+      isDirectHls: true,
+      isEmbed: false,
     }
   );
 }
@@ -854,7 +863,7 @@ export function getServerBadgeInfo(
 ): { label: string; color: string } {
   if (!server) {
     return {
-      label: lang === 'en' ? '⭐ Default (Anti-Buffering)' : '⭐ Default (Anti-Macet HD)',
+      label: lang === 'en' ? '⭐ Default (Bebas Iklan 1080p)' : '⭐ Default (Bebas Iklan 1080p)',
       color: 'text-emerald-300 bg-emerald-500/20 border-emerald-500/40 font-bold shadow-sm',
     };
   }
@@ -871,11 +880,25 @@ export function getServerBadgeInfo(
     };
   }
 
-  // Server 2: AutoEmbed Ultra (Primary Default)
+  // Direct Native HLS Stream (Server 0: Primary Default & Ad-Free)
+  if ((server as any).isDirectHls || id.includes('direct-m3u8') || name.includes('server 0') || name.includes('direct hls')) {
+    if (isAnime) {
+      return {
+        label: lang === 'en' ? '✨ Ad-Free Native (Dub Eng)' : '✨ Bebas Iklan (Dub Eng)',
+        color: 'text-emerald-300 bg-emerald-500/20 border-emerald-500/40 font-bold shadow-sm',
+      };
+    }
+    return {
+      label: lang === 'en' ? '⭐ Default (Bebas Iklan 1080p)' : '⭐ Default (Bebas Iklan 1080p)',
+      color: 'text-emerald-300 bg-emerald-500/20 border-emerald-500/40 font-bold shadow-sm',
+    };
+  }
+
+  // Server 2: AutoEmbed Ultra (Fast HD Alternative)
   if (id.includes('autoembed') || name.includes('server 2')) {
     return {
-      label: lang === 'en' ? '⭐ Default (Anti-Buffering)' : '⭐ Default (Anti-Macet HD)',
-      color: 'text-emerald-300 bg-emerald-500/20 border-emerald-500/40 font-bold shadow-sm',
+      label: lang === 'en' ? '⚡ Ultra HD (Anti-Buffering)' : '⚡ Ultra HD (Anti-Macet)',
+      color: 'text-cyan-300 bg-cyan-500/20 border-cyan-500/40 font-bold shadow-sm',
     };
   }
 

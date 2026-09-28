@@ -1258,7 +1258,7 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
             )}
 
             <CinematicPlayer
-              key={activeMedia.id}
+              key={`${activeMedia.id}-${activeServer?.id || 'default'}-${currentEpisode?.id || 'movie'}`}
               media={activeMedia}
               currentEpisode={currentEpisode}
               activeServer={activeServer}

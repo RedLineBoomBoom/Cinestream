@@ -1291,6 +1291,11 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
 
   // HLS (.m3u8) native player binding with Hls.js
   const hlsInstanceRef = useRef<Hls | null>(null);
+  const currentLoadedSourceRef = useRef<string | null>(null);
+  const handleSmartFailoverRef = useRef(handleSmartFailover);
+  useEffect(() => {
+    handleSmartFailoverRef.current = handleSmartFailover;
+  }, [handleSmartFailover]);
 
   useEffect(() => {
     const isHls = isDirectHlsActive || (typeof videoSource === 'string' && (videoSource.includes('.m3u8') || videoSource.includes('/api/stream/proxy') || videoSource.startsWith('blob:')));
@@ -1302,12 +1307,19 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
         return;
       }
 
+      // 🛡️ ANTI-FLASHING GUARD (Admin-Grade Stability):
+      // If the exact same stream is already loaded and active in HLS, DO NOT destroy and recreate it!
+      if (currentLoadedSourceRef.current === videoSource && hlsInstanceRef.current) {
+        return;
+      }
+
       if (Hls.isSupported()) {
         if (hlsInstanceRef.current) {
           hlsInstanceRef.current.destroy();
           hlsInstanceRef.current = null;
         }
 
+        currentLoadedSourceRef.current = videoSource;
         const hls = new Hls({
           enableWorker: true,
           lowLatencyMode: false,
@@ -1430,7 +1442,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                   if (isDirectHlsActive) {
                     setDirectHlsError(language === 'en' ? 'Streaming network error. Please try again or switch server.' : 'Koneksi streaming terputus. Silakan coba lagi atau beralih server.');
                   } else {
-                    handleSmartFailover();
+                    handleSmartFailoverRef.current?.();
                   }
                 }
                 break;
@@ -1453,7 +1465,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                   if (isDirectHlsActive) {
                     setDirectHlsError(language === 'en' ? 'Media decoding error. Please try again or switch server.' : 'Gagal memproses video stream. Silakan coba lagi atau beralih server.');
                   } else {
-                    handleSmartFailover();
+                    handleSmartFailoverRef.current?.();
                   }
                 }
                 break;
@@ -1466,7 +1478,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                 if (isDirectHlsActive) {
                   setDirectHlsError(language === 'en' ? 'Playback error. Please try again or switch server.' : 'Terjadi kendala pemutaran. Silakan coba lagi atau beralih server.');
                 } else {
-                  handleSmartFailover();
+                  handleSmartFailoverRef.current?.();
                 }
                 break;
             }
@@ -1488,6 +1500,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
             hlsInstanceRef.current.destroy();
             hlsInstanceRef.current = null;
           }
+          currentLoadedSourceRef.current = null;
           setQualityLevels([]);
           setCurrentQualityIndex(-1);
           setActiveLevelHeight(null);
@@ -1501,9 +1514,10 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
       if (hlsInstanceRef.current) {
         hlsInstanceRef.current.destroy();
         hlsInstanceRef.current = null;
+        currentLoadedSourceRef.current = null;
       }
     }
-  }, [isEmbedStream, videoSource, autoPlay, handleSmartFailover]);
+  }, [isEmbedStream, isDirectHlsActive, videoSource, autoPlay]);
 
   // If autoPlay is enabled on embed iframe, broadcast play signals after mount
   useEffect(() => {

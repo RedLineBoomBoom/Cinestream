@@ -265,7 +265,7 @@ export const DetailModal: React.FC<DetailModalProps> = ({
           {/* Top Video Player Section */}
           <div className="space-y-3">
             <CinematicPlayer
-              key={media.id}
+              key={`${media.id}-${activeServer?.id || 'default'}-${currentEpisode?.id || 'movie'}`}
               media={media}
               currentEpisode={currentEpisode}
               activeServer={activeServer}

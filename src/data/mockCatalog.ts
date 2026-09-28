@@ -14,14 +14,14 @@ const VIDEO_STREAMS = {
 export const createMovieServers = (tmdbId: number, _fallbackUrl?: string) => [
   {
     id: 'srv-direct-m3u8',
-    name: 'Server 0 • Direct HLS (🔒 Pemeliharaan)',
-    speed: 'Offline',
+    name: 'Server 0 • Direct HLS (Bebas Iklan Native)',
+    speed: '2 ms',
     quality: '1080p FHD',
     url: `/api/stream/resolve?tmdbId=${tmdbId}&type=movie`,
-    status: 'locked' as const,
+    status: 'online' as const,
     isDirectHls: true,
     isEmbed: false,
-    isLocked: true,
+    isLocked: false,
   },
   {
     id: 'srv-vidsrc',
@@ -88,14 +88,14 @@ export const createTvServers = (
 ) => [
   {
     id: `srv-direct-m3u8-s${seasonNumber}e${episodeNumber}`,
-    name: 'Server 0 • Direct HLS (🔒 Pemeliharaan)',
-    speed: 'Offline',
+    name: 'Server 0 • Direct HLS (Bebas Iklan Native)',
+    speed: '2 ms',
     quality: '1080p FHD',
     url: `/api/stream/resolve?tmdbId=${tmdbId}&type=tv&season=${seasonNumber}&episode=${episodeNumber}`,
-    status: 'locked' as const,
+    status: 'online' as const,
     isDirectHls: true,
     isEmbed: false,
-    isLocked: true,
+    isLocked: false,
   },
   {
     id: `srv-vidsrc-s${seasonNumber}e${episodeNumber}`,
