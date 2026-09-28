@@ -318,7 +318,7 @@ function getSubtitleQualityBadge(release: string, lang = 'id'): { label: string;
 
       {/* Embed-Player Style Compact Popover Menu (Right above the CC button) */}
       <div
-        className="absolute bottom-16 sm:bottom-20 right-3 sm:right-20 z-50 w-72 sm:w-80 max-h-[460px] bg-cinema-950/95 border border-white/[0.16] backdrop-blur-2xl rounded-2xl shadow-[0_16px_40px_rgba(0,0,0,0.9)] flex flex-col text-slate-200 pointer-events-auto animate-in fade-in zoom-in-95 duration-200 overflow-hidden"
+        className="absolute bottom-16 sm:bottom-20 left-2 right-2 sm:left-auto sm:right-20 z-50 sm:w-80 max-h-[65dvh] sm:max-h-[460px] bg-cinema-950/95 border border-white/[0.16] backdrop-blur-2xl rounded-2xl shadow-[0_16px_40px_rgba(0,0,0,0.9)] flex flex-col text-slate-200 pointer-events-auto animate-in fade-in zoom-in-95 duration-200 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

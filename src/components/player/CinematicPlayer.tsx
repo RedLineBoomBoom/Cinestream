@@ -2271,7 +2271,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
           setShowSpeedMenu(false);
           setShowQualityMenu(false);
         }
-      }, 3000);
+      }, 4000);
     }
   }, [isFullscreen, isPortraitFullscreen, isTheaterMode, isPlaying, isActivelyWatching]);
 
@@ -2368,6 +2368,9 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
       if (target && (target.closest('[data-watch-party-modal]') || target.closest('[data-subtitle-panel]'))) {
         return;
       }
+      // For touch events: skip setShowControls here — handleScreenTouchEnd manages visibility
+      // and calling setShowControls(true) during a pointerdown would break the double-tap detector.
+      if ((e as PointerEvent).pointerType === 'touch') return;
       isHoveringControlsRef.current = false;
       if (e instanceof MouseEvent) {
         lastMousePosRef.current = { x: e.clientX, y: e.clientY };
@@ -2824,13 +2827,21 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
     // First tap recorded
     lastTouchTapRef.current = { time: now, x: touch.clientX, y: touch.clientY };
 
-    // Wait 300ms. If no second tap follows, execute single tap action (toggle controls)
+    // Wait 300ms. If no second tap follows, execute single tap action:
+    // Always SHOW controls (never hide on single tap so user can interact with buttons).
+    // If controls are already visible, extend the hide timer so they stay for 4 more seconds.
     if (touchTapTimerRef.current) {
       clearTimeout(touchTapTimerRef.current);
     }
     touchTapTimerRef.current = setTimeout(() => {
-      setShowControls((prev) => !prev);
-      resetHideTimer();
+      setShowControls(true);
+      // Give user 4 seconds to tap a button before controls auto-hide
+      if (controlsTimeoutRef.current) clearTimeout(controlsTimeoutRef.current);
+      controlsTimeoutRef.current = setTimeout(() => {
+        setShowControls(false);
+        setShowSpeedMenu(false);
+        setShowQualityMenu(false);
+      }, 4000);
       lastTouchTapRef.current = null;
       touchTapTimerRef.current = null;
     }, 300);
@@ -3368,8 +3379,14 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
           hasInteractedWithPlayer.current = true;
           hasPlayedThisSession.current = true;
           lastMousePosRef.current = { x: e.clientX, y: e.clientY };
-          setShowControls(true);
-          resetHideTimer();
+          // For touch/coarse pointer devices: let handleScreenTouchEnd manage controls visibility
+          // (showing controls on pointerdown would interfere with double-tap gesture detection).
+          // For mouse/fine pointer devices: immediately show controls and reset hide timer.
+          const isTouchDevice = e.pointerType === 'touch';
+          if (!isTouchDevice) {
+            setShowControls(true);
+            resetHideTimer();
+          }
         }}
         onDoubleClick={isMiniPlayer ? onToggleMiniPlayer : toggleFullscreen}
         onTouchEnd={handleScreenTouchEnd}
@@ -4304,12 +4321,12 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
           onMouseEnter={handleControlsMouseEnter}
           onMouseLeave={handleControlsMouseLeave}
           onClick={(e) => e.stopPropagation()}
-          className={`absolute top-0 inset-x-0 p-3 sm:p-6 bg-gradient-to-b from-black/85 via-black/40 to-transparent flex items-center justify-between transition-all duration-300 z-30 ${
+          className={`absolute top-0 inset-x-0 p-3 sm:p-6 bg-gradient-to-b from-black/85 via-black/40 to-transparent flex items-center justify-between gap-2 transition-all duration-300 z-30 ${
             showControls ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 -translate-y-3 pointer-events-none'
           }`}
         >
-          <div className="flex items-center gap-3 pointer-events-auto">
-            <div className="flex flex-col">
+          <div className="flex items-center gap-2 sm:gap-3 pointer-events-auto min-w-0 flex-1">
+            <div className="flex flex-col min-w-0">
               <span className="text-[10px] font-sans font-medium tracking-[0.2em] text-brand-champagne uppercase flex items-center gap-1.5">
                 {currentEpisode ? (
                   <>
@@ -4325,15 +4342,15 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                   </span>
                 )}
               </span>
-              <h3 className="text-white font-display font-medium text-sm sm:text-base tracking-wide drop-shadow truncate max-w-xs sm:max-w-md">
+              <h3 className="text-white font-display font-medium text-xs sm:text-base tracking-wide drop-shadow truncate max-w-[110px] sm:max-w-md">
                 {currentEpisode ? `${media.title} — ${currentEpisode.title}` : media.title}
               </h3>
             </div>
           </div>
 
-        <div className="flex items-center gap-2 pointer-events-auto">
+        <div className="flex items-center gap-1 sm:gap-2 pointer-events-auto flex-shrink-0">
           {media.type !== 'movie' && currentEpisode && (
-            <div className="flex items-center gap-1 bg-black/60 backdrop-blur-md px-1.5 py-1 rounded-full border border-white/[0.12]">
+            <div className="hidden sm:flex items-center gap-1 bg-black/60 backdrop-blur-md px-1.5 py-1 rounded-full border border-white/[0.12]">
               <button
                 onClick={triggerPrevEpisode}
                 disabled={!prevEpisode}
@@ -4426,7 +4443,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                 onOpenServerModal();
               }}
               onMouseEnter={playHover}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/60 hover:bg-white/15 border border-white/[0.12] text-xs text-slate-300 transition-all backdrop-blur-md"
+              className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/60 hover:bg-white/15 border border-white/[0.12] text-xs text-slate-300 transition-all backdrop-blur-md"
             >
               <ServerIcon className="w-3 h-3 text-brand-champagne" />
               <span className="hidden sm:inline font-light">{activeServer?.name ? activeServer.name.split('•')[0] : 'Server'}</span>
@@ -4441,15 +4458,15 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                 onOpenEpisodeDrawer();
               }}
               onMouseEnter={playHover}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/60 hover:bg-white/15 border border-white/[0.12] text-xs text-slate-300 transition-all backdrop-blur-md"
+              className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/60 hover:bg-white/15 border border-white/[0.12] text-xs text-slate-300 transition-all backdrop-blur-md"
             >
               <Tv className="w-3 h-3 text-brand-champagne" />
               <span className="font-light">Episode</span>
             </button>
           )}
 
-          {/* Danmaku Floating Comments & Timed Comment Unified Pill */}
-          <div className="flex items-center bg-black/60 hover:bg-black/70 backdrop-blur-md rounded-full border border-white/[0.12] p-0.5 shadow-lg flex-shrink-0">
+          {/* Danmaku Floating Comments & Timed Comment Unified Pill — Hidden on small mobile */}
+          <div className="hidden sm:flex items-center bg-black/60 hover:bg-black/70 backdrop-blur-md rounded-full border border-white/[0.12] p-0.5 shadow-lg flex-shrink-0">
             <button
               type="button"
               onClick={toggleDanmaku}
