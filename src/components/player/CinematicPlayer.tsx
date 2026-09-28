@@ -3790,6 +3790,23 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                   </div>
                 )}
 
+                {/* Server 2 Quick Tip */}
+                {((activeServer?.id?.includes('autoembed') || activeServer?.name?.includes('Server 2') || activeServer?.name?.includes('AutoEmbed'))) && (
+                  <div
+                    className="hidden xl:flex items-center gap-1.5 bg-amber-950/80 border border-amber-500/40 text-amber-200 text-[10px] px-2.5 py-1 rounded-full backdrop-blur-md shadow-md cursor-help flex-shrink-0"
+                    title={
+                      language === 'en'
+                        ? 'Tip: Server 2 is an external fast mirror without custom subtitle selection. Use Server 0 or Server 5 for full Sub Indo support.'
+                        : 'Tips: Server 2 adalah mirror cepat tanpa pilihan subtitle kustom. Gunakan Server 0 atau Server 5 untuk Sub Indo lengkap.'
+                    }
+                  >
+                    <span>💡</span>
+                    <span className="font-semibold text-amber-300">
+                      {language === 'en' ? 'Fast Mirror • Use S0/S5 for Sub Indo' : 'Mirror Cepat • Gunakan S0/S5 untuk Sub Indo'}
+                    </span>
+                  </div>
+                )}
+
                 {/* Emergency / Smart Failover Button */}
                 <button
                   onClick={handleSmartFailover}
