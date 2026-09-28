@@ -1,10 +1,10 @@
 // @ts-nocheck
 import { Buffer } from 'node:buffer';
 
-// Per-instance token cache (1 minute TTL) to avoid hitting generate.php on every segment
+// Per-instance token cache (2 hours TTL, matching upstream JWT exp) to avoid hitting generate.php on every segment
 const tokenCache = new Map<string, { token: string; timestamp: number }>();
 const tokenPromiseCache = new Map<string, Promise<string>>();
-const TOKEN_TTL_MS = 60 * 1000; // 1 minute
+const TOKEN_TTL_MS = 1000 * 60 * 60 * 2; // 2 hours
 
 async function getHostToken(origin: string): Promise<string> {
   const cached = tokenCache.get(origin);

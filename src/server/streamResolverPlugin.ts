@@ -1,6 +1,7 @@
 import type { Plugin } from 'vite';
 import type { IncomingMessage, ServerResponse } from 'http';
 import { URL } from 'url';
+import { extractDirectHls } from '../../api/stream/resolve.ts';
 
 function unpackDeanEdwards(packedStr: string): string | null {
   const match = packedStr.match(/}\s*\('([\s\S]*?)',\s*(\d+),\s*(\d+),\s*'([\s\S]*?)'\.split\('\|'\)/);
@@ -176,6 +177,17 @@ export function streamResolverPlugin(): Plugin {
             res.statusCode = 400;
             res.end(JSON.stringify({ success: false, error: 'Missing tmdbId parameter' }));
             return;
+          }
+
+          try {
+            const directResult = await extractDirectHls(tmdbId, type, season, episode);
+            if (directResult && directResult.success) {
+              res.statusCode = 200;
+              res.end(JSON.stringify(directResult));
+              return;
+            }
+          } catch (directErr) {
+            console.warn('[Vite Plugin] extractDirectHls warning:', directErr);
           }
 
           const extracted = await extractM3u8From2Embed(tmdbId, type, season, episode);
