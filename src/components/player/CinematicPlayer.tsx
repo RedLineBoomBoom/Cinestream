@@ -4342,7 +4342,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                   </span>
                 )}
               </span>
-              <h3 className="text-white font-display font-medium text-xs sm:text-base tracking-wide drop-shadow truncate max-w-[110px] sm:max-w-md">
+              <h3 className="text-white font-display font-medium text-xs sm:text-base tracking-wide drop-shadow truncate max-w-[130px] sm:max-w-md">
                 {currentEpisode ? `${media.title} — ${currentEpisode.title}` : media.title}
               </h3>
             </div>
@@ -4350,7 +4350,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
 
         <div className="flex items-center gap-1 sm:gap-2 pointer-events-auto flex-shrink-0">
           {media.type !== 'movie' && currentEpisode && (
-            <div className="hidden sm:flex items-center gap-1 bg-black/60 backdrop-blur-md px-1.5 py-1 rounded-full border border-white/[0.12]">
+            <div className="flex items-center gap-0.5 sm:gap-1 bg-black/60 backdrop-blur-md px-1 sm:px-1.5 py-0.5 sm:py-1 rounded-full border border-white/[0.12]">
               <button
                 onClick={triggerPrevEpisode}
                 disabled={!prevEpisode}
@@ -4443,11 +4443,11 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                 onOpenServerModal();
               }}
               onMouseEnter={playHover}
-              className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/60 hover:bg-white/15 border border-white/[0.12] text-xs text-slate-300 transition-all backdrop-blur-md"
+              className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 sm:py-1.5 rounded-full bg-black/60 hover:bg-white/15 border border-white/[0.12] text-xs text-slate-300 transition-all backdrop-blur-md cursor-pointer"
             >
               <ServerIcon className="w-3 h-3 text-brand-champagne" />
-              <span className="hidden sm:inline font-light">{activeServer?.name ? activeServer.name.split('•')[0] : 'Server'}</span>
-              <span className="text-brand-champagne font-mono text-[10px]">({activeServer?.speed || 'HD'})</span>
+              <span className="font-light">{activeServer?.name ? activeServer.name.split('•')[0].trim() : 'Server'}</span>
+              <span className="text-brand-champagne font-mono text-[10px] hidden sm:inline">({activeServer?.speed || 'HD'})</span>
             </button>
           )}
 
@@ -4458,20 +4458,20 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                 onOpenEpisodeDrawer();
               }}
               onMouseEnter={playHover}
-              className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/60 hover:bg-white/15 border border-white/[0.12] text-xs text-slate-300 transition-all backdrop-blur-md"
+              className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 sm:py-1.5 rounded-full bg-black/60 hover:bg-white/15 border border-white/[0.12] text-xs text-slate-300 transition-all backdrop-blur-md cursor-pointer"
             >
               <Tv className="w-3 h-3 text-brand-champagne" />
               <span className="font-light">Episode</span>
             </button>
           )}
 
-          {/* Danmaku Floating Comments & Timed Comment Unified Pill — Hidden on small mobile */}
-          <div className="hidden sm:flex items-center bg-black/60 hover:bg-black/70 backdrop-blur-md rounded-full border border-white/[0.12] p-0.5 shadow-lg flex-shrink-0">
+          {/* Danmaku Floating Comments & Timed Comment Unified Pill */}
+          <div className="flex items-center bg-black/60 hover:bg-black/70 backdrop-blur-md rounded-full border border-white/[0.12] p-0.5 shadow-lg flex-shrink-0">
             <button
               type="button"
               onClick={toggleDanmaku}
               onMouseEnter={playHover}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium transition-all cursor-pointer ${
+              className={`flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-xs font-medium transition-all cursor-pointer ${
                 isDanmakuEnabled
                   ? 'bg-cyan-500/25 text-cyan-300 font-semibold shadow-sm'
                   : 'text-slate-400 hover:text-white hover:bg-white/10'
@@ -4489,7 +4489,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                   type="button"
                   onClick={() => { playClick(); setIsDanmakuInputOpen(true); }}
                   onMouseEnter={playHover}
-                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-light text-slate-300 hover:text-white hover:bg-white/10 transition-all cursor-pointer"
+                  className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-xs font-light text-slate-300 hover:text-white hover:bg-white/10 transition-all cursor-pointer"
                   title={language === 'en' ? 'Write Timed Comment' : 'Tulis Komentar di Menit Ini'}
                 >
                   <MessageSquare className="w-3.5 h-3.5 text-cyan-400" />
@@ -4507,7 +4507,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
               setIsSleepTimerOpen(true);
             }}
             onMouseEnter={playHover}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs transition-all backdrop-blur-md cursor-pointer ${
+            className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full border text-xs transition-all backdrop-blur-md cursor-pointer ${
               sleepTimerOption !== null
                 ? 'bg-indigo-600/35 border-indigo-400/60 text-indigo-200 shadow-lg shadow-indigo-950/40'
                 : 'bg-black/60 hover:bg-white/15 border-white/[0.12] text-slate-300'
@@ -4522,26 +4522,6 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                 ? `${Math.ceil(sleepRemaining / 60)}m`
                 : (language === 'en' ? 'Sleep' : 'Tidur')}
             </span>
-          </button>
-
-          {/* Quick Fullscreen Button in Top Header */}
-          <button
-            type="button"
-            onClick={toggleFullscreen}
-            onMouseEnter={playHover}
-            className={`p-1.5 rounded-full border text-xs transition-all backdrop-blur-md cursor-pointer flex items-center justify-center flex-shrink-0 ${
-              isFullscreen
-                ? 'bg-[#E50914] text-white border-red-500/50 shadow-glow-red'
-                : 'bg-black/60 hover:bg-white/15 border-white/[0.12] text-slate-300 hover:text-white'
-            }`}
-            title={isFullscreen ? t('exitFullscreen') : t('fullscreen')}
-            aria-label={isFullscreen ? t('exitFullscreen') : t('fullscreen')}
-          >
-            {isFullscreen ? (
-              <Minimize2 className="w-3.5 h-3.5 text-white" />
-            ) : (
-              <Maximize2 className="w-3.5 h-3.5 text-white" />
-            )}
           </button>
         </div>
       </div>
@@ -4869,7 +4849,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                 setIsSubtitleModalOpen(false);
               }}
               onMouseEnter={playHover}
-              className="px-1.5 py-1 rounded text-[10px] sm:text-xs font-mono text-slate-300 hover:text-white transition-all cursor-pointer hidden sm:flex items-center"
+              className="px-1.5 py-1 rounded text-[10px] sm:text-xs font-mono text-slate-300 hover:text-white transition-all cursor-pointer flex items-center bg-white/5 border border-white/10 sm:border-transparent sm:bg-transparent"
               title={t('playbackSpeed')}
             >
               {playbackRate === 1 ? '1x' : `${playbackRate}x`}
@@ -4877,7 +4857,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
 
             {/* Watch Party Button */}
             {onOpenWatchParty && (
-              <div className="hidden sm:flex items-center">
+              <div className="flex items-center">
                 <WatchPartyButton onClick={onOpenWatchParty} variant="compact" />
               </div>
             )}
