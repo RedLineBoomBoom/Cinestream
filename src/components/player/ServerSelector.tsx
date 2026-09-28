@@ -6,6 +6,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { resolveBestServer } from '../../services/serverResolver';
 import {
   formatServerName,
+  formatServerQuality,
   getServerBadgeInfo,
   getDefaultServer,
   ensureDirectHlsServer,
@@ -85,7 +86,7 @@ export const ServerSelector: React.FC<ServerSelectorProps> = ({
                 {formatServerName(activeServer?.name || '', language)}
               </span>
               <span className={`text-[10px] px-2.5 py-0.5 rounded-full font-sans font-medium border ${getServerBadgeInfo(activeServer, language, isAnime, isIndo).color}`}>
-                {getServerBadgeInfo(activeServer, language, isAnime, isIndo).label} • {activeServer?.quality || '1080p FHD'}
+                {getServerBadgeInfo(activeServer, language, isAnime, isIndo).label} • {formatServerQuality(activeServer?.quality, language)}
               </span>
             </div>
             <p className="text-[11px] text-slate-400 font-light mt-0.5">
@@ -153,7 +154,7 @@ export const ServerSelector: React.FC<ServerSelectorProps> = ({
           const isLocked = Boolean(server.isLocked || server.status === 'locked');
           const badge = getServerBadgeInfo(server, language, isAnime, isIndo);
           const srvNumMatch = server.name.match(/Server (\d+)/);
-          const serverIndexLabel = isLocked ? 'Locked' : isDirect ? 'Direct' : `S${srvNumMatch ? srvNumMatch[1] : idx}`;
+          const serverIndexLabel = isLocked ? (language === 'en' ? 'Locked' : 'Terkunci') : isDirect ? 'Direct' : `S${srvNumMatch ? srvNumMatch[1] : idx}`;
           return (
             <button
               key={server.id}
@@ -206,7 +207,7 @@ export const ServerSelector: React.FC<ServerSelectorProps> = ({
                   <div className="text-[10px] text-slate-400 flex items-center gap-2 mt-1 font-normal">
                     <span className="text-slate-300 font-mono">{server.speed}</span>
                     <span>•</span>
-                    <span className="text-slate-400">{server.quality}</span>
+                    <span className="text-slate-400">{formatServerQuality(server.quality, language)}</span>
                     <span>•</span>
                     <span className="text-slate-400 font-mono">{serverIndexLabel}</span>
                   </div>

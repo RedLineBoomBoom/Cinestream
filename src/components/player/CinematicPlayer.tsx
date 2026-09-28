@@ -34,7 +34,7 @@ import {
   MessageSquare,
 } from 'lucide-react';
 import type { MediaItem, Server, Episode } from '../../types/media';
-import { formatTime, parseDurationToSeconds, formatServerName, getDefaultServer, ensureDirectHlsServer, extractTmdbId, isIndonesianMedia, isAnimeMedia } from '../../utils/formatters';
+import { formatTime, parseDurationToSeconds, formatServerName, formatServerQuality, getDefaultServer, ensureDirectHlsServer, extractTmdbId, isIndonesianMedia, isAnimeMedia } from '../../utils/formatters';
 import { useWatchlist } from '../../context/WatchlistContext';
 import { useSound } from '../../context/SoundContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -3706,7 +3706,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                         title={
                           isLocked
                             ? (language === 'en' ? 'Server 0 is locked for maintenance' : 'Server 0 sedang dikunci untuk pemeliharaan')
-                            : `${formatServerName(srv.name, language)} (${srv.quality})`
+                            : `${formatServerName(srv.name, language)} (${formatServerQuality(srv.quality, language)})`
                         }
                       >
                         {isActive && <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />}
@@ -4347,7 +4347,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                   title={
                     isLocked
                       ? (language === 'en' ? 'Server 0 is locked for maintenance' : 'Server 0 sedang dikunci untuk pemeliharaan')
-                      : `${formatServerName(srv.name, language)} (${srv.quality})`
+                      : `${formatServerName(srv.name, language)} (${formatServerQuality(srv.quality, language)})`
                   }
                 >
                   {isActive && <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />}

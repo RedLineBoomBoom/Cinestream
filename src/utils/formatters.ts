@@ -445,6 +445,32 @@ export function formatServerName(name: string, lang: 'id' | 'en' = 'id'): string
 }
 
 /**
+ * Format server quality description dynamically based on active language.
+ */
+export function formatServerQuality(quality?: string, lang: 'id' | 'en' = 'id'): string {
+  if (!quality) return '1080p FHD';
+  if (lang === 'en') {
+    return quality
+      .replace(/\(Bebas Iklan Native\)/gi, '(Ad-Free Native)')
+      .replace(/\(Bebas Iklan 1080p\)/gi, '(Ad-Free 1080p)')
+      .replace(/\(Bebas Iklan\)/gi, '(No Ads)')
+      .replace(/\(Audio Jepang\)/gi, '(Japanese Audio)')
+      .replace(/\(Audio Asli Jepang\)/gi, '(Original JP Audio)')
+      .replace(/\(Dub Asli\)/gi, '(Original Dub)');
+  }
+
+  // Indonesian localization
+  return quality
+    .replace(/\(Ad-Free Native\)/gi, '(Bebas Iklan Native)')
+    .replace(/\(Ad-Free 1080p\)/gi, '(Bebas Iklan 1080p)')
+    .replace(/\(Ad-Free\)/gi, '(Bebas Iklan)')
+    .replace(/\(No Ads\)/gi, '(Bebas Iklan)')
+    .replace(/\(Japanese Audio\)/gi, '(Audio Jepang)')
+    .replace(/\(Original JP Audio\)/gi, '(Audio Asli Jepang)')
+    .replace(/\(Original Dub\)/gi, '(Dub Asli)');
+}
+
+/**
  * Detects whether a media item is an anime (Japanese animation).
  */
 export function isAnimeMedia(
@@ -863,7 +889,7 @@ export function getServerBadgeInfo(
 ): { label: string; color: string } {
   if (!server) {
     return {
-      label: lang === 'en' ? '⭐ Default (Bebas Iklan 1080p)' : '⭐ Default (Bebas Iklan 1080p)',
+      label: lang === 'en' ? '⭐ Default (Ad-Free 1080p)' : '⭐ Default (Bebas Iklan 1080p)',
       color: 'text-emerald-300 bg-emerald-500/20 border-emerald-500/40 font-bold shadow-sm',
     };
   }
@@ -889,7 +915,7 @@ export function getServerBadgeInfo(
       };
     }
     return {
-      label: lang === 'en' ? '⭐ Default (Bebas Iklan 1080p)' : '⭐ Default (Bebas Iklan 1080p)',
+      label: lang === 'en' ? '⭐ Default (Ad-Free 1080p)' : '⭐ Default (Bebas Iklan 1080p)',
       color: 'text-emerald-300 bg-emerald-500/20 border-emerald-500/40 font-bold shadow-sm',
     };
   }
