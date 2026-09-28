@@ -421,8 +421,8 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
       };
 
       const currServers = ensureDirectHlsServer(currentEpisode?.servers || activeMedia.servers, activeMedia, currentEpisode);
-      const activeIndex = currServers.findIndex((s) => s.id === activeServer.id);
-      const sameSrv = safeEp.servers?.find((s) => s.id === activeServer.id)
+      const activeIndex = currServers.findIndex((s) => s.id === activeServer?.id);
+      const sameSrv = safeEp.servers?.find((s) => s.id === activeServer?.id)
         || (activeIndex >= 0 && safeEp.servers && safeEp.servers[activeIndex]);
       const targetServer = sameSrv || getDefaultServer(safeEp.servers, activeMedia.servers, activeMedia);
 
@@ -464,7 +464,7 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
         window.scrollTo({ top: 120, behavior: 'smooth' });
       }
     },
-    [activeMedia, currentEpisode?.servers, activeServer.id, historyItems, recordWatch, partyStatus, isHost, changeMedia]
+    [activeMedia, currentEpisode?.servers, activeServer?.id, historyItems, recordWatch, partyStatus, isHost, changeMedia]
   );
 
   const handleNextEpisode = React.useCallback(() => {
@@ -1416,7 +1416,7 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
                     </span>
                     <span className="text-[11px] font-mono text-amber-300 font-semibold bg-amber-500/20 px-2 py-0.5 rounded-full border border-amber-500/30">
                       {(() => {
-                        const localized = formatServerName(activeServer.name, language);
+                        const localized = formatServerName(activeServer?.name || '', language);
                         return localized.split('•')[1]?.trim() || localized;
                       })()}
                     </span>
@@ -1480,7 +1480,7 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
             >
               <ServerSelector
                 servers={currentServers}
-                activeServerId={activeServer.id}
+                activeServerId={activeServer?.id || ''}
                 media={activeMedia}
                 onSelectServer={(srv) => {
                   setActiveServer(srv);

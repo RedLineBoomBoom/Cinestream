@@ -829,30 +829,46 @@ export function getDefaultServer(
 
   // Fallback ke server mana pun yang aktif dan tidak terkunci
   const unlocked = list.find((s) => isUnlocked(s));
-  return unlocked || list[0];
+  return (
+    unlocked ||
+    list[0] || {
+      id: 'srv-autoembed',
+      name: 'Server 2 • AutoEmbed Ultra',
+      speed: '18 ms',
+      quality: '1080p FHD',
+      url: 'https://player.autoembed.cc',
+      status: 'online',
+      isEmbed: true,
+    }
+  );
 }
 
 /**
  * Get distinct feature badge for servers
  */
 export function getServerBadgeInfo(
-  server: { id?: string; name?: string },
+  server?: { id?: string; name?: string; quality?: string; speed?: string; status?: string; isLocked?: boolean; isDirectHls?: boolean } | null,
   lang: 'id' | 'en' = 'id',
   isAnime = false,
   isIndonesian = false
 ): { label: string; color: string } {
+  if (!server) {
+    return {
+      label: lang === 'en' ? '⭐ Default (Anti-Buffering)' : '⭐ Default (Anti-Macet HD)',
+      color: 'text-emerald-300 bg-emerald-500/20 border-emerald-500/40 font-bold shadow-sm',
+    };
+  }
+
   const id = (server.id || '').toLowerCase();
   const name = (server.name || '').toLowerCase();
   const isLocked = Boolean((server as any).isLocked || (server as any).status === 'locked');
 
   // Locked Server (Maintenance)
-  if (isLocked || id.includes('direct-m3u8') || (server as any).isDirectHls) {
-    if (isLocked) {
-      return {
-        label: lang === 'en' ? '🔒 Locked (Maintenance)' : '🔒 Dikunci (Maintenance)',
-        color: 'text-rose-400 bg-rose-500/20 border-rose-500/40 font-bold shadow-sm',
-      };
-    }
+  if (isLocked) {
+    return {
+      label: lang === 'en' ? '🔒 Locked (Maintenance)' : '🔒 Dikunci (Maintenance)',
+      color: 'text-rose-400 bg-rose-500/20 border-rose-500/40 font-bold shadow-sm',
+    };
   }
 
   // Server 2: AutoEmbed Ultra (Primary Default)

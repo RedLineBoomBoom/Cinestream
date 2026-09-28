@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import './index.css'
 import App from './App.tsx'
+import { ErrorBoundary } from './components/common/ErrorBoundary.tsx'
 
 import { notifyUpdateAvailable, startVersionWatchdog } from './utils/pwaUpdate'
 
@@ -118,11 +119,31 @@ if (typeof window !== 'undefined') {
     },
     true
   );
+
+  // Auto-recover from dynamic module load failure (Vite chunk 404 after fresh deploy)
+  window.addEventListener('unhandledrejection', (event) => {
+    const reason = (event?.reason?.message || event?.reason || '').toString().toLowerCase();
+    if (
+      reason.includes('failed to fetch dynamically imported module') ||
+      reason.includes('loading chunk') ||
+      reason.includes('error loading dynamically imported module')
+    ) {
+      console.warn('[Cinestream] Dynamic import failed due to outdated deployment chunk, reloading...');
+      const key = 'cinestream_chunk_recover';
+      if (!sessionStorage.getItem(key)) {
+        sessionStorage.setItem(key, '1');
+        window.location.reload();
+      }
+    }
+  });
 }
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <ServiceWorkerManager />
-    <App />
+    <ErrorBoundary>
+      <ServiceWorkerManager />
+      <App />
+    </ErrorBoundary>
   </StrictMode>,
 )
+

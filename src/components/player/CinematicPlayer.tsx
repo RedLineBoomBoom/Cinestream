@@ -657,7 +657,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
   useEffect(() => {
     hasVerifiedTimeRef.current = false;
     setHasVerifiedTime(false);
-  }, [media.id, currentEpisode?.id, activeServer.id]);
+  }, [media.id, currentEpisode?.id, activeServer?.id]);
 
   // Theater Mode State & HUD Toast
   const [internalTheaterMode, setInternalTheaterMode] = useState(false);
@@ -1062,12 +1062,14 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
     setIsResolvingServer(true);
 
     // Record the current server as failing for this media/episode session
-    failedServerIdsRef.current.add(activeServer.id);
+    if (activeServer?.id) {
+      failedServerIdsRef.current.add(activeServer.id);
+    }
 
     try {
       const result = await resolveBestServer({
         servers: availableServers,
-        currentServerId: activeServer.id,
+        currentServerId: activeServer?.id || '',
         media,
         failedServerIds: failedServerIdsRef.current,
         lang: language,
@@ -1089,7 +1091,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
     } catch (err) {
       console.warn('Smart server resolution fallback:', err);
       // Graceful fallback to next available index if probe encountered error
-      const currentIndex = availableServers.findIndex((s) => s.id === activeServer.id);
+      const currentIndex = availableServers.findIndex((s) => s.id === activeServer?.id);
       const nextIndex = (currentIndex + 1) % availableServers.length;
       const nextSrv = availableServers[nextIndex];
       if (onSelectServer) {
@@ -1098,7 +1100,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
     } finally {
       setIsResolvingServer(false);
     }
-  }, [availableServers, activeServer.id, isResolvingServer, media, language, onSelectServer, playClick]);
+  }, [availableServers, activeServer?.id, isResolvingServer, media, language, onSelectServer, playClick]);
 
   const toggleTheaterMode = useCallback(() => {
     playClick();
@@ -3648,7 +3650,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                 {/* Quick Server Switcher Pills */}
                 <div className="flex items-center gap-1 bg-cinema-950/90 backdrop-blur-md p-1 rounded-full border border-white/10 shadow-lg flex-shrink-0">
                   {availableServers.map((srv, idx) => {
-                    const isActive = srv.id === activeServer.id;
+                    const isActive = srv.id === activeServer?.id;
                     const isDirect = Boolean(srv.isDirectHls);
                     const isLocked = Boolean(srv.isLocked || srv.status === 'locked');
                     const srvNumMatch = srv.name.match(/Server (\d+)/);
@@ -3706,7 +3708,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                 </div>
 
                 {/* Server 5 PC Browser Quick Tip */}
-                {(activeServer.id.includes('videasy') || activeServer.id.includes('smashy') || activeServer.name.includes('Server 5') || activeServer.name.includes('Videasy') || activeServer.name.includes('AnyEmbed')) && (
+                {((activeServer?.id?.includes('videasy') || activeServer?.id?.includes('smashy') || activeServer?.name?.includes('Server 5') || activeServer?.name?.includes('Videasy') || activeServer?.name?.includes('AnyEmbed'))) && (
                   <div
                     className="hidden xl:flex items-center gap-1.5 bg-cyan-950/80 border border-cyan-500/40 text-cyan-200 text-[10px] px-2.5 py-1 rounded-full backdrop-blur-md shadow-md cursor-help flex-shrink-0"
                     title={
@@ -4289,7 +4291,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
           {/* Quick Server Switcher Pills in Native Player Header */}
           <div className="hidden sm:flex items-center gap-1 bg-black/60 backdrop-blur-md p-1 rounded-full border border-white/[0.12] shadow-lg flex-shrink-0">
             {availableServers.map((srv, idx) => {
-              const isActive = srv.id === activeServer.id;
+              const isActive = srv.id === activeServer?.id;
               const isDirect = Boolean(srv.isDirectHls);
               const isLocked = Boolean(srv.isLocked || srv.status === 'locked');
               const srvNumMatch = srv.name.match(/Server (\d+)/);
@@ -4351,8 +4353,8 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/60 hover:bg-white/15 border border-white/[0.12] text-xs text-slate-300 transition-all backdrop-blur-md"
             >
               <ServerIcon className="w-3 h-3 text-brand-champagne" />
-              <span className="hidden sm:inline font-light">{activeServer.name.split('•')[0]}</span>
-              <span className="text-brand-champagne font-mono text-[10px]">({activeServer.speed})</span>
+              <span className="hidden sm:inline font-light">{activeServer?.name ? activeServer.name.split('•')[0] : 'Server'}</span>
+              <span className="text-brand-champagne font-mono text-[10px]">({activeServer?.speed || 'HD'})</span>
             </button>
           )}
 

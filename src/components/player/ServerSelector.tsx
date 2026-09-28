@@ -82,14 +82,14 @@ export const ServerSelector: React.FC<ServerSelectorProps> = ({
           <div>
             <div className="flex items-center gap-2">
               <span className="font-display font-medium text-xs sm:text-sm text-white uppercase tracking-wider">
-                {formatServerName(activeServer.name, language)}
+                {formatServerName(activeServer?.name || '', language)}
               </span>
               <span className={`text-[10px] px-2.5 py-0.5 rounded-full font-sans font-medium border ${getServerBadgeInfo(activeServer, language, isAnime, isIndo).color}`}>
-                {getServerBadgeInfo(activeServer, language, isAnime, isIndo).label} • {activeServer.quality}
+                {getServerBadgeInfo(activeServer, language, isAnime, isIndo).label} • {activeServer?.quality || '1080p FHD'}
               </span>
             </div>
             <p className="text-[11px] text-slate-400 font-light mt-0.5">
-              {t('singleTransmissionNotice')} {activeServer.speed}.
+              {t('singleTransmissionNotice')} {activeServer?.speed || '18 ms'}.
             </p>
           </div>
         </div>
