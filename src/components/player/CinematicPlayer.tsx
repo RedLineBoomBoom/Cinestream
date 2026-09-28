@@ -513,6 +513,11 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
   const hasVerifiedTimeRef = useRef(false);
   const hasNudgedInitialGapRef = useRef(false);
 
+  // Double-tap gesture tracking for mobile touchscreens (PWA, mobile web, Android APK)
+  const lastTouchTapRef = useRef<{ time: number; x: number; y: number } | null>(null);
+  const touchTapTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const lastDoubleTapTimeRef = useRef<number>(0);
+
   // Solid cinematic black bars for Server 0 / native video in fullscreen mode (active by default)
   const shouldShowBlackBars = !isEmbedStream && isFullscreen && !isMiniPlayer && isCinematicBars;
 
@@ -2398,6 +2403,10 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
 
 
   const togglePlay = useCallback(() => {
+    // Ignore synthetic click event triggered right after a touch double-tap
+    if (Date.now() - lastDoubleTapTimeRef.current < 500) {
+      return;
+    }
     playClick();
     setShowSpeedMenu(false);
     setShowQualityMenu(false);
@@ -2777,6 +2786,55 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
       onFullscreenChange?.(false);
     }
   };
+
+  // Double-tap gesture detection for mobile / touch devices to toggle fullscreen
+  const handleScreenTouchEnd = useCallback((e: React.TouchEvent) => {
+    // If the touch target is an interactive control, let it handle its own click
+    const target = e.target as HTMLElement;
+    if (target.closest('button, input, select, a, [role="button"], .video-scrubber, .no-double-tap')) {
+      return;
+    }
+
+    const touch = e.changedTouches[0];
+    if (!touch) return;
+
+    const now = Date.now();
+    const prev = lastTouchTapRef.current;
+
+    if (prev) {
+      const timeDiff = now - prev.time;
+      const distX = Math.abs(touch.clientX - prev.x);
+      const distY = Math.abs(touch.clientY - prev.y);
+
+      // Double tap detected: within 40-380ms and within 50px distance
+      if (timeDiff > 40 && timeDiff < 380 && distX < 50 && distY < 50) {
+        if (touchTapTimerRef.current) {
+          clearTimeout(touchTapTimerRef.current);
+          touchTapTimerRef.current = null;
+        }
+        lastTouchTapRef.current = null;
+        lastDoubleTapTimeRef.current = now;
+
+        // Toggle Fullscreen on double tap!
+        toggleFullscreen();
+        return;
+      }
+    }
+
+    // First tap recorded
+    lastTouchTapRef.current = { time: now, x: touch.clientX, y: touch.clientY };
+
+    // Wait 300ms. If no second tap follows, execute single tap action (toggle controls)
+    if (touchTapTimerRef.current) {
+      clearTimeout(touchTapTimerRef.current);
+    }
+    touchTapTimerRef.current = setTimeout(() => {
+      setShowControls((prev) => !prev);
+      resetHideTimer();
+      lastTouchTapRef.current = null;
+      touchTapTimerRef.current = null;
+    }, 300);
+  }, [toggleFullscreen, resetHideTimer]);
 
 
 
@@ -3314,6 +3372,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
           resetHideTimer();
         }}
         onDoubleClick={isMiniPlayer ? onToggleMiniPlayer : toggleFullscreen}
+        onTouchEnd={handleScreenTouchEnd}
         className={`overflow-hidden bg-black select-none group ${
           isResizing || isDraggingPlayer
             ? 'transition-none select-none'
@@ -3928,6 +3987,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
               resetHideTimer();
             }}
             onDoubleClick={toggleFullscreen}
+            onTouchEnd={handleScreenTouchEnd}
           />
 
           <iframe
@@ -4065,6 +4125,8 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
             playsInline
             crossOrigin="anonymous"
             onClick={togglePlay}
+            onDoubleClick={toggleFullscreen}
+            onTouchEnd={handleScreenTouchEnd}
             onPlay={() => {
               setIsPlaying(true);
               setIsActivelyWatching(true);
@@ -4242,7 +4304,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
           onMouseEnter={handleControlsMouseEnter}
           onMouseLeave={handleControlsMouseLeave}
           onClick={(e) => e.stopPropagation()}
-          className={`absolute top-0 inset-x-0 p-4 sm:p-6 bg-gradient-to-b from-black/85 via-black/40 to-transparent flex items-center justify-between transition-all duration-300 z-30 ${
+          className={`absolute top-0 inset-x-0 p-3 sm:p-6 bg-gradient-to-b from-black/85 via-black/40 to-transparent flex items-center justify-between transition-all duration-300 z-30 ${
             showControls ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 -translate-y-3 pointer-events-none'
           }`}
         >
@@ -4444,6 +4506,26 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                 : (language === 'en' ? 'Sleep' : 'Tidur')}
             </span>
           </button>
+
+          {/* Quick Fullscreen Button in Top Header */}
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            onMouseEnter={playHover}
+            className={`p-1.5 rounded-full border text-xs transition-all backdrop-blur-md cursor-pointer flex items-center justify-center flex-shrink-0 ${
+              isFullscreen
+                ? 'bg-[#E50914] text-white border-red-500/50 shadow-glow-red'
+                : 'bg-black/60 hover:bg-white/15 border-white/[0.12] text-slate-300 hover:text-white'
+            }`}
+            title={isFullscreen ? t('exitFullscreen') : t('fullscreen')}
+            aria-label={isFullscreen ? t('exitFullscreen') : t('fullscreen')}
+          >
+            {isFullscreen ? (
+              <Minimize2 className="w-3.5 h-3.5 text-white" />
+            ) : (
+              <Maximize2 className="w-3.5 h-3.5 text-white" />
+            )}
+          </button>
         </div>
       </div>
       )}
@@ -4452,6 +4534,8 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
       {!isEmbedStream && !isPlaying && (
         <div
           onClick={togglePlay}
+          onDoubleClick={toggleFullscreen}
+          onTouchEnd={handleScreenTouchEnd}
           className="absolute inset-0 flex items-center justify-center cursor-pointer group/grand"
         >
           <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-black/60 border border-brand-gold/40 flex items-center justify-center backdrop-blur-md group-hover/grand:scale-110 group-hover/grand:border-brand-gold group-hover/grand:bg-black/80 transition-all shadow-2xl">
@@ -4547,7 +4631,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
           onMouseEnter={handleControlsMouseEnter}
           onMouseLeave={handleControlsMouseLeave}
           onClick={(e) => e.stopPropagation()}
-          className={`absolute bottom-0 inset-x-0 p-4 sm:p-6 bg-gradient-to-t from-black/95 via-black/60 to-transparent flex flex-col gap-3 transition-all duration-300 z-30 ${
+          className={`absolute bottom-0 inset-x-0 px-3 py-2 sm:p-6 bg-gradient-to-t from-black/95 via-black/60 to-transparent flex flex-col gap-2 sm:gap-3 transition-all duration-300 z-30 ${
             showControls ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 translate-y-3 pointer-events-none'
           }`}
         >
@@ -4587,9 +4671,9 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
           </div>
 
           {/* Buttons Row */}
-          <div className="flex items-center justify-between gap-3 pointer-events-auto">
+          <div className="flex items-center justify-between gap-1.5 sm:gap-3 pointer-events-auto w-full min-w-0">
             {/* Left Controls */}
-            <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex items-center gap-1 sm:gap-2.5 min-w-0 flex-shrink">
               {/* Previous Episode Button (Series Only) */}
               {media.type !== 'movie' && (
                 <button
@@ -4614,7 +4698,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
               <button
                 onClick={togglePlay}
                 onMouseEnter={playHover}
-                className="p-1.5 rounded-lg text-slate-200 hover:text-brand-champagne transition-all cursor-pointer"
+                className="p-1 sm:p-1.5 rounded-lg text-slate-200 hover:text-brand-champagne transition-all cursor-pointer"
                 title={isPlaying ? 'Pause' : 'Play'}
               >
                 {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5 fill-current" />}
@@ -4677,11 +4761,11 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
               </button>
 
             {/* Volume */}
-            <div className="flex items-center gap-2 group/volume">
+            <div className="flex items-center gap-1 sm:gap-2 group/volume">
               <button
                 onClick={toggleMute}
                 onMouseEnter={playHover}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-200 transition-all"
+                className="p-1 sm:p-1.5 rounded-lg text-slate-400 hover:text-slate-200 transition-all"
               >
                 {isMuted || volume === 0 ? (
                   <VolumeX className="w-4 h-4 text-brand-gold" />
@@ -4696,20 +4780,20 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                 step={0.05}
                 value={isMuted ? 0 : volume}
                 onChange={handleVolumeChange}
-                className="w-14 sm:w-20 h-1 bg-white/20 rounded-lg accent-brand-gold cursor-pointer hidden group-hover/volume:inline-block transition-all"
+                className="w-12 sm:w-20 h-1 bg-white/20 rounded-lg accent-brand-gold cursor-pointer hidden group-hover/volume:inline-block transition-all"
               />
             </div>
 
             {/* Time Counter */}
-            <div className="text-[11px] font-mono text-slate-400 font-light">
+            <div className="text-[10px] sm:text-[11px] font-mono text-slate-400 font-light whitespace-nowrap">
               <span className="text-slate-200">{formatTime(currentTime)}</span>
-              <span className="mx-1 text-slate-600">/</span>
+              <span className="mx-0.5 text-slate-600">/</span>
               <span>{formatTime(duration)}</span>
             </div>
           </div>
 
           {/* Right Controls */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
             {/* Video Quality Selector (Direct HLS / Server 0 or Native Video) */}
             {(isDirectHlsActive || qualityLevels.length > 0) && (
               <button
@@ -4721,15 +4805,15 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                   setIsSubtitleModalOpen(false);
                 }}
                 onMouseEnter={playHover}
-                className={`px-2 py-1 rounded text-xs font-mono transition-all cursor-pointer flex items-center gap-1.5 ${
+                className={`px-1.5 py-1 rounded text-xs font-mono transition-all cursor-pointer flex items-center gap-1 ${
                   showQualityMenu
                     ? 'bg-[#E50914] text-white shadow-glow-red font-bold'
                     : 'text-slate-300 hover:text-white bg-white/5 hover:bg-white/10'
                 }`}
                 title={language === 'en' ? 'Video Quality' : 'Kualitas Video'}
               >
-                <Sliders className="w-3.5 h-3.5 text-brand-gold" />
-                <span className="text-[11px] sm:text-xs">
+                <Sliders className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-brand-gold flex-shrink-0" />
+                <span className="text-[10px] sm:text-xs max-w-[55px] sm:max-w-none truncate">
                   {qualityDisplayLabel}
                 </span>
               </button>
@@ -4746,15 +4830,15 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                   setShowSpeedMenu(false);
                 }}
                 onMouseEnter={playHover}
-                className={`p-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1 border ${
+                className={`px-1.5 py-1 sm:p-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1 border ${
                   activeSubtitleTrack || isSubtitleModalOpen
                     ? 'text-brand-gold bg-brand-gold/15 border-brand-gold/30 shadow-sm'
                     : 'text-slate-300 hover:text-white bg-white/5 border-white/10 hover:bg-white/10'
                 }`}
                 title={language === 'en' ? 'Subtitles / OpenSubtitles (C)' : 'Subtitle / OpenSubtitles (C)'}
               >
-                <Subtitles className="w-4 h-4 text-brand-gold" />
-                <span className="text-[10px] font-bold font-mono">
+                <Subtitles className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-brand-gold flex-shrink-0" />
+                <span className="text-[9px] sm:text-[10px] font-bold font-mono">
                   {activeSubtitleTrack ? activeSubtitleTrack.language.toUpperCase().slice(0, 2) : 'CC'}
                 </span>
               </button>
@@ -4768,7 +4852,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                 setIsSubtitleModalOpen(false);
               }}
               onMouseEnter={playHover}
-              className="px-2 py-1 rounded text-xs font-mono text-slate-300 hover:text-white transition-all cursor-pointer"
+              className="px-1.5 py-1 rounded text-[10px] sm:text-xs font-mono text-slate-300 hover:text-white transition-all cursor-pointer hidden sm:flex items-center"
               title={t('playbackSpeed')}
             >
               {playbackRate === 1 ? '1x' : `${playbackRate}x`}
@@ -4776,15 +4860,17 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
 
             {/* Watch Party Button */}
             {onOpenWatchParty && (
-              <WatchPartyButton onClick={onOpenWatchParty} variant="compact" />
+              <div className="hidden sm:flex items-center">
+                <WatchPartyButton onClick={onOpenWatchParty} variant="compact" />
+              </div>
             )}
 
-            {/* Floating Mini Player Button (Only in normal player view) */}
+            {/* Floating Mini Player Button (Only on desktop screens) */}
             {onToggleMiniPlayer && !isFullscreen && (
               <button
                 onClick={onToggleMiniPlayer}
                 onMouseEnter={playHover}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-all cursor-pointer"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-all cursor-pointer hidden sm:flex"
                 title={t('miniPlayerTooltip')}
               >
                 <PictureInPicture2 className="w-4 h-4" />
@@ -4813,11 +4899,11 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
               </button>
             )}
 
-            {/* 🚀 Open in Full Tab Button — native video */}
+            {/* 🚀 Open in Full Tab Button — native video (Hidden on mobile since dedicated full tab button exists below) */}
             <button
               onClick={handleOpenFullTab}
               onMouseEnter={playHover}
-              className="p-1.5 rounded-lg transition-all cursor-pointer text-slate-400 hover:text-white hover:bg-white/10"
+              className="p-1.5 rounded-lg transition-all cursor-pointer text-slate-400 hover:text-white hover:bg-white/10 hidden sm:flex"
               title={t('openInFullTabTooltip')}
             >
               <ExternalLink className="w-4 h-4" />
@@ -4826,20 +4912,21 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
             <button
               onClick={toggleFullscreen}
               onMouseEnter={playHover}
-              className={`p-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
+              className={`p-1.5 sm:p-2 rounded-lg transition-all cursor-pointer flex items-center justify-center flex-shrink-0 z-10 ${
                 isFullscreen
-                  ? 'bg-[#E50914] hover:bg-[#F40612] text-white px-3 py-1 sm:py-1.5 rounded-full shadow-glow-red'
-                  : 'text-slate-400 hover:text-white hover:bg-white/10'
+                  ? 'bg-[#E50914] hover:bg-[#F40612] text-white px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full shadow-glow-red'
+                  : 'text-white hover:text-brand-gold bg-white/15 hover:bg-white/25 border border-white/20'
               }`}
               title={isFullscreen ? t('exitFullscreen') : t('fullscreen')}
+              aria-label={isFullscreen ? t('exitFullscreen') : t('fullscreen')}
             >
               {isFullscreen ? (
                 <>
-                  <Minimize2 className="w-3.5 h-3.5 text-white stroke-[2.5]" />
-                  <span className="font-sans text-xs font-semibold">{t('exitFullscreen')}</span>
+                  <Minimize2 className="w-4 h-4 text-white stroke-[2.5]" />
+                  <span className="hidden sm:inline font-sans text-xs font-semibold">{t('exitFullscreen')}</span>
                 </>
               ) : (
-                <Maximize2 className="w-4 h-4" />
+                <Maximize2 className="w-4 h-4 text-white stroke-[2.5]" />
               )}
             </button>
           </div>
