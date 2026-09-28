@@ -612,19 +612,19 @@ export function ensureDirectHlsServer(
     : `/api/stream/resolve?tmdbId=${effectiveTmdbId}&type=movie`;
 
   if (existingIdx === 0) {
-    // Already at index 0, ensure it's properly flagged as Direct HLS
+    // Already at index 0, ensure it's properly flagged as Direct HLS and UNLOCKED
     const current0 = list[0];
     list[0] = {
       ...current0,
       id: current0.id?.includes('vidsrc-buzz') ? (isTv ? `srv-direct-m3u8-s${sNum}e${epNum}` : 'srv-direct-m3u8') : current0.id,
-      name: 'Server 0 • Direct HLS (🔒 Pemeliharaan)',
+      name: 'Server 0 • Direct HLS (Bebas Iklan Native)',
       url: current0.url?.includes('/api/stream/resolve') ? current0.url : defaultDirectUrl,
       isDirectHls: true,
       isEmbed: false,
-      status: 'locked',
-      isLocked: true,
+      status: 'online',
+      isLocked: false,
       quality: current0.quality || '1080p FHD',
-      speed: 'Offline',
+      speed: '2 ms',
     };
     return list;
   }
