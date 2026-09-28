@@ -412,6 +412,10 @@ export function formatServerName(name: string, lang: 'id' | 'en' = 'id'): string
       .replace(/\(Asia & Anime\)/gi, '(Asian & Anime)')
       .replace(/\(Multi-Sumber & Failover\)/gi, '(Multi-Source & Failover)')
       .replace(/\(Multi-Sumber\)/gi, '(Multi-Source)')
+      .replace(/Server Indonesia TV/gi, 'Indonesia Cinema TV')
+      .replace(/Server Indonesia/gi, 'Indonesia Cinema')
+      .replace(/\(Videasy Sub Indo & Multi-Audio\)/gi, '(Videasy Multi-Sub & Multi-Audio)')
+      .replace(/\(Videasy Sub Indo\)/gi, '(Videasy Multi-Sub)')
       .replace(/\(Multi-Sub & Cepat\)/gi, '(Multi-Sub & Fast Stream)')
       .replace(/\(Sub Indo & Multi-Audio\)/gi, '(Multi-Sub & Multi-Audio)')
       .replace(/\(Sub Indo Multi-Host\)/gi, '(Multi-Sub Host)')
@@ -426,6 +430,10 @@ export function formatServerName(name: string, lang: 'id' | 'en' = 'id'): string
 
   // Indonesian localization
   return name
+    .replace(/Indonesia Cinema TV/gi, 'Server Indonesia TV')
+    .replace(/Indonesia Cinema/gi, 'Server Indonesia')
+    .replace(/\(Videasy Multi-Sub & Multi-Audio\)/gi, '(Videasy Sub Indo & Multi-Audio)')
+    .replace(/\(Videasy Multi-Sub\)/gi, '(Videasy Sub Indo)')
     .replace(/\(Buffer-Free 4K\)/gi, '(Anti-Macet HD)')
     .replace(/\(Buffer-Free HD\)/gi, '(Anti-Macet HD)')
     .replace(/\(Buffer-Free\)/gi, '(Anti-Macet)')
@@ -542,12 +550,29 @@ export function isIndonesianMedia(media?: Partial<MediaItem> | any): boolean {
     return true;
   }
 
-  // 4. audioTracks containing Indonesian original audio
+  // 4. spoken_languages
+  const spoken = media.spoken_languages || (media as any).spokenLanguages;
+  if (Array.isArray(spoken) && spoken.some((s: any) => {
+    if (typeof s === 'string') return s.toLowerCase() === 'id' || s.toLowerCase().includes('indonesia');
+    return s?.iso_639_1 === 'id' || String(s?.name || '').toLowerCase().includes('indonesia');
+  })) {
+    return true;
+  }
+
+  // 5. production_companies
+  const companies = media.production_companies || (media as any).productionCompanies;
+  if (Array.isArray(companies) && companies.some((c: any) => {
+    return c?.origin_country === 'ID' || String(c?.name || '').toLowerCase().includes('indonesia');
+  })) {
+    return true;
+  }
+
+  // 6. audioTracks containing Indonesian original audio
   if (Array.isArray(media.audioTracks) && media.audioTracks.some((a: string) => typeof a === 'string' && a.toLowerCase().includes('indonesia [original'))) {
     return true;
   }
 
-  // 5. Special keywords in category or genres
+  // 7. Special keywords in category or genres
   const genres = media.genres || [];
   if (Array.isArray(genres) && genres.some((g: string) => typeof g === 'string' && (g.toLowerCase().includes('sinema indonesia') || g.toLowerCase().includes('film indonesia')))) {
     return true;
@@ -621,9 +646,13 @@ export function ensureDirectHlsServer(
   const tmdbId = extractTmdbId(media, episode);
 
   const list = servers && Array.isArray(servers) ? [...servers] : [];
+  const effectiveTmdbId = tmdbId || 0;
+  const defaultDirectUrl = isTv
+    ? `/api/stream/resolve?tmdbId=${effectiveTmdbId}&type=tv&season=${sNum}&episode=${epNum}`
+    : `/api/stream/resolve?tmdbId=${effectiveTmdbId}&type=movie`;
 
-  // Check if Server 0 already exists in list
-  const existingIdx = list.findIndex(
+  // Standardize Server 0 if present or inject it at index 0
+  const existing0Idx = list.findIndex(
     (s) =>
       s.isDirectHls ||
       s.id?.includes('direct-m3u8') ||
@@ -632,33 +661,10 @@ export function ensureDirectHlsServer(
       (s.name && s.name.toLowerCase().includes('direct hls'))
   );
 
-  const effectiveTmdbId = tmdbId || 0;
-  const defaultDirectUrl = isTv
-    ? `/api/stream/resolve?tmdbId=${effectiveTmdbId}&type=tv&season=${sNum}&episode=${epNum}`
-    : `/api/stream/resolve?tmdbId=${effectiveTmdbId}&type=movie`;
-
-  if (existingIdx === 0) {
-    // Already at index 0, ensure it's properly flagged as Direct HLS and UNLOCKED
-    const current0 = list[0];
-    list[0] = {
-      ...current0,
-      id: current0.id?.includes('vidsrc-buzz') ? (isTv ? `srv-direct-m3u8-s${sNum}e${epNum}` : 'srv-direct-m3u8') : current0.id,
-      name: 'Server 0 • Direct HLS (Bebas Iklan Native)',
-      url: current0.url?.includes('/api/stream/resolve') ? current0.url : defaultDirectUrl,
-      isDirectHls: true,
-      isEmbed: false,
-      status: 'online',
-      isLocked: false,
-      quality: current0.quality || '1080p FHD',
-      speed: '2 ms',
-    };
-    return list;
-  }
-
-  if (existingIdx > 0) {
-    // Exists but not at index 0 -> move to index 0
-    const [found] = list.splice(existingIdx, 1);
-    const standardized: Server = {
+  let server0: Server;
+  if (existing0Idx >= 0) {
+    const [found] = list.splice(existing0Idx, 1);
+    server0 = {
       ...found,
       id: found.id?.includes('vidsrc-buzz') ? (isTv ? `srv-direct-m3u8-s${sNum}e${epNum}` : 'srv-direct-m3u8') : found.id,
       name: 'Server 0 • Direct HLS (Bebas Iklan Native)',
@@ -670,35 +676,125 @@ export function ensureDirectHlsServer(
       quality: found.quality || '1080p FHD',
       speed: '2 ms',
     };
-    return [standardized, ...list];
+  } else {
+    server0 = {
+      id: isTv ? `srv-direct-m3u8-s${sNum}e${epNum}` : 'srv-direct-m3u8',
+      name: 'Server 0 • Direct HLS (Bebas Iklan Native)',
+      speed: '2 ms',
+      quality: '1080p FHD',
+      url: defaultDirectUrl,
+      status: 'online',
+      isEmbed: false,
+      isDirectHls: true,
+      isLocked: false,
+    };
   }
 
-  // Not found in list: inject Server 0
-  const server0Id = isTv
-    ? `srv-direct-m3u8-s${sNum}e${epNum}`
-    : 'srv-direct-m3u8';
+  // Combine into working list starting with Server 0
+  const combined: Server[] = [server0, ...list];
 
-  const server0: Server = {
-    id: server0Id,
-    name: 'Server 0 • Direct HLS (Bebas Iklan Native)',
-    speed: '2 ms',
-    quality: '1080p FHD',
-    url: defaultDirectUrl,
-    status: 'online',
-    isEmbed: false,
-    isDirectHls: true,
-    isLocked: false,
+  // Helper to ensure canonical fleet (Server 0 through Server 6) are all present
+  if (combined.length <= 1 && effectiveTmdbId > 0) {
+    return isTv
+      ? createTvServers(effectiveTmdbId, sNum, epNum)
+      : createMovieServers(effectiveTmdbId);
+  }
+
+  // 1. Guarantee Server 5 (Server Indonesia / Videasy) is present
+  const hasServer5 = combined.some((s) => {
+    const id = (s.id || '').toLowerCase();
+    const name = (s.name || '').toLowerCase();
+    return id.includes('videasy') || id.includes('smashy') || name.includes('server 5') || name.includes('videasy') || name.includes('indonesia');
+  });
+  if (!hasServer5 && effectiveTmdbId > 0) {
+    const server5: Server = isTv
+      ? {
+          id: `srv-videasy-s${sNum}e${epNum}`,
+          name: 'Server 5 • Server Indonesia TV (Videasy Sub Indo & Multi-Audio)',
+          speed: '12 ms',
+          quality: '1080p FHD',
+          url: `https://player.videasy.net/tv/${effectiveTmdbId}/${sNum}/${epNum}?color=e50914`,
+          status: 'online',
+          isEmbed: true,
+        }
+      : {
+          id: 'srv-videasy',
+          name: 'Server 5 • Server Indonesia (Videasy Sub Indo & Multi-Audio)',
+          speed: '12 ms',
+          quality: '1080p FHD',
+          url: `https://player.videasy.net/movie/${effectiveTmdbId}?color=e50914`,
+          status: 'online',
+          isEmbed: true,
+        };
+    combined.push(server5);
+  }
+
+  // 2. Guarantee Server 6 (VCR Anime) is present
+  const hasServer6 = combined.some((s) => {
+    const id = (s.id || '').toLowerCase();
+    const name = (s.name || '').toLowerCase();
+    return id.includes('vcr') || name.includes('vcr') || name.includes('server 6');
+  });
+  if (!hasServer6 && effectiveTmdbId > 0) {
+    const server6: Server = isTv
+      ? {
+          id: `srv-vcr-s${sNum}e${epNum}`,
+          name: 'Server 6 • VCR Anime (Dub Original & Multi-Audio)',
+          speed: '7 ms',
+          quality: '1080p FHD (Audio Jepang)',
+          url: `https://streamsrcs.2embed.cc/vcr-tv?tmdb=${effectiveTmdbId}&s=${sNum}&e=${epNum}`,
+          status: 'online',
+          isEmbed: true,
+        }
+      : {
+          id: 'srv-vcr',
+          name: 'Server 6 • VCR Anime (Dub Original & Multi-Audio)',
+          speed: '7 ms',
+          quality: '1080p FHD (Audio Jepang)',
+          url: `https://streamsrcs.2embed.cc/vcr?tmdb=${effectiveTmdbId}`,
+          status: 'online',
+          isEmbed: true,
+        };
+    combined.push(server6);
+  }
+
+  // Standardize Server 5 label to clearly identify as Server Indonesia
+  const s5 = combined.find((s) => {
+    const id = (s.id || '').toLowerCase();
+    const name = (s.name || '').toLowerCase();
+    return id.includes('videasy') || id.includes('smashy') || name.includes('server 5') || name.includes('videasy');
+  });
+  if (s5 && !s5.name.toLowerCase().includes('indonesia')) {
+    s5.name = isTv
+      ? 'Server 5 • Server Indonesia TV (Videasy Sub Indo & Multi-Audio)'
+      : 'Server 5 • Server Indonesia (Videasy Sub Indo & Multi-Audio)';
+  }
+
+  // Standardize Server 6 label to VCR Anime
+  const s6 = combined.find((s) => {
+    const id = (s.id || '').toLowerCase();
+    const name = (s.name || '').toLowerCase();
+    return id.includes('vcr') || name.includes('vcr') || name.includes('server 6');
+  });
+  if (s6 && !s6.name.includes('Server 6')) {
+    s6.name = 'Server 6 • VCR Anime (Dub Original & Multi-Audio)';
+  }
+
+  // Canonical Server Ordering (Server 0, 1, 2, 3, 4, 5, 6)
+  const getServerOrder = (s: Server) => {
+    if (s.isDirectHls || (s.id && s.id.includes('direct-m3u8')) || (s.name && s.name.toLowerCase().includes('server 0'))) return 0;
+    const numMatch = (s.name || '').match(/Server (\d+)/i) || (s.id || '').match(/server[-_]?(\d+)/i);
+    if (numMatch) return parseInt(numMatch[1], 10);
+    if ((s.id || '').includes('vidsrc') && !(s.id || '').includes('vcr')) return 1;
+    if ((s.id || '').includes('autoembed')) return 2;
+    if ((s.id || '').includes('2embed')) return 3;
+    if ((s.id || '').includes('multiembed')) return 4;
+    if ((s.id || '').includes('videasy') || (s.id || '').includes('smashy') || (s.name || '').toLowerCase().includes('indonesia')) return 5;
+    if ((s.id || '').includes('vcr')) return 6;
+    return 99;
   };
 
-  if (list.length === 0) {
-    if (isTv) {
-      return createTvServers(effectiveTmdbId, sNum, epNum);
-    } else {
-      return createMovieServers(effectiveTmdbId);
-    }
-  }
-
-  return [server0, ...list];
+  return combined.sort((a, b) => getServerOrder(a) - getServerOrder(b));
 }
 
 /**
@@ -906,62 +1002,30 @@ export function getServerBadgeInfo(
     };
   }
 
-  // Direct Native HLS Stream (Server 0: Primary Default & Ad-Free)
-  if ((server as any).isDirectHls || id.includes('direct-m3u8') || name.includes('server 0') || name.includes('direct hls')) {
-    if (isAnime) {
-      return {
-        label: lang === 'en' ? '✨ Ad-Free Native (Dub Eng)' : '✨ Bebas Iklan (Dub Eng)',
-        color: 'text-emerald-300 bg-emerald-500/20 border-emerald-500/40 font-bold shadow-sm',
-      };
-    }
-    return {
-      label: lang === 'en' ? '⭐ Default (Ad-Free 1080p)' : '⭐ Default (Bebas Iklan 1080p)',
-      color: 'text-emerald-300 bg-emerald-500/20 border-emerald-500/40 font-bold shadow-sm',
-    };
-  }
-
-  // Server 2: AutoEmbed Ultra (Fast HD Alternative)
-  if (id.includes('autoembed') || name.includes('server 2')) {
-    return {
-      label: lang === 'en' ? '⚡ Ultra HD (Anti-Buffering)' : '⚡ Ultra HD (Anti-Macet)',
-      color: 'text-cyan-300 bg-cyan-500/20 border-cyan-500/40 font-bold shadow-sm',
-    };
-  }
-
-  // Direct Native HLS Stream (Ad-Free)
-  if ((server as any).isDirectHls || id.includes('direct-m3u8')) {
-    if (isAnime) {
-      return {
-        label: lang === 'en' ? '✨ Ad-Free Native (Dub Eng)' : '✨ Bebas Iklan (Dub Eng)',
-        color: 'text-emerald-300 bg-emerald-500/20 border-emerald-500/40 font-bold shadow-sm',
-      };
-    }
-    return {
-      label: lang === 'en' ? '✨ Ad-Free Native HLS' : '✨ Bebas Iklan (Native HLS)',
-      color: 'text-emerald-300 bg-emerald-500/20 border-emerald-500/40 font-bold shadow-sm',
-    };
-  }
-
-  // Server 0: VidBuzz Ultra Direct Cinema
-  if (id.includes('vidsrc-buzz') || name.includes('server 0')) {
-    return {
-      label: lang === 'en' ? '⚡ VidBuzz (Fast Cinema)' : '⚡ VidBuzz (Fast Cinema)',
-      color: 'text-amber-300 bg-amber-500/20 border-amber-500/40 font-bold shadow-sm',
-    };
-  }
-
-  // Indonesian cinema badges
+  // 1. INDONESIAN CINEMA: STRICT FIRST PRIORITY FOR INDONESIAN MEDIA
   if (isIndonesian) {
-    if (id.includes('videasy') || id.includes('smashy') || id.includes('vidsrc-pro') || name.includes('videasy') || name.includes('server 5')) {
+    if (id.includes('videasy') || id.includes('smashy') || id.includes('vidsrc-pro') || name.includes('videasy') || name.includes('server 5') || name.includes('indonesia')) {
       return {
-        label: lang === 'en' ? '🇮🇩 Indo Cinema (Primary)' : '🇮🇩 Utama Sinema Indo (Server 5)',
-        color: 'text-emerald-300 bg-emerald-500/15 border-emerald-500/30 font-bold',
+        label: lang === 'en' ? '🇮🇩 Indo Cinema (Primary)' : '🇮🇩 Server Utama (Khusus Sinema Indo)',
+        color: 'text-emerald-300 bg-emerald-500/25 border-emerald-500/45 font-bold shadow-sm',
+      };
+    }
+    if ((server as any).isDirectHls || id.includes('direct-m3u8') || name.includes('server 0') || name.includes('direct hls')) {
+      return {
+        label: lang === 'en' ? '✨ Ad-Free (Global Only)' : '✨ Bebas Iklan (Khusus Global)',
+        color: 'text-slate-400 bg-slate-500/10 border-slate-500/20',
+      };
+    }
+    if (id.includes('autoembed') || name.includes('autoembed') || name.includes('server 2')) {
+      return {
+        label: lang === 'en' ? '⚡ Global / Hollywood Only' : '⚡ Khusus Film Global',
+        color: 'text-slate-400 bg-slate-500/10 border-slate-500/20',
       };
     }
     if (id.includes('vidsrc') || name.includes('vidsrc')) {
       return {
-        label: lang === 'en' ? '🔥 Ultra Stable' : '🔥 Ultra Stabil',
-        color: 'text-amber-300 bg-amber-500/10 border-amber-500/20',
+        label: lang === 'en' ? '🔥 Ultra Stable (Backup)' : '🔥 Ultra Stabil (Cadangan)',
+        color: 'text-amber-300 bg-amber-500/15 border-amber-500/30 font-semibold',
       };
     }
     if (id.includes('multiembed') || name.includes('multiembed') || name.includes('server 4')) {
@@ -976,17 +1040,17 @@ export function getServerBadgeInfo(
         color: 'text-cyan-300 bg-cyan-500/10 border-cyan-500/20',
       };
     }
-    if (id.includes('autoembed') || name.includes('autoembed')) {
+    if (id.includes('vcr') || name.includes('vcr') || name.includes('server 6')) {
       return {
-        label: lang === 'en' ? '⚡ Global / Hollywood Only' : '⚡ Khusus Film Global',
-        color: 'text-slate-400 bg-slate-500/10 border-slate-500/20',
+        label: lang === 'en' ? '🎌 VCR Anime' : '🎌 VCR Anime',
+        color: 'text-rose-300 bg-rose-500/15 border-rose-500/30 font-semibold',
       };
     }
   }
 
-  // Anime-tailored audio and language badges
+  // 2. ANIME CINEMA: SPECIALIZED AUDIO AND DUBBING BADGES
   if (isAnime) {
-    if (id.includes('vcr') || name.includes('vcr')) {
+    if (id.includes('vcr') || name.includes('vcr') || name.includes('server 6')) {
       return {
         label: lang === 'en' ? '🇯🇵 VCR Anime (Original Dub)' : '🇯🇵 VCR Anime (Dub Original)',
         color: 'text-rose-300 bg-rose-500/20 border-rose-500/40 font-bold shadow-sm',
@@ -998,7 +1062,13 @@ export function getServerBadgeInfo(
         color: 'text-cyan-300 bg-cyan-500/15 border-cyan-500/30 font-bold',
       };
     }
-    if (id.includes('videasy') || id.includes('vidsrc-pro') || id.includes('smashy') || name.includes('videasy') || name.includes('server 5')) {
+    if ((server as any).isDirectHls || id.includes('direct-m3u8') || name.includes('server 0') || name.includes('direct hls')) {
+      return {
+        label: lang === 'en' ? '✨ Ad-Free Native (Dub Eng)' : '✨ Bebas Iklan (Dub Eng)',
+        color: 'text-emerald-300 bg-emerald-500/20 border-emerald-500/40 font-bold shadow-sm',
+      };
+    }
+    if (id.includes('videasy') || id.includes('vidsrc-pro') || id.includes('smashy') || name.includes('videasy') || name.includes('server 5') || name.includes('indonesia')) {
       return {
         label: lang === 'en' ? '⚡ Fast Multi-Sub' : '⚡ Multi-Sub Cepat',
         color: 'text-cyan-300 bg-cyan-500/15 border-cyan-500/30 font-semibold',
@@ -1018,43 +1088,56 @@ export function getServerBadgeInfo(
     }
   }
 
-  // Standard non-anime badges
-  if (id.includes('videasy') || id.includes('vidsrc-pro') || id.includes('smashy') || name.includes('videasy') || name.includes('server 5')) {
+  // 3. STANDARD HOLLYWOOD & INTERNATIONAL CINEMA BADGES
+  if ((server as any).isDirectHls || id.includes('direct-m3u8') || name.includes('server 0') || name.includes('direct hls')) {
     return {
-      label: lang === 'en' ? '🌐 Multi-Sub Fast' : '⚡ Multi-Sub Cepat',
-      color: 'text-cyan-300 bg-cyan-500/10 border-cyan-500/20',
+      label: lang === 'en' ? '⭐ Default (Ad-Free 1080p)' : '⭐ Default (Bebas Iklan 1080p)',
+      color: 'text-emerald-300 bg-emerald-500/20 border-emerald-500/40 font-bold shadow-sm',
     };
   }
+
+  if (id.includes('autoembed') || name.includes('server 2')) {
+    return {
+      label: lang === 'en' ? '⚡ Ultra HD (Anti-Buffering)' : '⚡ Ultra HD (Anti-Macet)',
+      color: 'text-cyan-300 bg-cyan-500/20 border-cyan-500/40 font-bold shadow-sm',
+    };
+  }
+
+  if (id.includes('videasy') || id.includes('vidsrc-pro') || id.includes('smashy') || name.includes('videasy') || name.includes('server 5') || name.includes('indonesia')) {
+    return {
+      label: lang === 'en' ? '🇮🇩 Server Indonesia (Sub Indo)' : '🇮🇩 Server Indonesia (Sub Indo)',
+      color: 'text-emerald-300 bg-emerald-500/15 border-emerald-500/30 font-semibold',
+    };
+  }
+
   if (id.includes('vidsrc') || name.includes('vidsrc')) {
     return {
       label: lang === 'en' ? '🔥 Ultra Stable' : '🔥 Ultra Stabil',
       color: 'text-amber-300 bg-amber-500/10 border-amber-500/20',
     };
   }
-  if (id.includes('autoembed') || name.includes('autoembed')) {
-    return {
-      label: '⚡ 60fps HD',
-      color: 'text-emerald-300 bg-emerald-500/10 border-emerald-500/20',
-    };
-  }
+
   if (id.includes('2embed') || name.includes('2embed')) {
     return {
       label: lang === 'en' ? '🌏 Asian & Anime' : '🌏 Asia & Anime',
       color: 'text-cyan-300 bg-cyan-500/10 border-cyan-500/20',
     };
   }
+
   if (id.includes('multiembed') || name.includes('multiembed') || name.includes('multistream')) {
     return {
       label: lang === 'en' ? '🛡️ Multi-Source' : '🛡️ Multi-Sumber',
       color: 'text-purple-300 bg-purple-500/10 border-purple-500/20',
     };
   }
-  if (id.includes('vcr') || name.includes('vcr')) {
+
+  if (id.includes('vcr') || name.includes('vcr') || name.includes('server 6')) {
     return {
       label: lang === 'en' ? '🎌 VCR Anime' : '🎌 VCR Anime',
       color: 'text-rose-300 bg-rose-500/15 border-rose-500/30 font-semibold',
     };
   }
+
   return {
     label: lang === 'en' ? '🔄 Backup' : '🔄 Cadangan',
     color: 'text-blue-300 bg-blue-500/10 border-blue-500/20',

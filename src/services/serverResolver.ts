@@ -105,8 +105,8 @@ export async function resolveBestServer(options: {
     if (srv.isDirectHls || id.includes('direct-m3u8')) {
       // Server 0: Real Native Direct HLS stream (ad-free, 1080p)
       baseScore += isIndo ? -120 : isAnime ? 20 : 85;
-    } else if (id.includes('videasy') || id.includes('smashy') || id.includes('vidsrc-pro') || url.includes('videasy') || url.includes('anyembed')) {
-      // Server 5: Videasy Ultra (Sub Indo & Multi-Audio) - primary hub for Indonesian cinema & series
+    } else if (id.includes('videasy') || id.includes('smashy') || id.includes('vidsrc-pro') || url.includes('videasy') || url.includes('anyembed') || (srv.name && (srv.name.toLowerCase().includes('videasy') || srv.name.toLowerCase().includes('server 5') || srv.name.toLowerCase().includes('indonesia')))) {
+      // Server 5: Server Indonesia (Sub Indo & Multi-Audio) - primary hub for Indonesian cinema & series
       baseScore += isIndo ? 95 : isAnime ? 45 : isAsian ? 45 : 40;
     } else if (id.includes('autoembed') || url.includes('autoembed')) {
       // AutoEmbed: Great for Hollywood/Western, but does not catalog Indonesian cinema/indie titles (leads to 404)
@@ -117,7 +117,7 @@ export async function resolveBestServer(options: {
     } else if (id.includes('vidsrc') || url.includes('vidsrc')) {
       // VidSrc Prime has massive global library for Hollywood, local, and worldwide titles
       baseScore += isIndo ? 55 : isAnime ? 25 : isAsian ? 45 : 75;
-    } else if (id.includes('vcr') || url.includes('vcr')) {
+    } else if (id.includes('vcr') || url.includes('vcr') || (srv.name && (srv.name.toLowerCase().includes('vcr') || srv.name.toLowerCase().includes('server 6')))) {
       // Server 6: VCR Anime specialized for Japanese animation original dubbing & multi-audio
       baseScore += isAnime ? 90 : isAsian ? 50 : 30;
     } else if (id.includes('multiembed') || url.includes('multiembed')) {

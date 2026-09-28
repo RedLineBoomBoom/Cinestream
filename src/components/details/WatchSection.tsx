@@ -1482,6 +1482,7 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
                 servers={currentServers}
                 activeServerId={activeServer?.id || ''}
                 media={activeMedia}
+                currentEpisode={currentEpisode}
                 onSelectServer={(srv) => {
                   setActiveServer(srv);
                 }}

@@ -61,7 +61,7 @@ export const createMovieServers = (tmdbId: number, _fallbackUrl?: string) => [
   },
   {
     id: 'srv-videasy',
-    name: 'Server 5 • Videasy Ultra (Sub Indo & Multi-Audio)',
+    name: 'Server 5 • Server Indonesia (Videasy Sub Indo & Multi-Audio)',
     speed: '12 ms',
     quality: '1080p FHD',
     url: `https://player.videasy.net/movie/${tmdbId}?color=e50914`,
@@ -135,7 +135,7 @@ export const createTvServers = (
   },
   {
     id: `srv-videasy-s${seasonNumber}e${episodeNumber}`,
-    name: 'Server 5 • Videasy TV (Sub Indo & Multi-Audio)',
+    name: 'Server 5 • Server Indonesia TV (Videasy Sub Indo & Multi-Audio)',
     speed: '12 ms',
     quality: '1080p FHD',
     url: `https://player.videasy.net/tv/${tmdbId}/${seasonNumber}/${episodeNumber}?color=e50914`,

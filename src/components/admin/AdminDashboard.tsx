@@ -118,7 +118,7 @@ const STREAM_SERVERS: ServerStatusItem[] = [
   { id: 'autoembed', name: 'Server 2 • AutoEmbed Ultra', url: 'https://player.autoembed.co', type: 'embed', status: 'checking' },
   { id: '2embed', name: 'Server 3 • 2Embed Cinema', url: 'https://www.2embed.cc', type: 'embed', status: 'checking' },
   { id: 'multiembed', name: 'Server 4 • MultiStream Pro', url: 'https://multiembed.mov', type: 'embed', status: 'checking' },
-  { id: 'videasy', name: 'Server 5 • Videasy Ultra Sub Indo', url: 'https://player.videasy.net', type: 'embed', status: 'checking' },
+  { id: 'videasy', name: 'Server 5 • Server Indonesia (Videasy Sub Indo)', url: 'https://player.videasy.net', type: 'embed', status: 'checking' },
   { id: 'vcr', name: 'Server 6 • VCR Anime (Dub Original)', url: 'https://streamsrcs.2embed.cc/vcr?tmdb=550', type: 'embed', status: 'checking' },
 ];
 
@@ -3673,7 +3673,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     <option value="autoembed">Server 2 • AutoEmbed Ultra</option>
                     <option value="2embed">Server 3 • 2Embed Cinema</option>
                     <option value="multiembed">Server 4 • MultiStream Pro</option>
-                    <option value="videasy">Server 5 • Videasy Ultra (Sub Indo)</option>
+                    <option value="videasy">Server 5 • Server Indonesia (Videasy Sub Indo)</option>
                     <option value="vcr">Server 6 • VCR Anime (Dub Original)</option>
                   </select>
                 </div>
@@ -3692,7 +3692,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     { id: 'autoembed', label: 'S2 • AutoEmbed' },
                     { id: '2embed', label: 'S3 • 2Embed' },
                     { id: 'multiembed', label: 'S4 • MultiStream' },
-                    { id: 'videasy', label: 'S5 • Videasy' },
+                    { id: 'videasy', label: 'S5 • Indo' },
                     { id: 'vcr', label: 'S6 • VCR Anime' },
                   ].map((s) => (
                     <button

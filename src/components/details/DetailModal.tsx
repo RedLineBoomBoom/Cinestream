@@ -285,6 +285,7 @@ export const DetailModal: React.FC<DetailModalProps> = ({
               servers={currentServers}
               activeServerId={activeServer?.id || ''}
               media={media}
+              currentEpisode={currentEpisode}
               onSelectServer={(srv) => setActiveServer(srv)}
             />
           </div>

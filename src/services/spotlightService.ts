@@ -1,6 +1,6 @@
 import { supabase, isSupabaseConfigured } from './supabase';
 import type { MediaItem } from '../types/media';
-import { createMovieServers } from '../data/mockCatalog';
+import { createMovieServers, createTvServers } from '../data/mockCatalog';
 
 export type SpotlightBadgeColor = 'amber' | 'red' | 'purple' | 'emerald' | 'cyan';
 
@@ -459,7 +459,7 @@ export function spotlightItemToMediaItem(spotlight: SpotlightItem): MediaItem {
     country: 'International',
     director: spotlight.director || 'Cinestream Editor Choice',
     cast: [],
-    servers: isMovie ? createMovieServers(rawTmdbId) : [],
+    servers: isMovie ? createMovieServers(rawTmdbId) : createTvServers(rawTmdbId, 1, 1),
     seasons: !isMovie ? [] : undefined,
     trailerUrl: spotlight.trailerUrl,
     trailerYoutubeKey: spotlight.trailerYoutubeKey,

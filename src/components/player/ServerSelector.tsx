@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
-import type { Server, MediaItem } from '../../types/media';
+import type { Server, MediaItem, Episode } from '../../types/media';
 import { Server as ServerIcon, ShieldCheck, Loader2, Lock } from 'lucide-react';
 import { useSound } from '../../context/SoundContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -20,6 +20,7 @@ interface ServerSelectorProps {
   onSelectServer: (server: Server) => void;
   isLoading?: boolean;
   media?: Partial<MediaItem> | null;
+  currentEpisode?: Partial<Episode> | null;
 }
 
 export const ServerSelector: React.FC<ServerSelectorProps> = ({
@@ -28,6 +29,7 @@ export const ServerSelector: React.FC<ServerSelectorProps> = ({
   onSelectServer,
   isLoading = false,
   media,
+  currentEpisode,
 }) => {
   const { playClick, playHover } = useSound();
   const { t, language } = useLanguage();
@@ -37,10 +39,10 @@ export const ServerSelector: React.FC<ServerSelectorProps> = ({
   const isIndo = isIndonesianMedia(media);
   const isAnime = isAnimeMedia(media);
 
-  // Guarantee that Server 0 (Direct HLS) is ALWAYS present at index 0
+  // Guarantee that Server 0 (Direct HLS), Server 5 (Server Indonesia), and Server 6 (VCR Anime) are ALWAYS present
   const effectiveServers = useMemo(() => {
-    return ensureDirectHlsServer(servers, media);
-  }, [servers, media]);
+    return ensureDirectHlsServer(servers, media, currentEpisode);
+  }, [servers, media, currentEpisode]);
 
   const activeServer =
     effectiveServers.find((s) => s.id === activeServerId) ||

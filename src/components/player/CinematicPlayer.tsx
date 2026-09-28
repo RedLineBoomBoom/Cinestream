@@ -446,6 +446,9 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
     });
   }, [language, playClick]);
 
+  const isIndo = isIndonesianMedia(media);
+  const isAnime = isAnimeMedia(media);
+
   // Available servers for failover and quick switching
   const rawAvailableServers = servers || currentEpisode?.servers || media.servers || [activeServer];
   const availableServers = React.useMemo(() => {
@@ -3711,7 +3714,13 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                     const isDirect = Boolean(srv.isDirectHls);
                     const isLocked = Boolean(srv.isLocked || srv.status === 'locked');
                     const srvNumMatch = srv.name.match(/Server (\d+)/);
-                    const label = isLocked ? '🔒 S0' : isDirect ? '⚡ Direct' : `S${srvNumMatch ? srvNumMatch[1] : idx}`;
+                    const srvNum = srvNumMatch ? srvNumMatch[1] : String(idx);
+                    let label = isLocked ? '🔒 S0' : isDirect ? '⚡ Direct' : `S${srvNum}`;
+                    if (isIndo && (srvNum === '5' || srv.id.includes('videasy') || srv.name.toLowerCase().includes('videasy') || srv.name.toLowerCase().includes('indonesia'))) {
+                      label = '🇮🇩 S5 Indo';
+                    } else if (isAnime && (srvNum === '6' || srv.id.includes('vcr') || srv.name.toLowerCase().includes('vcr'))) {
+                      label = '🇯🇵 S6 Anime';
+                    }
                     const localizedName = formatServerName(srv.name, language);
                     const cleanName = localizedName.split('•')[1]?.trim() || localizedName;
                     return (
@@ -4357,7 +4366,13 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
               const isDirect = Boolean(srv.isDirectHls);
               const isLocked = Boolean(srv.isLocked || srv.status === 'locked');
               const srvNumMatch = srv.name.match(/Server (\d+)/);
-              const label = isLocked ? '🔒 S0' : isDirect ? '⚡ Direct' : `S${srvNumMatch ? srvNumMatch[1] : idx}`;
+              const srvNum = srvNumMatch ? srvNumMatch[1] : String(idx);
+              let label = isLocked ? '🔒 S0' : isDirect ? '⚡ Direct' : `S${srvNum}`;
+              if (isIndo && (srvNum === '5' || srv.id.includes('videasy') || srv.name.toLowerCase().includes('videasy') || srv.name.toLowerCase().includes('indonesia'))) {
+                label = '🇮🇩 S5 Indo';
+              } else if (isAnime && (srvNum === '6' || srv.id.includes('vcr') || srv.name.toLowerCase().includes('vcr'))) {
+                label = '🇯🇵 S6 Anime';
+              }
               const localizedName = formatServerName(srv.name, language);
               const cleanName = localizedName.split('•')[1]?.trim() || localizedName;
               return (
