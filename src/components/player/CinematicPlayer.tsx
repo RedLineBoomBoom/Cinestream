@@ -505,7 +505,8 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
   const [volume, setVolume] = useState(1.0);   // Always max by default
   const [isMuted, setIsMuted] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [isPortraitFullscreen, setIsPortraitFullscreen] = useState(false);
+  const isPortraitFullscreen = false;
+  const setIsPortraitFullscreen = (_val?: boolean) => {};
   const [showControls, setShowControls] = useState(true);
   const [playbackRate, setPlaybackRate] = useState(1);
   const [isBuffering, setIsBuffering] = useState(false);
@@ -2705,59 +2706,25 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
       const inPortrait = isMobilePortrait();
 
       if (inPortrait) {
-        // === MOBILE PORTRAIT PATH ===
-        // Step 1: Immediately activate CSS landscape rotation (works on ALL browsers incl. iOS Safari)
-        setIsPortraitFullscreen(true);
-        setIsFullscreen(true);
-        onFullscreenChange?.(true);
-
-        // Step 2: Also try orientation lock as enhancement — if it works,
-        //         device physically rotates and we clear the CSS rotation.
+        // Try orientation lock to landscape on supported devices (Android Chrome/PWA/APK)
         if ((screen.orientation as any)?.lock) {
-          (screen.orientation as any).lock('landscape').then(() => {
-            // Device rotated — remove CSS rotation, let native fullscreen handle it
-            setIsPortraitFullscreen(false);
-            if (elem.requestFullscreen) {
-              elem.requestFullscreen().catch(() => {
-                // Native fs rejected — keep CSS rotation active
-                setIsPortraitFullscreen(true);
-              });
-            }
-          }).catch(() => {
-            // Lock rejected — CSS rotation already active, no further action needed
-          });
+          (screen.orientation as any).lock('landscape').catch(() => {});
         }
-        // Also try native fullscreen in background (will trigger fullscreenchange event)
-        if (elem.requestFullscreen) {
-          elem.requestFullscreen().then(() => {
-            // Native fullscreen granted — if device also rotated to landscape, clear CSS rotation
-            const nowLandscape = window.innerWidth > window.innerHeight;
-            if (nowLandscape) setIsPortraitFullscreen(false);
-          }).catch(() => {
-            // Native fs blocked (iOS) — CSS rotation handles it, already active
-          });
-        } else if ((elem as any).webkitRequestFullscreen) {
-          try { (elem as any).webkitRequestFullscreen(); } catch {}
-        }
+      }
 
-      } else {
-        // === DESKTOP / ALREADY LANDSCAPE PATH ===
-        setIsPortraitFullscreen(false);
-        if (elem.requestFullscreen) {
-          elem.requestFullscreen().catch(() => {
-            setIsFullscreen(true);
-            onFullscreenChange?.(true);
-          });
-        } else if ((elem as any).webkitRequestFullscreen) {
-          (elem as any).webkitRequestFullscreen();
-        } else if ((elem as any).mozRequestFullScreen) {
-          (elem as any).mozRequestFullScreen();
-        } else if ((elem as any).msRequestFullscreen) {
-          (elem as any).msRequestFullscreen();
-        } else {
+      setIsFullscreen(true);
+      onFullscreenChange?.(true);
+
+      if (elem.requestFullscreen) {
+        elem.requestFullscreen().catch(() => {
           setIsFullscreen(true);
-          onFullscreenChange?.(true);
-        }
+        });
+      } else if ((elem as any).webkitRequestFullscreen) {
+        try { (elem as any).webkitRequestFullscreen(); } catch {}
+      } else if ((elem as any).mozRequestFullScreen) {
+        try { (elem as any).mozRequestFullScreen(); } catch {}
+      } else if ((elem as any).msRequestFullscreen) {
+        try { (elem as any).msRequestFullscreen(); } catch {}
       }
 
     } else {
@@ -2809,8 +2776,8 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
       const distX = Math.abs(touch.clientX - prev.x);
       const distY = Math.abs(touch.clientY - prev.y);
 
-      // Double tap detected: within 40-380ms and within 50px distance
-      if (timeDiff > 40 && timeDiff < 380 && distX < 50 && distY < 50) {
+      // Double tap detected: within 40-450ms and within 60px distance
+      if (timeDiff > 40 && timeDiff < 450 && distX < 60 && distY < 60) {
         if (touchTapTimerRef.current) {
           clearTimeout(touchTapTimerRef.current);
           touchTapTimerRef.current = null;
@@ -2827,25 +2794,49 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
     // First tap recorded
     lastTouchTapRef.current = { time: now, x: touch.clientX, y: touch.clientY };
 
-    // Wait 300ms. If no second tap follows, execute single tap action:
-    // Always SHOW controls (never hide on single tap so user can interact with buttons).
-    // If controls are already visible, extend the hide timer so they stay for 4 more seconds.
+    // Single tap action:
+    // Always SHOW controls (never pause/play the video on screen tap).
+    setShowControls(true);
+    resetHideTimer();
+
     if (touchTapTimerRef.current) {
       clearTimeout(touchTapTimerRef.current);
     }
     touchTapTimerRef.current = setTimeout(() => {
-      setShowControls(true);
-      // Give user 4 seconds to tap a button before controls auto-hide
-      if (controlsTimeoutRef.current) clearTimeout(controlsTimeoutRef.current);
-      controlsTimeoutRef.current = setTimeout(() => {
-        setShowControls(false);
-        setShowSpeedMenu(false);
-        setShowQualityMenu(false);
-      }, 4000);
       lastTouchTapRef.current = null;
       touchTapTimerRef.current = null;
-    }, 300);
+    }, 450);
   }, [toggleFullscreen, resetHideTimer]);
+
+  // Prevent manual pinch-to-zoom gestures on mobile inside the video player
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const preventPinchZoom = (e: TouchEvent) => {
+      if (e.touches && e.touches.length > 1) {
+        e.preventDefault();
+      }
+    };
+
+    const preventGesture = (e: Event) => {
+      e.preventDefault();
+    };
+
+    container.addEventListener('touchstart', preventPinchZoom, { passive: false });
+    container.addEventListener('touchmove', preventPinchZoom, { passive: false });
+    container.addEventListener('gesturestart', preventGesture, { passive: false });
+    container.addEventListener('gesturechange', preventGesture, { passive: false });
+    container.addEventListener('gestureend', preventGesture, { passive: false });
+
+    return () => {
+      container.removeEventListener('touchstart', preventPinchZoom);
+      container.removeEventListener('touchmove', preventPinchZoom);
+      container.removeEventListener('gesturestart', preventGesture);
+      container.removeEventListener('gesturechange', preventGesture);
+      container.removeEventListener('gestureend', preventGesture);
+    };
+  }, []);
 
 
 
@@ -3344,17 +3335,6 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
 
   return (
     <div className={isMiniPlayer ? 'contents' : 'space-y-3 w-full'}>
-      {/* Black backdrop for CSS-rotated portrait fullscreen */}
-      {isPortraitFullscreen && isFullscreen && (
-        <div
-          className="fixed inset-0 z-[9998] bg-black"
-          onClick={() => {
-            setIsPortraitFullscreen(false);
-            setIsFullscreen(false);
-            onFullscreenChange?.(false);
-          }}
-        />
-      )}
       <div
         ref={containerRef}
         data-miniplayer={isMiniPlayer ? 'true' : 'false'}
@@ -3400,7 +3380,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
             : 'transition-[border-color,box-shadow] duration-200'
         } ${
           isFullscreen
-            ? `fixed inset-0 z-[9999] rounded-none border-none ${isPortraitFullscreen ? '' : 'w-screen h-screen w-[100dvw] h-[100dvh] aspect-auto'} ${!showControls && !isPartyInteracting ? 'cursor-none' : 'cursor-default'}`
+            ? `fixed inset-0 z-[9999] rounded-none border-none w-screen h-screen w-[100dvw] h-[100dvh] aspect-auto ${!showControls && !isPartyInteracting ? 'cursor-none' : 'cursor-default'}`
             : isMiniPlayer
             ? `fixed z-[280] aspect-video rounded-2xl shadow-2xl border-2 ${
                 activeSnapCorner ? 'border-brand-gold shadow-glow-gold' : 'border-brand-gold/60 shadow-black/95'
@@ -3413,22 +3393,9 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
         }`}
         style={{
           containerType: 'inline-size',
-          ...(isFullscreen && isPortraitFullscreen
-            ? {
-                // CSS rotation fallback: rotate player 90° to simulate landscape on portrait mobile
-                position: 'fixed',
-                top: '50%',
-                left: '50%',
-                width: '100vh',
-                height: '100vw',
-                maxWidth: '100vh',
-                maxHeight: '100vw',
-                transform: 'translate(-50%, -50%) rotate(90deg)',
-                transformOrigin: 'center center',
-                zIndex: 9999,
-              }
-            : isFullscreen
-            ? { position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, width: '100vw', height: '100vh', zIndex: 9999 }
+          touchAction: 'manipulation',
+          ...(isFullscreen
+            ? { position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, width: '100vw', height: '100dvh', zIndex: 9999 }
             : isMiniPlayer
             ? {
                 position: 'fixed',
@@ -4141,9 +4108,11 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
             preload="auto"
             playsInline
             crossOrigin="anonymous"
-            onClick={togglePlay}
+            onClick={() => {
+              setShowControls(true);
+              resetHideTimer();
+            }}
             onDoubleClick={toggleFullscreen}
-            onTouchEnd={handleScreenTouchEnd}
             onPlay={() => {
               setIsPlaying(true);
               setIsActivelyWatching(true);
@@ -4529,15 +4498,19 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
 
       {/* Center Grand Play Icon (For native HTML5 stream) */}
       {!isEmbedStream && !isPlaying && (
-        <div
-          onClick={togglePlay}
-          onDoubleClick={toggleFullscreen}
-          onTouchEnd={handleScreenTouchEnd}
-          className="absolute inset-0 flex items-center justify-center cursor-pointer group/grand"
-        >
-          <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-black/60 border border-brand-gold/40 flex items-center justify-center backdrop-blur-md group-hover/grand:scale-110 group-hover/grand:border-brand-gold group-hover/grand:bg-black/80 transition-all shadow-2xl">
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-20">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              playClick();
+              togglePlay();
+            }}
+            aria-label="Play"
+            className="pointer-events-auto w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-black/60 border border-brand-gold/40 flex items-center justify-center backdrop-blur-md hover:scale-110 hover:border-brand-gold hover:bg-black/80 transition-all shadow-2xl cursor-pointer"
+          >
             <Play className="w-7 h-7 sm:w-8 sm:h-8 ml-1 fill-white" />
-          </div>
+          </button>
         </div>
       )}
 
@@ -4668,16 +4641,16 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
           </div>
 
           {/* Buttons Row */}
-          <div className="flex items-center justify-between gap-1.5 sm:gap-3 pointer-events-auto w-full min-w-0">
+          <div className="flex items-center justify-between gap-1 sm:gap-3 pointer-events-auto w-full min-w-0 overflow-x-clip">
             {/* Left Controls */}
-            <div className="flex items-center gap-1 sm:gap-2.5 min-w-0 flex-shrink">
+            <div className="flex items-center gap-1 sm:gap-2 shrink-0">
               {/* Previous Episode Button (Series Only) */}
               {media.type !== 'movie' && (
                 <button
                   onClick={triggerPrevEpisode}
                   disabled={!prevEpisode}
                   onMouseEnter={playHover}
-                  className={`p-1.5 rounded-lg transition-all ${
+                  className={`p-1 sm:p-1.5 rounded-lg transition-all ${
                     prevEpisode
                       ? 'text-slate-300 hover:text-brand-champagne hover:scale-105 active:scale-95 cursor-pointer'
                       : 'text-slate-600 cursor-not-allowed opacity-30'
@@ -4707,7 +4680,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                   onClick={triggerNextEpisode}
                   disabled={!nextEpisode}
                   onMouseEnter={playHover}
-                  className={`p-1.5 rounded-lg transition-all ${
+                  className={`p-1 sm:p-1.5 rounded-lg transition-all ${
                     nextEpisode
                       ? 'text-slate-300 hover:text-brand-champagne hover:scale-105 active:scale-95 cursor-pointer'
                       : 'text-slate-600 cursor-not-allowed opacity-30'
@@ -4782,15 +4755,17 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
             </div>
 
             {/* Time Counter */}
-            <div className="text-[10px] sm:text-[11px] font-mono text-slate-400 font-light whitespace-nowrap">
+            <div className="text-[10px] sm:text-[11px] font-mono text-slate-400 font-light whitespace-nowrap shrink-0">
               <span className="text-slate-200">{formatTime(currentTime)}</span>
-              <span className="mx-0.5 text-slate-600">/</span>
-              <span>{formatTime(duration)}</span>
+              <span className="hidden xs:inline">
+                <span className="mx-0.5 text-slate-600">/</span>
+                <span>{formatTime(duration)}</span>
+              </span>
             </div>
           </div>
 
           {/* Right Controls */}
-          <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             {/* Video Quality Selector (Direct HLS / Server 0 or Native Video) */}
             {(isDirectHlsActive || qualityLevels.length > 0) && (
               <button
@@ -4810,7 +4785,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                 title={language === 'en' ? 'Video Quality' : 'Kualitas Video'}
               >
                 <Sliders className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-brand-gold flex-shrink-0" />
-                <span className="text-[10px] sm:text-xs max-w-[55px] sm:max-w-none truncate">
+                <span className="text-[10px] sm:text-xs max-w-[42px] sm:max-w-none truncate">
                   {qualityDisplayLabel}
                 </span>
               </button>
