@@ -3650,30 +3650,48 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                   {availableServers.map((srv, idx) => {
                     const isActive = srv.id === activeServer.id;
                     const isDirect = Boolean(srv.isDirectHls);
+                    const isLocked = Boolean(srv.isLocked || srv.status === 'locked');
                     const srvNumMatch = srv.name.match(/Server (\d+)/);
-                    const label = isDirect ? '⚡ Direct' : `S${srvNumMatch ? srvNumMatch[1] : idx}`;
+                    const label = isLocked ? '🔒 S0' : isDirect ? '⚡ Direct' : `S${srvNumMatch ? srvNumMatch[1] : idx}`;
                     const localizedName = formatServerName(srv.name, language);
                     const cleanName = localizedName.split('•')[1]?.trim() || localizedName;
                     return (
                       <button
                         key={srv.id}
                         onClick={() => {
+                          if (isLocked) {
+                            playHover();
+                            if (theaterToastTimeoutRef.current) clearTimeout(theaterToastTimeoutRef.current);
+                            setTheaterToast(
+                              language === 'en'
+                                ? 'Server 0 is temporarily locked for maintenance. Please use Server 2.'
+                                : 'Server 0 sedang dikunci untuk pemeliharaan. Silakan gunakan Server 2.'
+                            );
+                            theaterToastTimeoutRef.current = setTimeout(() => setTheaterToast(null), 2500);
+                            return;
+                          }
                           playClick();
                           onSelectServer?.(srv);
                           if (theaterToastTimeoutRef.current) clearTimeout(theaterToastTimeoutRef.current);
                           setTheaterToast(`${t('switchedToServer') || 'Beralih ke'} ${cleanName}`);
                           theaterToastTimeoutRef.current = setTimeout(() => setTheaterToast(null), 2200);
                         }}
-                        className={`flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-medium transition-all cursor-pointer whitespace-nowrap ${
-                          isActive
-                            ? isDirect
-                              ? 'bg-emerald-600 text-white font-bold shadow-lg shadow-emerald-500/30 border border-emerald-400/50'
-                              : 'bg-[#E50914] text-white font-bold shadow-glow-red'
-                            : isDirect
-                              ? 'bg-emerald-950/40 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/20'
-                              : 'hover:bg-white/15 text-slate-300'
+                        className={`flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-medium transition-all whitespace-nowrap ${
+                          isLocked
+                            ? 'bg-rose-950/30 border border-rose-500/20 text-slate-500 opacity-60 cursor-not-allowed hover:bg-rose-950/50'
+                            : isActive
+                              ? isDirect
+                                ? 'bg-emerald-600 text-white font-bold shadow-lg shadow-emerald-500/30 border border-emerald-400/50 cursor-pointer'
+                                : 'bg-[#E50914] text-white font-bold shadow-glow-red cursor-pointer'
+                              : isDirect
+                                ? 'bg-emerald-950/40 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/20 cursor-pointer'
+                                : 'hover:bg-white/15 text-slate-300 cursor-pointer'
                         }`}
-                        title={`${formatServerName(srv.name, language)} (${srv.quality})`}
+                        title={
+                          isLocked
+                            ? (language === 'en' ? 'Server 0 is locked for maintenance' : 'Server 0 sedang dikunci untuk pemeliharaan')
+                            : `${formatServerName(srv.name, language)} (${srv.quality})`
+                        }
                       >
                         {isActive && <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />}
                         <span>{label}</span>
@@ -4273,30 +4291,48 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
             {availableServers.map((srv, idx) => {
               const isActive = srv.id === activeServer.id;
               const isDirect = Boolean(srv.isDirectHls);
+              const isLocked = Boolean(srv.isLocked || srv.status === 'locked');
               const srvNumMatch = srv.name.match(/Server (\d+)/);
-              const label = isDirect ? '⚡ Direct' : `S${srvNumMatch ? srvNumMatch[1] : idx}`;
+              const label = isLocked ? '🔒 S0' : isDirect ? '⚡ Direct' : `S${srvNumMatch ? srvNumMatch[1] : idx}`;
               const localizedName = formatServerName(srv.name, language);
               const cleanName = localizedName.split('•')[1]?.trim() || localizedName;
               return (
                 <button
                   key={srv.id}
                   onClick={() => {
+                    if (isLocked) {
+                      playHover();
+                      if (theaterToastTimeoutRef.current) clearTimeout(theaterToastTimeoutRef.current);
+                      setTheaterToast(
+                        language === 'en'
+                          ? 'Server 0 is temporarily locked for maintenance. Please use Server 2.'
+                          : 'Server 0 sedang dikunci untuk pemeliharaan. Silakan gunakan Server 2.'
+                      );
+                      theaterToastTimeoutRef.current = setTimeout(() => setTheaterToast(null), 2500);
+                      return;
+                    }
                     playClick();
                     onSelectServer?.(srv);
                     if (theaterToastTimeoutRef.current) clearTimeout(theaterToastTimeoutRef.current);
                     setTheaterToast(`${t('switchedToServer') || 'Beralih ke'} ${cleanName}`);
                     theaterToastTimeoutRef.current = setTimeout(() => setTheaterToast(null), 2200);
                   }}
-                  className={`flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-medium transition-all cursor-pointer whitespace-nowrap ${
-                    isActive
-                      ? isDirect
-                        ? 'bg-emerald-600 text-white font-bold shadow-lg shadow-emerald-500/30 border border-emerald-400/50'
-                        : 'bg-[#E50914] text-white font-bold shadow-glow-red'
-                      : isDirect
-                        ? 'bg-emerald-950/40 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/20'
-                        : 'hover:bg-white/15 text-slate-300'
+                  className={`flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-medium transition-all whitespace-nowrap ${
+                    isLocked
+                      ? 'bg-rose-950/30 border border-rose-500/20 text-slate-500 opacity-60 cursor-not-allowed hover:bg-rose-950/50'
+                      : isActive
+                        ? isDirect
+                          ? 'bg-emerald-600 text-white font-bold shadow-lg shadow-emerald-500/30 border border-emerald-400/50 cursor-pointer'
+                          : 'bg-[#E50914] text-white font-bold shadow-glow-red cursor-pointer'
+                        : isDirect
+                          ? 'bg-emerald-950/40 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/20 cursor-pointer'
+                          : 'hover:bg-white/15 text-slate-300 cursor-pointer'
                   }`}
-                  title={`${formatServerName(srv.name, language)} (${srv.quality})`}
+                  title={
+                    isLocked
+                      ? (language === 'en' ? 'Server 0 is locked for maintenance' : 'Server 0 sedang dikunci untuk pemeliharaan')
+                      : `${formatServerName(srv.name, language)} (${srv.quality})`
+                  }
                 >
                   {isActive && <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />}
                   <span>{label}</span>

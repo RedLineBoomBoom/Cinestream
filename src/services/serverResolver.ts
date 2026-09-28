@@ -81,13 +81,18 @@ export async function resolveBestServer(options: {
     genreStr.includes('asia') ||
     media?.type === 'drama';
 
-  // 2. Candidate pool filtering (exclude currently failing server and marked failures)
-  let candidates = servers.filter((s) => s.id !== currentServerId && !failedServerIds.has(s.id));
+  // 2. Candidate pool filtering (exclude currently failing server, marked failures, and locked servers)
+  let candidates = servers.filter(
+    (s) => s.id !== currentServerId && !failedServerIds.has(s.id) && !s.isLocked && s.status !== 'locked'
+  );
   if (candidates.length === 0) {
-    // If all alternatives were exhausted, reset failed history except currently active
-    candidates = servers.filter((s) => s.id !== currentServerId);
+    // If all alternatives were exhausted, reset failed history except currently active and locked
+    candidates = servers.filter((s) => s.id !== currentServerId && !s.isLocked && s.status !== 'locked');
     if (candidates.length === 0) {
-      candidates = [...servers];
+      candidates = servers.filter((s) => !s.isLocked && s.status !== 'locked');
+      if (candidates.length === 0) {
+        candidates = [...servers];
+      }
     }
   }
 

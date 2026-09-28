@@ -4,9 +4,10 @@ export interface Server {
   speed: string;
   quality: string;
   url: string;
-  status: 'online' | 'busy';
+  status: 'online' | 'busy' | 'locked';
   isEmbed?: boolean;
   isDirectHls?: boolean;
+  isLocked?: boolean;
 }
 
 export interface Episode {

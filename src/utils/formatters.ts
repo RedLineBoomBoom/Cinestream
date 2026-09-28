@@ -617,13 +617,14 @@ export function ensureDirectHlsServer(
     list[0] = {
       ...current0,
       id: current0.id?.includes('vidsrc-buzz') ? (isTv ? `srv-direct-m3u8-s${sNum}e${epNum}` : 'srv-direct-m3u8') : current0.id,
-      name: 'Server 0 • Direct HLS (Bebas Iklan Native)',
+      name: 'Server 0 • Direct HLS (🔒 Pemeliharaan)',
       url: current0.url?.includes('/api/stream/resolve') ? current0.url : defaultDirectUrl,
       isDirectHls: true,
       isEmbed: false,
-      status: 'online',
+      status: 'locked',
+      isLocked: true,
       quality: current0.quality || '1080p FHD',
-      speed: current0.speed || '2 ms',
+      speed: 'Offline',
     };
     return list;
   }
@@ -634,13 +635,14 @@ export function ensureDirectHlsServer(
     const standardized: Server = {
       ...found,
       id: found.id?.includes('vidsrc-buzz') ? (isTv ? `srv-direct-m3u8-s${sNum}e${epNum}` : 'srv-direct-m3u8') : found.id,
-      name: 'Server 0 • Direct HLS (Bebas Iklan Native)',
+      name: 'Server 0 • Direct HLS (🔒 Pemeliharaan)',
       url: found.url?.includes('/api/stream/resolve') ? found.url : defaultDirectUrl,
       isDirectHls: true,
       isEmbed: false,
-      status: 'online',
+      status: 'locked',
+      isLocked: true,
       quality: found.quality || '1080p FHD',
-      speed: found.speed || '2 ms',
+      speed: 'Offline',
     };
     return [standardized, ...list];
   }
@@ -652,13 +654,14 @@ export function ensureDirectHlsServer(
 
   const server0: Server = {
     id: server0Id,
-    name: 'Server 0 • Direct HLS (Bebas Iklan Native)',
-    speed: '2 ms',
+    name: 'Server 0 • Direct HLS (🔒 Pemeliharaan)',
+    speed: 'Offline',
     quality: '1080p FHD',
     url: defaultDirectUrl,
-    status: 'online',
+    status: 'locked',
     isEmbed: false,
     isDirectHls: true,
+    isLocked: true,
   };
 
   if (list.length === 0) {
@@ -733,88 +736,100 @@ export function getDefaultServer(
   const rawList = servers && servers.length > 0 ? servers : (fallback && fallback.length > 0 ? fallback : []);
   const list = ensureDirectHlsServer(rawList, media);
 
+  // Helper check for unlocked server
+  const isUnlocked = (s: Server) => !s.isLocked && s.status !== 'locked';
+
   // 1. PRIORITAS UTAMA KHUSUS Film & Series Indonesia:
-  // Film & Series Indonesia tidak didukung oleh ekstraksi Direct HLS (2embed/swish),
-  // melainkan mengandalkan Server 5 (Videasy Ultra: Sub Indo & Multi-Audio) sebagai andalan utama.
   if (isIndonesianMedia(media)) {
     const server5 = list.find((s) => {
       const id = (s.id || '').toLowerCase();
       const name = (s.name || '').toLowerCase();
-      return id.includes('videasy') || id.includes('smashy') || id.includes('vidsrc-pro') || name.includes('server 5') || name.includes('server-5') || id.includes('server-5') || name.includes('videasy');
+      return (id.includes('videasy') || id.includes('smashy') || id.includes('vidsrc-pro') || name.includes('server 5') || name.includes('server-5') || id.includes('server-5') || name.includes('videasy')) && isUnlocked(s);
     });
     if (server5) return server5;
+
+    const server2 = list.find((s) => {
+      const id = (s.id || '').toLowerCase();
+      const name = (s.name || '').toLowerCase();
+      return (id.includes('autoembed') || name.includes('server 2') || name.includes('server-2')) && isUnlocked(s);
+    });
+    if (server2) return server2;
 
     const server1 = list.find((s) => {
       const id = (s.id || '').toLowerCase();
       const name = (s.name || '').toLowerCase();
-      return id.includes('vidsrc') || name.includes('server 1') || name.includes('server-1');
+      return (id.includes('vidsrc') || name.includes('server 1') || name.includes('server-1')) && isUnlocked(s);
     });
     if (server1) return server1;
 
     const server4 = list.find((s) => {
       const id = (s.id || '').toLowerCase();
       const name = (s.name || '').toLowerCase();
-      return id.includes('multiembed') || name.includes('server 4') || name.includes('server-4');
+      return (id.includes('multiembed') || name.includes('server 4') || name.includes('server-4')) && isUnlocked(s);
     });
     if (server4) return server4;
-
-    const server3 = list.find((s) => {
-      const id = (s.id || '').toLowerCase();
-      const name = (s.name || '').toLowerCase();
-      return id.includes('2embed') || name.includes('server 3') || name.includes('server-3');
-    });
-    if (server3) return server3;
   }
 
-  // 2. KHUSUS Anime: Prioritaskan Server 6 (VCR Anime: Dub Original Jepang), lalu Server 3 (2Embed), lalu Server 5
+  // 2. KHUSUS Anime:
   if (isAnimeMedia(media)) {
     const serverVcr = list.find((s) => {
       const id = (s.id || '').toLowerCase();
       const name = (s.name || '').toLowerCase();
-      return id.includes('vcr') || name.includes('vcr') || name.includes('server 6') || name.includes('server 7');
+      return (id.includes('vcr') || name.includes('vcr') || name.includes('server 6') || name.includes('server 7')) && isUnlocked(s);
     });
     if (serverVcr) return serverVcr;
+
+    const server2 = list.find((s) => {
+      const id = (s.id || '').toLowerCase();
+      const name = (s.name || '').toLowerCase();
+      return (id.includes('autoembed') || name.includes('server 2') || name.includes('server-2')) && isUnlocked(s);
+    });
+    if (server2) return server2;
 
     const serverAnime = list.find((s) => {
       const id = (s.id || '').toLowerCase();
       const name = (s.name || '').toLowerCase();
-      return id.includes('2embed') || name.includes('2embed') || name.includes('anime') || name.includes('asia');
+      return (id.includes('2embed') || name.includes('2embed') || name.includes('anime') || name.includes('asia')) && isUnlocked(s);
     });
     if (serverAnime) return serverAnime;
-
-    const serverPro = list.find((s) => {
-      const id = (s.id || '').toLowerCase();
-      const name = (s.name || '').toLowerCase();
-      return id.includes('videasy') || id.includes('smashy') || id.includes('vidsrc-pro') || name.includes('server 5') || name.includes('server-5');
-    });
-    if (serverPro) return serverPro;
   }
 
-  // 3. Film & Series Standar (Hollywood & Internasional):
-  // Prioritaskan Server 0 (Direct HLS Native: Bebas Iklan), lalu Server 1 (VidSrc), lalu Server 2 (AutoEmbed)
-  const server0 = list.find((s) => {
-    const id = (s.id || '').toLowerCase();
-    const name = (s.name || '').toLowerCase();
-    return s.isDirectHls || id.includes('direct-m3u8') || name.includes('direct hls');
-  });
-  if (server0) return server0;
-
-  const server1 = list.find((s) => {
-    const id = (s.id || '').toLowerCase();
-    const name = (s.name || '').toLowerCase();
-    return (id.includes('vidsrc') && !id.includes('buzz') && !id.includes('vcr')) || name.includes('server 1');
-  });
-  if (server1) return server1;
-
+  // 3. Film & Series Standar (Hollywood, Internasional, & Seluruh Judul):
+  // DEFAULT UTAMA: Server 2 • AutoEmbed Ultra (Anti-Macet HD)
   const server2 = list.find((s) => {
     const id = (s.id || '').toLowerCase();
     const name = (s.name || '').toLowerCase();
-    return id.includes('autoembed') || name.includes('server 2') || name.includes('server-2');
+    return (id.includes('autoembed') || name.includes('server 2') || name.includes('server-2')) && isUnlocked(s);
   });
   if (server2) return server2;
 
-  // Fallback to first available server
-  return list[0];
+  // Fallback 1: Server 1 • VidSrc Prime (Ultra Stabil)
+  const server1 = list.find((s) => {
+    const id = (s.id || '').toLowerCase();
+    const name = (s.name || '').toLowerCase();
+    return ((id.includes('vidsrc') && !id.includes('buzz') && !id.includes('vcr')) || name.includes('server 1')) && isUnlocked(s);
+  });
+  if (server1) return server1;
+
+  // Fallback 2: Server 5 • Videasy Ultra
+  const server5 = list.find((s) => {
+    const id = (s.id || '').toLowerCase();
+    const name = (s.name || '').toLowerCase();
+    return (id.includes('videasy') || name.includes('server 5')) && isUnlocked(s);
+  });
+  if (server5) return server5;
+
+  // Fallback 3: Server 3 • 2Embed
+  const server3 = list.find((s) => {
+    const id = (s.id || '').toLowerCase();
+    const name = (s.name || '').toLowerCase();
+    return (id.includes('2embed') || name.includes('server 3')) && isUnlocked(s);
+  });
+  if (server3) return server3;
+
+  // Fallback ke server mana pun yang aktif dan tidak terkunci
+  const unlocked = list.find((s) => isUnlocked(s));
+  return unlocked || list[0];
 }
 
 /**
@@ -828,6 +843,25 @@ export function getServerBadgeInfo(
 ): { label: string; color: string } {
   const id = (server.id || '').toLowerCase();
   const name = (server.name || '').toLowerCase();
+  const isLocked = Boolean((server as any).isLocked || (server as any).status === 'locked');
+
+  // Locked Server (Maintenance)
+  if (isLocked || id.includes('direct-m3u8') || (server as any).isDirectHls) {
+    if (isLocked) {
+      return {
+        label: lang === 'en' ? '🔒 Locked (Maintenance)' : '🔒 Dikunci (Maintenance)',
+        color: 'text-rose-400 bg-rose-500/20 border-rose-500/40 font-bold shadow-sm',
+      };
+    }
+  }
+
+  // Server 2: AutoEmbed Ultra (Primary Default)
+  if (id.includes('autoembed') || name.includes('server 2')) {
+    return {
+      label: lang === 'en' ? '⭐ Default (Anti-Buffering)' : '⭐ Default (Anti-Macet HD)',
+      color: 'text-emerald-300 bg-emerald-500/20 border-emerald-500/40 font-bold shadow-sm',
+    };
+  }
 
   // Direct Native HLS Stream (Ad-Free)
   if ((server as any).isDirectHls || id.includes('direct-m3u8')) {
