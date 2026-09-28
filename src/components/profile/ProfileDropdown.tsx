@@ -21,7 +21,6 @@ import {
   Share2,
   Smartphone,
   Download,
-  Globe,
 } from 'lucide-react';
 import { useUserProfile } from '../../context/UserProfileContext';
 import { useWatchlist } from '../../context/WatchlistContext';
@@ -59,7 +58,7 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
   const { user, openAuthModal, signOut } = useAuth();
   const { watchlist, historyItems } = useWatchlist();
   const { playClick, playHover, playSuccess, playWhoosh } = useSound();
-  const { language, toggleLanguage, t } = useLanguage();
+  const { language, t } = useLanguage();
 
   const isAdmin = isAdminUser(user, profile as any);
 
@@ -534,33 +533,6 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
                 ? 'Your data is saved locally. Sign in to backup and sync across devices.'
                 : 'Data Anda tersimpan di perangkat ini. Masuk untuk mencadangkan ke cloud.'}
             </p>
-
-            {/* Language Switcher Setting in Profile */}
-            <div className="flex items-center justify-between p-3 rounded-xl bg-white/[0.03] border border-white/[0.06]">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-white/[0.06] border border-white/10 flex items-center justify-center text-brand-champagne shrink-0">
-                  <Globe className="w-4 h-4" />
-                </div>
-                <div>
-                  <div className="text-xs font-semibold text-white">
-                    {language === 'en' ? 'Language / Bahasa' : 'Bahasa / Language'}
-                  </div>
-                  <div className="text-[10px] text-slate-400">
-                    {language === 'en' ? 'Active: English (EN)' : 'Aktif: Bahasa Indonesia (ID)'}
-                  </div>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  playClick();
-                  toggleLanguage();
-                }}
-                className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-white transition-all cursor-pointer flex items-center gap-1.5 shrink-0"
-              >
-                <span>{language === 'en' ? '🇮🇩 Switch to ID' : '🇬🇧 Switch to EN'}</span>
-              </button>
-            </div>
 
             {/* App Version & PWA Update Section */}
             <div className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.06] space-y-2">
