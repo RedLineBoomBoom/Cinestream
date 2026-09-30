@@ -274,19 +274,6 @@ export function streamResolverPlugin(): Plugin {
             return;
           }
 
-          const lowerUrl = targetUrl.toLowerCase();
-          const AD_DOMAINS = [
-            'adkeeper', 'popcash', 'exoclick', 'propellerads', 'onclickads',
-            'bet365', 'casino', 'slot', 'gacor', 'adnxs', 'doubleclick',
-            'syndication', 'adsterra', 'monetag', 'hilltopads', 'trafficjunky',
-            'histats', 'whos.amung.us'
-          ];
-          if (AD_DOMAINS.some((ad) => lowerUrl.includes(ad))) {
-            res.statusCode = 204;
-            res.end();
-            return;
-          }
-
           const upstream = await fetch(targetUrl, {
             headers: {
               'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',

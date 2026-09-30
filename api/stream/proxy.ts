@@ -73,17 +73,6 @@ export default async function handler(req: any, res: any) {
     }
 
     let targetUrl = rawTargetUrl;
-    const lowerUrl = targetUrl.toLowerCase();
-    const AD_DOMAINS = [
-      'adkeeper', 'popcash', 'exoclick', 'propellerads', 'onclickads',
-      'bet365', 'casino', 'slot', 'gacor', 'adnxs', 'doubleclick',
-      'syndication', 'adsterra', 'monetag', 'hilltopads', 'trafficjunky',
-      'histats', 'whos.amung.us'
-    ];
-    if (AD_DOMAINS.some((ad) => lowerUrl.includes(ad))) {
-      return res.status(204).end();
-    }
-
     const origin = new URL(targetUrl).origin;
 
     // Refresh token with this Lambda instance's exact IP if target uses tokens

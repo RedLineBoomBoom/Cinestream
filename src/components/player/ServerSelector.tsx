@@ -142,10 +142,6 @@ export const ServerSelector: React.FC<ServerSelectorProps> = ({
               <span>⚡ {t('switchServerIfError')}</span>
             )}
           </button>
-          <div className="hidden sm:flex items-center gap-1.5 text-[11px] text-emerald-400 bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/30">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-            <span className="font-medium">{language === 'en' ? 'Built-in Ad-Shield Active' : 'Ad-Shield Bawaan Aktif'}</span>
-          </div>
           <div className="hidden md:flex items-center gap-1.5 text-[11px] text-slate-400 bg-white/[0.03] px-3.5 py-1.5 rounded-full border border-white/10">
             <ShieldCheck className="w-3.5 h-3.5 text-[#E50914]" />
             <span>{t('encryptedStreamProtected')}</span>
