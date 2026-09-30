@@ -22,6 +22,7 @@ import {
   MoveDiagonal,
   MoveDiagonal2,
   ExternalLink,
+  Shield,
   ShieldAlert,
   SkipBack,
   SkipForward,
@@ -43,6 +44,16 @@ import { useWatchParty } from '../../context/WatchPartyContext';
 import { WatchPartyButton } from '../party/WatchPartyButton';
 import { PartyReactionsOverlay } from '../party/PartyReactionsOverlay';
 import { resolveBestServer } from '../../services/serverResolver';
+import {
+  type AdShieldMode,
+  type ShieldStats,
+  getStoredAdShieldMode,
+  setStoredAdShieldMode,
+  getStoredShieldStats,
+  getSandboxAttributes,
+  installAdShield,
+  uninstallAdShield,
+} from '../../services/adShieldService';
 import { ReportIssueModal } from './ReportIssueModal';
 import { SleepTimerModal, type SleepTimerOption } from './SleepTimerModal';
 import { SubtitleModal, type ActiveSubtitleTrack } from './SubtitleModal';
@@ -705,6 +716,53 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
   const isTheaterMode = propIsTheaterMode !== undefined ? propIsTheaterMode : internalTheaterMode;
   const [theaterToast, setTheaterToast] = useState<string | null>(null);
   const theaterToastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Cinestream Built-in Ad-Shield & Anti-Popup Guard
+  const [adShieldMode, setAdShieldMode] = useState<AdShieldMode>(() => getStoredAdShieldMode());
+  const [shieldStats, setShieldStats] = useState<ShieldStats>(() => getStoredShieldStats());
+  const [isShieldMenuOpen, setIsShieldMenuOpen] = useState(false);
+  const shieldMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    installAdShield((reason) => {
+      if (theaterToastTimeoutRef.current) clearTimeout(theaterToastTimeoutRef.current);
+      setTheaterToast(`🛡️ ${reason}`);
+      theaterToastTimeoutRef.current = setTimeout(() => setTheaterToast(null), 3000);
+      setShieldStats(getStoredShieldStats());
+    });
+    return () => {
+      uninstallAdShield();
+    };
+  }, []);
+
+  const handleToggleAdShield = (mode: AdShieldMode) => {
+    playClick();
+    setStoredAdShieldMode(mode);
+    setAdShieldMode(mode);
+    setIsShieldMenuOpen(false);
+    if (theaterToastTimeoutRef.current) clearTimeout(theaterToastTimeoutRef.current);
+    const modeLabel = mode === 'strict'
+      ? (language === 'en' ? '🛡️ Ad-Shield: Strict (Anti-Popup Active)' : '🛡️ Ad-Shield: Ketat (Anti-Popup Aktif)')
+      : mode === 'balanced'
+      ? (language === 'en' ? '🛡️ Ad-Shield: Flexible' : '🛡️ Ad-Shield: Fleksibel')
+      : (language === 'en' ? '🛡️ Ad-Shield: Disabled' : '🛡️ Ad-Shield: Nonaktif');
+    setTheaterToast(modeLabel);
+    theaterToastTimeoutRef.current = setTimeout(() => setTheaterToast(null), 2500);
+  };
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (shieldMenuRef.current && !shieldMenuRef.current.contains(e.target as Node)) {
+        setIsShieldMenuOpen(false);
+      }
+    };
+    if (isShieldMenuOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isShieldMenuOpen]);
 
   // Mini Player Floating Corner State & Cycle
   const [snapCorner, setSnapCorner] = useState<SnapCorner>(() => {
@@ -3896,6 +3954,146 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                   })}
                 </div>
 
+                {/* Cinestream Built-in Ad-Shield Pill & Quick Settings */}
+                <div className="relative flex-shrink-0" ref={shieldMenuRef}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playClick();
+                      setIsShieldMenuOpen((prev) => !prev);
+                    }}
+                    onMouseEnter={playHover}
+                    className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-medium border backdrop-blur-md transition-all cursor-pointer shadow-md ${
+                      adShieldMode === 'strict'
+                        ? 'bg-emerald-950/80 border-emerald-500/50 text-emerald-300 hover:bg-emerald-900/80 hover:border-emerald-400'
+                        : adShieldMode === 'balanced'
+                        ? 'bg-amber-950/80 border-amber-500/50 text-amber-300 hover:bg-amber-900/80 hover:border-amber-400'
+                        : 'bg-slate-900/80 border-slate-700 text-slate-400 hover:bg-slate-800'
+                    }`}
+                    title={
+                      language === 'en'
+                        ? 'Cinestream Built-in Ad-Shield: Anti-Popup & Anti-Redirect Guard'
+                        : 'Cinestream Built-in Ad-Shield: Pelindung Anti-Popup & Anti-Pengalihan Iklan'
+                    }
+                  >
+                    <Shield className={`w-3.5 h-3.5 ${adShieldMode === 'strict' ? 'text-emerald-400 fill-emerald-400/20' : adShieldMode === 'balanced' ? 'text-amber-400 fill-amber-400/20' : 'text-slate-400'}`} />
+                    <span className="font-semibold tracking-wide">
+                      Shield: {adShieldMode === 'strict' ? (language === 'en' ? 'Strict' : 'Ketat') : adShieldMode === 'balanced' ? (language === 'en' ? 'Flexible' : 'Fleksibel') : 'Off'}
+                    </span>
+                    {shieldStats.blockedPopups > 0 && (
+                      <span className="px-1.5 py-0.2 rounded-full bg-emerald-500/30 text-emerald-300 text-[9px] font-mono border border-emerald-500/40">
+                        +{shieldStats.blockedPopups}
+                      </span>
+                    )}
+                  </button>
+
+                  {/* Shield Dropdown Modal */}
+                  {isShieldMenuOpen && (
+                    <div className="absolute top-full left-0 mt-2 w-64 sm:w-72 bg-cinema-950/95 border border-white/15 rounded-2xl p-3.5 shadow-2xl backdrop-blur-2xl z-50 animate-in fade-in zoom-in-95 pointer-events-auto">
+                      <div className="flex items-center justify-between pb-2.5 mb-2.5 border-b border-white/10">
+                        <div className="flex items-center gap-2">
+                          <div className="p-1.5 rounded-lg bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                            <Shield className="w-4 h-4 fill-emerald-400/20" />
+                          </div>
+                          <div>
+                            <h5 className="text-xs font-bold text-white uppercase tracking-wider font-sans">
+                              Cinestream Shield
+                            </h5>
+                            <p className="text-[10px] text-slate-400">
+                              {language === 'en' ? 'Built-in Anti-Ad & Popup Guard' : 'Pelindung Iklan & Anti-Popup'}
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => setIsShieldMenuOpen(false)}
+                          className="text-slate-400 hover:text-white p-1 rounded-full hover:bg-white/10 cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <button
+                          onClick={() => handleToggleAdShield('strict')}
+                          className={`w-full flex items-start gap-2.5 p-2 rounded-xl border text-left transition-all cursor-pointer ${
+                            adShieldMode === 'strict'
+                              ? 'bg-emerald-500/20 border-emerald-400/60 text-white shadow-sm'
+                              : 'bg-white/[0.03] border-white/10 text-slate-300 hover:bg-white/[0.08]'
+                          }`}
+                        >
+                          <span className={`w-2 h-2 rounded-full mt-1 shrink-0 ${adShieldMode === 'strict' ? 'bg-emerald-400 shadow-lg shadow-emerald-400/60' : 'bg-slate-600'}`} />
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs font-bold text-emerald-300">
+                                {language === 'en' ? 'Strict (Recommended)' : 'Ketat (Rekomendasi)'}
+                              </span>
+                              <span className="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-200 font-mono">
+                                Zero Ads
+                              </span>
+                            </div>
+                            <p className="text-[10px] text-slate-400 mt-0.5 leading-snug">
+                              {language === 'en'
+                                ? 'Blocks all popup tabs, automatic redirects, and malware download attempts.'
+                                : 'Blokir 100% pop-up tab baru, pengalihan URL paksa, & unduhan otomatis.'}
+                            </p>
+                          </div>
+                        </button>
+
+                        <button
+                          onClick={() => handleToggleAdShield('balanced')}
+                          className={`w-full flex items-start gap-2.5 p-2 rounded-xl border text-left transition-all cursor-pointer ${
+                            adShieldMode === 'balanced'
+                              ? 'bg-amber-500/20 border-amber-400/60 text-white shadow-sm'
+                              : 'bg-white/[0.03] border-white/10 text-slate-300 hover:bg-white/[0.08]'
+                          }`}
+                        >
+                          <span className={`w-2 h-2 rounded-full mt-1 shrink-0 ${adShieldMode === 'balanced' ? 'bg-amber-400 shadow-lg shadow-amber-400/60' : 'bg-slate-600'}`} />
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs font-bold text-amber-300">
+                                {language === 'en' ? 'Flexible' : 'Fleksibel'}
+                              </span>
+                            </div>
+                            <p className="text-[10px] text-slate-400 mt-0.5 leading-snug">
+                              {language === 'en'
+                                ? 'Allows popups if required by external host, while still preventing parent page hijack.'
+                                : 'Izinkan popup jika dibutuhkan server luar, tetap blokir pembajakan halaman.'}
+                            </p>
+                          </div>
+                        </button>
+
+                        <button
+                          onClick={() => handleToggleAdShield('off')}
+                          className={`w-full flex items-start gap-2.5 p-2 rounded-xl border text-left transition-all cursor-pointer ${
+                            adShieldMode === 'off'
+                              ? 'bg-rose-500/20 border-rose-400/60 text-white shadow-sm'
+                              : 'bg-white/[0.03] border-white/10 text-slate-400 hover:bg-white/[0.08]'
+                          }`}
+                        >
+                          <span className={`w-2 h-2 rounded-full mt-1 shrink-0 ${adShieldMode === 'off' ? 'bg-rose-400' : 'bg-slate-600'}`} />
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs font-bold text-slate-300">
+                                {language === 'en' ? 'Disabled' : 'Nonaktif'}
+                              </span>
+                            </div>
+                            <p className="text-[10px] text-slate-500 mt-0.5 leading-snug">
+                              {language === 'en'
+                                ? 'Standard unconfined player without browser sandboxing.'
+                                : 'Mode iframe standar tanpa proteksi sandbox browser.'}
+                            </p>
+                          </div>
+                        </button>
+                      </div>
+
+                      <div className="mt-2.5 pt-2 border-t border-white/10 flex items-center justify-between text-[10px] text-slate-400">
+                        <span>{language === 'en' ? 'Popups Blocked:' : 'Pop-up Dicegat:'}</span>
+                        <span className="font-mono text-emerald-400 font-bold">{shieldStats.blockedPopups}</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
                 {/* Server 5 PC Browser Quick Tip */}
                 {((activeServer?.id?.includes('videasy') || activeServer?.id?.includes('smashy') || activeServer?.name?.includes('Server 5') || activeServer?.name?.includes('Videasy') || activeServer?.name?.includes('AnyEmbed'))) && (
                   <div
@@ -4140,7 +4338,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
 
           <iframe
             ref={iframeRef}
-            key={videoSource}
+            key={`${videoSource}-${adShieldMode}`}
             src={isSleeping ? 'about:blank' : videoSource}
             title={media.title}
             className={`border-0 z-0 absolute top-0 left-0 ${isMiniPlayer ? '' : 'w-full h-full'} ${
@@ -4157,6 +4355,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                   }
                 : undefined
             }
+            sandbox={getSandboxAttributes(adShieldMode)}
             allow="accelerometer *; autoplay *; clipboard-write *; encrypted-media *; gyroscope *; picture-in-picture *; web-share *; fullscreen *"
             allowFullScreen
             // @ts-expect-error - vendor fullscreen attributes
@@ -5020,6 +5219,33 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                 </span>
               </button>
             )}
+
+            {/* Cinestream Shield Quick Indicator & Trigger */}
+            <button
+              type="button"
+              onClick={() => {
+                playClick();
+                setIsShieldMenuOpen((prev) => !prev);
+              }}
+              onMouseEnter={playHover}
+              className={`px-1.5 py-1 rounded text-xs font-mono transition-all cursor-pointer flex items-center gap-1 border ${
+                adShieldMode === 'strict'
+                  ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 shadow-sm'
+                  : adShieldMode === 'balanced'
+                  ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+                  : 'text-slate-400 bg-white/5 border-white/10 hover:text-white hover:bg-white/10'
+              }`}
+              title={
+                language === 'en'
+                  ? `Cinestream Ad-Shield (${adShieldMode.toUpperCase()}): Anti-Popup & Anti-Redirect`
+                  : `Cinestream Ad-Shield (${adShieldMode === 'strict' ? 'Ketat' : adShieldMode === 'balanced' ? 'Fleksibel' : 'Off'}): Anti-Popup & Anti-Pengalihan`
+              }
+            >
+              <Shield className={`w-3 h-3 sm:w-3.5 sm:h-3.5 flex-shrink-0 ${adShieldMode === 'strict' ? 'text-emerald-400' : adShieldMode === 'balanced' ? 'text-amber-400' : 'text-slate-400'}`} />
+              <span className="text-[10px] sm:text-xs uppercase font-bold">
+                {adShieldMode === 'strict' ? 'Shield' : adShieldMode === 'balanced' ? 'Flex' : 'Off'}
+              </span>
+            </button>
 
             {/* Subtitles & Closed Captions Button (OpenSubtitles & Local) */}
             {!isEmbedStream && (
