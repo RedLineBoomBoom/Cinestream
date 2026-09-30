@@ -479,6 +479,84 @@ export function formatServerQuality(quality?: string, lang: 'id' | 'en' = 'id'):
 }
 
 /**
+ * Formats an HLS stream level resolution (width x height) into standard human-friendly broadcast tiers.
+ * Correctly maps Cinemascope / Widescreen cropped resolutions (e.g. 1920x800, 1920x804, 1920x816)
+ * to 1080p Full HD rather than raw cropped heights like "800p".
+ */
+export function formatHlsQualityLabel(
+  width: number,
+  height: number,
+  lang: 'id' | 'en' = 'id'
+): { label: string; badge: string; resDetail: string } {
+  const w = width || 0;
+  const h = height || 0;
+
+  // 4K UHD: 3840x2160 or Cinemascope 3840x1600
+  if (w >= 3800 || h >= 2100) {
+    const isWidescreen = h > 0 && h < 2160;
+    return {
+      label: '4K Ultra HD',
+      badge: '4K UHD',
+      resDetail: w && h ? `${w}×${h}${isWidescreen ? ' (Cinemascope)' : ''}` : '2160p',
+    };
+  }
+
+  // 2K QHD: 2560x1440 or Cinemascope 2560x1080
+  if (w >= 2500 || h >= 1400) {
+    const isWidescreen = h > 0 && h < 1440;
+    return {
+      label: '2K QHD',
+      badge: '2K QHD',
+      resDetail: w && h ? `${w}×${h}${isWidescreen ? ' (Cinemascope)' : ''}` : '1440p',
+    };
+  }
+
+  // 1080p Full HD: Standard 1920x1080 OR Cinemascope 1920x800 / 1920x804 / 1920x816 / 1920x960
+  if (w >= 1800 || h >= 800) {
+    const isWidescreen = h > 0 && h < 1080;
+    return {
+      label: '1080p FHD',
+      badge: '1080p',
+      resDetail: w && h ? `${w}×${h}${isWidescreen ? (lang === 'en' ? ' (Cinemascope)' : ' (Layar Lebar)') : ''}` : '1080p',
+    };
+  }
+
+  // 720p HD: Standard 1280x720 OR Cinemascope 1280x534 / 1280x544
+  if (w >= 1200 || h >= 530) {
+    const isWidescreen = h > 0 && h < 720;
+    return {
+      label: '720p HD',
+      badge: '720p',
+      resDetail: w && h ? `${w}×${h}${isWidescreen ? (lang === 'en' ? ' (Widescreen)' : ' (Layar Lebar)') : ''}` : '720p',
+    };
+  }
+
+  // 480p SD: Standard 854x480 OR Cinemascope 854x360
+  if (w >= 700 || h >= 400) {
+    return {
+      label: '480p SD',
+      badge: '480p',
+      resDetail: w && h ? `${w}×${h}` : '480p',
+    };
+  }
+
+  // 360p SD: Standard 640x360 OR Cinemascope 640x266 / 640x270
+  if (w >= 500 || h >= 260) {
+    return {
+      label: '360p SD',
+      badge: '360p',
+      resDetail: w && h ? `${w}×${h}` : '360p',
+    };
+  }
+
+  return {
+    label: h > 0 ? `${h}p` : 'Auto',
+    badge: h > 0 ? `${h}p` : 'Auto',
+    resDetail: w && h ? `${w}×${h}` : '',
+  };
+}
+
+/**
  * Detects whether a media item is an anime (Japanese animation).
  */
 export function isAnimeMedia(

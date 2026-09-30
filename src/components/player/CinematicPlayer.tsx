@@ -35,7 +35,7 @@ import {
   Zap,
 } from 'lucide-react';
 import type { MediaItem, Server, Episode } from '../../types/media';
-import { formatTime, parseDurationToSeconds, formatServerName, formatServerQuality, getDefaultServer, ensureDirectHlsServer, extractTmdbId, isIndonesianMedia, isAnimeMedia } from '../../utils/formatters';
+import { formatTime, parseDurationToSeconds, formatServerName, formatServerQuality, formatHlsQualityLabel, getDefaultServer, ensureDirectHlsServer, extractTmdbId, isIndonesianMedia, isAnimeMedia } from '../../utils/formatters';
 import { useWatchlist } from '../../context/WatchlistContext';
 import { useSound } from '../../context/SoundContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -398,7 +398,15 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
   const prevBlobUrlRef = useRef<string | null>(null);
 
   // HLS Video Quality Selection State
-  const [qualityLevels, setQualityLevels] = useState<{ index: number; label: string; height: number; width?: number; bitrate: number }[]>([]);
+  const [qualityLevels, setQualityLevels] = useState<{
+    index: number;
+    label: string;
+    badge: string;
+    resDetail: string;
+    height: number;
+    width?: number;
+    bitrate: number;
+  }[]>([]);
   const [currentQualityIndex, setCurrentQualityIndex] = useState<number>(-1); // -1 = Auto
   const [activeLevelHeight, setActiveLevelHeight] = useState<number | null>(null);
   const [showQualityMenu, setShowQualityMenu] = useState<boolean>(false);
@@ -1414,13 +1422,18 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
         hls.on(Hls.Events.MANIFEST_PARSED, (_event, data) => {
           if (data.levels && data.levels.length > 0) {
             const lvls = data.levels
-              .map((lvl, idx) => ({
-                index: idx,
-                label: lvl.height ? `${lvl.height}p` : `${Math.round(lvl.bitrate / 1000)}k`,
-                height: lvl.height || 0,
-                width: lvl.width || 0,
-                bitrate: lvl.bitrate || 0,
-              }))
+              .map((lvl, idx) => {
+                const qInfo = formatHlsQualityLabel(lvl.width || 0, lvl.height || 0, language);
+                return {
+                  index: idx,
+                  label: qInfo.label,
+                  badge: qInfo.badge,
+                  resDetail: qInfo.resDetail,
+                  height: lvl.height || 0,
+                  width: lvl.width || 0,
+                  bitrate: lvl.bitrate || 0,
+                };
+              })
               .sort((a, b) => b.height - a.height || b.bitrate - a.bitrate);
             setQualityLevels(lvls);
             if (lvls.length === 1 && lvls[0].height > 0) {
@@ -3350,10 +3363,14 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
 
   const qualityDisplayLabel = (() => {
     if (currentQualityIndex === -1) {
-      return activeLevelHeight ? `Auto (${activeLevelHeight}p)` : 'Auto';
+      if (activeLevelHeight) {
+        const activeLevel = qualityLevels.find((q) => q.height === activeLevelHeight);
+        return `Auto (${activeLevel?.badge || `${activeLevelHeight}p`})`;
+      }
+      return 'Auto';
     }
     const found = qualityLevels.find((q) => q.index === currentQualityIndex);
-    return found ? found.label : (activeServer?.quality?.split(' ')[0] || 'HD');
+    return found ? (found.badge || found.label) : (activeServer?.quality?.split(' ')[0] || 'HD');
   })();
 
   const streamQualityBadge = useMemo(() => {
@@ -4730,7 +4747,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
 
       {/* Video Quality Selector Popup (Server 0 / HLS Stream) */}
       {showQualityMenu && !isMiniPlayer && (
-        <div className="absolute bottom-16 right-20 sm:right-40 z-30 w-48 rounded-xl bg-cinema-900/95 border border-white/[0.12] p-2 shadow-2xl backdrop-blur-2xl animate-in fade-in slide-in-from-bottom-2 duration-150">
+        <div className="absolute bottom-16 right-20 sm:right-40 z-30 w-52 rounded-xl bg-cinema-900/95 border border-white/[0.12] p-2 shadow-2xl backdrop-blur-2xl animate-in fade-in slide-in-from-bottom-2 duration-150">
           <div className="text-[10px] font-sans tracking-wider uppercase text-slate-400 px-2 py-1 border-b border-white/[0.08] mb-1 font-semibold flex items-center justify-between">
             <span>{language === 'en' ? 'Video Quality' : 'Kualitas Video'}</span>
             <span className="text-[9px] text-emerald-400 font-mono font-bold">HLS DIRECT</span>
@@ -4744,8 +4761,15 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                 : 'text-slate-300 hover:bg-white/10'
             }`}
           >
-            <span>{language === 'en' ? 'Auto (Recommended)' : 'Auto (Otomatis)'}</span>
-            {currentQualityIndex === -1 && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+            <div className="flex flex-col text-left">
+              <span className="font-semibold">{language === 'en' ? 'Auto (Recommended)' : 'Auto (Otomatis)'}</span>
+              {qualityLevels[0] && (
+                <span className={`text-[10px] font-mono ${currentQualityIndex === -1 ? 'text-white/80' : 'text-slate-400'}`}>
+                  {language === 'en' ? 'Max:' : 'Maks:'} {qualityLevels[0].label}
+                </span>
+              )}
+            </div>
+            {currentQualityIndex === -1 && <Check className="w-3.5 h-3.5 stroke-[3] ml-2 shrink-0" />}
           </button>
           {qualityLevels.map((lvl) => (
             <button
@@ -4758,8 +4782,15 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                   : 'text-slate-300 hover:bg-white/10'
               }`}
             >
-              <span>{lvl.label}</span>
-              {currentQualityIndex === lvl.index && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+              <div className="flex flex-col text-left">
+                <span className="font-semibold">{lvl.label}</span>
+                {lvl.resDetail && (
+                  <span className={`text-[10px] font-mono ${currentQualityIndex === lvl.index ? 'text-white/80' : 'text-slate-400'}`}>
+                    {lvl.resDetail}
+                  </span>
+                )}
+              </div>
+              {currentQualityIndex === lvl.index && <Check className="w-3.5 h-3.5 stroke-[3] ml-2 shrink-0" />}
             </button>
           ))}
           {qualityLevels.length <= 1 && (
