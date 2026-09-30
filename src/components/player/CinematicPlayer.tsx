@@ -32,6 +32,7 @@ import {
   Eye,
   EyeOff,
   MessageSquare,
+  Zap,
 } from 'lucide-react';
 import type { MediaItem, Server, Episode } from '../../types/media';
 import { formatTime, parseDurationToSeconds, formatServerName, formatServerQuality, getDefaultServer, ensureDirectHlsServer, extractTmdbId, isIndonesianMedia, isAnimeMedia } from '../../utils/formatters';
@@ -45,6 +46,7 @@ import { resolveBestServer } from '../../services/serverResolver';
 import { ReportIssueModal } from './ReportIssueModal';
 import { SleepTimerModal, type SleepTimerOption } from './SleepTimerModal';
 import { SubtitleModal, type ActiveSubtitleTrack } from './SubtitleModal';
+import { AudioBoosterModal } from './AudioBoosterModal';
 import { parseSubtitles, type SubtitleCue } from '../../utils/subtitleParser';
 import { createSubtitleBlobUrl } from '../../utils/srtToVtt';
 import { autoFetchBestSubtitle } from '../../services/opensubtitles';
@@ -507,6 +509,28 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
   const [buffered, setBuffered] = useState(0);
   const [volume, setVolume] = useState(1.0);   // Always max by default
   const [isMuted, setIsMuted] = useState(false);
+  const [isAudioBoosterOpen, setIsAudioBoosterOpen] = useState(false);
+  const [audioBoost, setAudioBoost] = useState<number>(() => {
+    try {
+      const saved = localStorage.getItem('cinestream_audio_boost');
+      return saved ? parseFloat(saved) : 1.0;
+    } catch {
+      return 1.0;
+    }
+  });
+  const [isDialogueBoost, setIsDialogueBoost] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('cinestream_dialogue_boost') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const mediaElementSourceRef = useRef<MediaElementAudioSourceNode | null>(null);
+  const gainNodeRef = useRef<GainNode | null>(null);
+  const compressorNodeRef = useRef<DynamicsCompressorNode | null>(null);
+  const connectedVideoRef = useRef<HTMLVideoElement | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const isPortraitFullscreen = false;
   const setIsPortraitFullscreen = (_val?: boolean) => {};
@@ -2969,6 +2993,88 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
     }
   };
 
+  // Hardware Audio Gain & Dialogue Clarity Pipeline via Web Audio API
+  const updateAudioPipeline = useCallback((boostVal: number, dialogueVal: boolean) => {
+    const video = videoRef.current;
+    if (!video || isEmbedStream) return;
+
+    // Only hook Web Audio API if boost > 1.0 or dialogue boost is active, OR if already connected
+    if (boostVal === 1.0 && !dialogueVal && !mediaElementSourceRef.current) {
+      return;
+    }
+
+    try {
+      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return;
+
+      if (!audioContextRef.current) {
+        audioContextRef.current = new AudioCtx();
+      }
+      const ctx = audioContextRef.current;
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+
+      if (!mediaElementSourceRef.current || connectedVideoRef.current !== video) {
+        mediaElementSourceRef.current = ctx.createMediaElementSource(video);
+        compressorNodeRef.current = ctx.createDynamicsCompressor();
+        gainNodeRef.current = ctx.createGain();
+
+        // Cinema 5.1 dialogue normalization parameters
+        compressorNodeRef.current.threshold.setValueAtTime(-26, ctx.currentTime);
+        compressorNodeRef.current.knee.setValueAtTime(25, ctx.currentTime);
+        compressorNodeRef.current.attack.setValueAtTime(0.003, ctx.currentTime);
+        compressorNodeRef.current.release.setValueAtTime(0.25, ctx.currentTime);
+
+        mediaElementSourceRef.current.connect(compressorNodeRef.current);
+        compressorNodeRef.current.connect(gainNodeRef.current);
+        gainNodeRef.current.connect(ctx.destination);
+
+        connectedVideoRef.current = video;
+      }
+
+      if (compressorNodeRef.current) {
+        compressorNodeRef.current.ratio.setValueAtTime(dialogueVal ? 10 : 1, ctx.currentTime);
+      }
+
+      if (gainNodeRef.current) {
+        gainNodeRef.current.gain.setValueAtTime(boostVal, ctx.currentTime);
+      }
+    } catch (err) {
+      console.warn('[Cinestream] Web Audio Pipeline notice:', err);
+    }
+  }, [isEmbedStream]);
+
+  const handleAudioBoostChange = useCallback((level: number) => {
+    setAudioBoost(level);
+    try { localStorage.setItem('cinestream_audio_boost', String(level)); } catch {}
+    updateAudioPipeline(level, isDialogueBoost);
+    if (theaterToastTimeoutRef.current) clearTimeout(theaterToastTimeoutRef.current);
+    setTheaterToast(level > 1.0 ? `🔊 Audio Boost: ${Math.round(level * 100)}%` : `🔊 Audio: 100% (Normal)`);
+    theaterToastTimeoutRef.current = setTimeout(() => setTheaterToast(null), 2000);
+  }, [isDialogueBoost, updateAudioPipeline]);
+
+  const handleDialogueBoostChange = useCallback((enabled: boolean) => {
+    setIsDialogueBoost(enabled);
+    try { localStorage.setItem('cinestream_dialogue_boost', String(enabled)); } catch {}
+    updateAudioPipeline(audioBoost, enabled);
+    if (theaterToastTimeoutRef.current) clearTimeout(theaterToastTimeoutRef.current);
+    setTheaterToast(enabled ? `🗣️ Dialogue Clarity: ON` : `🗣️ Dialogue Clarity: OFF`);
+    theaterToastTimeoutRef.current = setTimeout(() => setTheaterToast(null), 2000);
+  }, [audioBoost, updateAudioPipeline]);
+
+  const handleMaxVolume = useCallback(() => {
+    if (videoRef.current) {
+      videoRef.current.volume = 1.0;
+      videoRef.current.muted = false;
+      setVolume(1.0);
+      setIsMuted(false);
+    }
+    if (iframeRef.current?.contentWindow) {
+      broadcastIframeVolume(iframeRef.current.contentWindow, 1.0);
+    }
+  }, []);
+
   const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = parseFloat(e.target.value);
     const prevTime = currentTimeRef.current;
@@ -3900,6 +4006,21 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                   </span>
                 </button>
 
+                {/* Audio Booster / Loudness Fix Button for Embed Streams */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    playClick();
+                    setIsAudioBoosterOpen(true);
+                  }}
+                  onMouseEnter={playHover}
+                  className="flex items-center gap-1.5 bg-cinema-950/85 hover:bg-amber-500/20 text-slate-300 hover:text-amber-200 backdrop-blur-md px-2.5 sm:px-3 py-1 rounded-full border border-white/10 hover:border-amber-500/40 text-[10px] sm:text-[11px] font-medium transition-all shadow-lg cursor-pointer"
+                  title={language === 'en' ? 'Audio Booster & Loudness Solutions' : 'Penguat Audio & Solusi Suara Kecil'}
+                >
+                  <Volume2 className="w-3.5 h-3.5 text-amber-400" />
+                  <span className="hidden sm:inline">{language === 'en' ? 'Audio Fix' : 'Audio'}</span>
+                </button>
+
                 {/* Report Stream Issue Button */}
                 <button
                   onClick={() => {
@@ -4140,6 +4261,12 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
             }}
             onDoubleClick={toggleFullscreen}
             onPlay={() => {
+              if (audioContextRef.current && audioContextRef.current.state === 'suspended') {
+                audioContextRef.current.resume().catch(() => {});
+              }
+              if (audioBoost > 1.0 || isDialogueBoost) {
+                updateAudioPipeline(audioBoost, isDialogueBoost);
+              }
               setIsPlaying(true);
               setIsActivelyWatching(true);
               hasPlayedThisSession.current = true;
@@ -4524,6 +4651,27 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                 : (language === 'en' ? 'Sleep' : 'Tidur')}
             </span>
           </button>
+
+          {/* Audio Booster & Dialogue Clarity Button */}
+          <button
+            type="button"
+            onClick={() => {
+              playClick();
+              setIsAudioBoosterOpen(true);
+            }}
+            onMouseEnter={playHover}
+            className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full border text-xs transition-all backdrop-blur-md cursor-pointer ${
+              audioBoost > 1.0 || isDialogueBoost
+                ? 'bg-amber-500/25 border-amber-500/50 text-amber-300 font-semibold shadow-sm'
+                : 'bg-black/60 hover:bg-white/15 border-white/[0.12] text-slate-300'
+            }`}
+            title={language === 'en' ? 'Audio Booster & Dialogue Clarity' : 'Penguat Suara (Booster) & Kejernihan Dialog'}
+          >
+            <Zap className={`w-3.5 h-3.5 ${audioBoost > 1.0 ? 'fill-amber-400 text-amber-400' : 'text-slate-400'}`} />
+            <span className="hidden sm:inline font-light">
+              {audioBoost > 1.0 ? `${Math.round(audioBoost * 100)}%` : isDialogueBoost ? 'Clarity' : 'Audio'}
+            </span>
+          </button>
         </div>
       </div>
       )}
@@ -4784,6 +4932,25 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                 onChange={handleVolumeChange}
                 className="w-12 sm:w-20 h-1 bg-white/20 rounded-lg accent-brand-gold cursor-pointer hidden group-hover/volume:inline-block transition-all"
               />
+
+              {/* Quick Audio Boost Indicator / Button */}
+              <button
+                type="button"
+                onClick={() => {
+                  playClick();
+                  setIsAudioBoosterOpen(true);
+                }}
+                onMouseEnter={playHover}
+                className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold flex items-center gap-1 border transition-all cursor-pointer ${
+                  audioBoost > 1.0 || isDialogueBoost
+                    ? 'bg-amber-500/20 text-amber-300 border-amber-500/40 shadow-sm'
+                    : 'text-slate-400 hover:text-white bg-white/5 border-white/10 hover:bg-white/10'
+                }`}
+                title={language === 'en' ? 'Audio Booster & Dialogue Clarity' : 'Penguat Suara (Booster) & Kejernihan Dialog'}
+              >
+                <Zap className={`w-3 h-3 ${audioBoost > 1.0 ? 'fill-amber-400 text-amber-400' : 'text-slate-400'}`} />
+                <span>{audioBoost > 1.0 ? `${Math.round(audioBoost * 100)}%` : isDialogueBoost ? 'Clarity' : 'Boost'}</span>
+              </button>
             </div>
 
             {/* Time Counter */}
@@ -5163,6 +5330,23 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
           setStoredSubtitleStyle(newStyle);
         }}
         portalTarget={isFullscreen ? (containerRef.current ?? undefined) : undefined}
+      />
+
+      {/* Audio Booster & Dialogue Clarity Modal (Inside containerRef for fullscreen support) */}
+      <AudioBoosterModal
+        isOpen={isAudioBoosterOpen}
+        onClose={() => setIsAudioBoosterOpen(false)}
+        audioBoost={audioBoost}
+        onAudioBoostChange={handleAudioBoostChange}
+        isDialogueBoost={isDialogueBoost}
+        onDialogueBoostChange={handleDialogueBoostChange}
+        isEmbedStream={isEmbedStream}
+        onMaxVolume={handleMaxVolume}
+        activeServer={activeServer}
+        availableServers={availableServers}
+        onSelectServer={onSelectServer}
+        videoSource={typeof videoSource === 'string' ? videoSource : undefined}
+        mediaTitle={media.title}
       />
     </div>
 
