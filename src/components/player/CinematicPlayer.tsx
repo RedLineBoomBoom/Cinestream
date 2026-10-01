@@ -2525,40 +2525,48 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
   const clickTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const handleVideoSurfaceClick = useCallback((e: React.MouseEvent) => {
-    // 1. If click target is inside interactive controls (buttons, scrubber, inputs, menu popups), ignore
+    // 1. Prevent event bubbling so containerRef or other parent listeners are never accidentally triggered
+    e.stopPropagation();
+
+    // 2. If click target is inside interactive controls (buttons, scrubber, inputs, menu popups), ignore
     const target = e.target as HTMLElement;
     if (target.closest('button, input, select, a, [role="button"], .video-scrubber, [data-interactive="true"]')) {
       return;
     }
 
-    // 2. Only ignore on small mobile touchscreens (phones) where tap is meant to reveal controls
-    const isSmallMobileTouch =
-      typeof window !== 'undefined' &&
-      window.innerWidth <= 768 &&
-      ((e.nativeEvent as any).pointerType === 'touch' || Date.now() - lastTouchTimeRef.current < 700);
-    if (isSmallMobileTouch) {
-      return;
+    // 3. Allow all mouse/pen clicks on desktop PC/laptop. Only ignore mobile phone touch taps where tap is meant for HUD toggle
+    const pointerType = (e.nativeEvent as any)?.pointerType;
+    if (pointerType !== 'mouse' && pointerType !== 'pen') {
+      const isMobilePhoneTouch =
+        typeof window !== 'undefined' &&
+        window.innerWidth <= 768 &&
+        (pointerType === 'touch' || Date.now() - lastTouchTimeRef.current < 700);
+      if (isMobilePhoneTouch) {
+        return;
+      }
     }
 
-    // 3. If a double-tap gesture was recently triggered, ignore
+    // 4. If a double-tap gesture was recently triggered, ignore
     if (Date.now() - lastDoubleTapTimeRef.current < 450) {
       return;
     }
 
-    // 4. Double-click prevention: if click 1 timer is already running, this is click 2!
-    if (clickTimeoutRef.current) {
-      clearTimeout(clickTimeoutRef.current);
-      clickTimeoutRef.current = null;
+    // 5. Double-click prevention: if e.detail > 1 or a single-click timer is currently pending, this is click #2!
+    if (e.detail > 1 || clickTimeoutRef.current) {
+      if (clickTimeoutRef.current) {
+        clearTimeout(clickTimeoutRef.current);
+        clickTimeoutRef.current = null;
+      }
       return; // Do NOT toggle play/pause; onDoubleClick will handle fullscreen!
     }
 
-    // 5. Single click: set 180ms timer. If no second click occurs within 180ms, toggle playback!
+    // 6. Single click: set 200ms timer. If no second click occurs within 200ms, toggle playback!
     clickTimeoutRef.current = setTimeout(() => {
       clickTimeoutRef.current = null;
       togglePlay();
       setShowControls(true);
       resetHideTimer();
-    }, 180);
+    }, 200);
   }, [togglePlay, resetHideTimer]);
 
   // ── Synchronously respond to local playback control commands ────────
@@ -3569,7 +3577,6 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
             resetHideTimer();
           }
         }}
-        onClick={handleVideoSurfaceClick}
         onDoubleClick={isMiniPlayer ? onToggleMiniPlayer : toggleFullscreen}
         onTouchStart={() => {
           lastTouchTimeRef.current = Date.now();
@@ -4351,8 +4358,6 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
             preload="auto"
             playsInline
             crossOrigin="anonymous"
-            onClick={handleVideoSurfaceClick}
-            onDoubleClick={toggleFullscreen}
             onPlay={() => {
               if (audioContextRef.current && audioContextRef.current.state === 'suspended') {
                 audioContextRef.current.resume().catch(() => {});
@@ -4774,8 +4779,19 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
         <div
           data-video-surface="true"
           onClick={handleVideoSurfaceClick}
-          onDoubleClick={toggleFullscreen}
-          className="absolute inset-0 z-20 cursor-pointer pointer-events-auto flex items-center justify-center select-none"
+          onDoubleClick={(e) => {
+            e.stopPropagation();
+            if (clickTimeoutRef.current) {
+              clearTimeout(clickTimeoutRef.current);
+              clickTimeoutRef.current = null;
+            }
+            if (isMiniPlayer) {
+              onToggleMiniPlayer?.();
+            } else {
+              toggleFullscreen();
+            }
+          }}
+          className="absolute inset-0 z-20 cursor-pointer pointer-events-auto flex items-center justify-center select-none bg-black/0"
         >
           {/* Center Grand Play Icon (For native HTML5 stream when paused) */}
           {!isPlaying && (
@@ -4783,6 +4799,11 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
+                if (clickTimeoutRef.current) {
+                  clearTimeout(clickTimeoutRef.current);
+                  clickTimeoutRef.current = null;
+                }
+                playClick();
                 togglePlay();
               }}
               aria-label="Play"
