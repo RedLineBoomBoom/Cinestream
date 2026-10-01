@@ -3897,7 +3897,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                     const srvNumMatch = srv.name.match(/Server (\d+)/);
                     const srvNum = srvNumMatch ? srvNumMatch[1] : String(idx);
                     let label = isLocked ? '🔒 S0' : isDirect ? '⚡ Direct' : `S${srvNum}`;
-                    if (isIndo && (srvNum === '5' || srv.id.includes('videasy') || srv.name.toLowerCase().includes('videasy') || srv.name.toLowerCase().includes('indonesia'))) {
+                    if (isIndo && (srvNum === '5' || srv.id.includes('vidlink') || srv.id.includes('videasy') || srv.name.toLowerCase().includes('vidlink') || srv.name.toLowerCase().includes('videasy') || srv.name.toLowerCase().includes('indonesia'))) {
                       label = '🇮🇩 S5 Indo';
                     } else if (isAnime && (srvNum === '6' || srv.id.includes('vcr') || srv.name.toLowerCase().includes('vcr'))) {
                       label = '🇯🇵 S6 Anime';
@@ -3955,7 +3955,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                 </div>
 
                 {/* Server 5 PC Browser Quick Tip */}
-                {((activeServer?.id?.includes('videasy') || activeServer?.id?.includes('smashy') || activeServer?.name?.includes('Server 5') || activeServer?.name?.includes('Videasy') || activeServer?.name?.includes('AnyEmbed'))) && (
+                {((activeServer?.id?.includes('vidlink') || activeServer?.id?.includes('videasy') || activeServer?.id?.includes('smashy') || activeServer?.name?.includes('Server 5') || activeServer?.name?.includes('VidLink') || activeServer?.name?.includes('Videasy') || activeServer?.name?.includes('AnyEmbed'))) && (
                   <div
                     className="hidden xl:flex items-center gap-1.5 bg-cyan-950/80 border border-cyan-500/40 text-cyan-200 text-[10px] px-2.5 py-1 rounded-full backdrop-blur-md shadow-md cursor-help flex-shrink-0"
                     title={
@@ -4262,7 +4262,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                   {language === 'en'
                     ? 'This title does not have a direct HLS source yet. Please switch to standard server.'
                     : isIndonesianMedia(media)
-                    ? 'Judul ini belum memiliki sumber direct HLS. Silakan beralih ke Server 5 (Videasy: Sub Indo) untuk menonton.'
+                    ? 'Judul ini belum memiliki sumber direct HLS. Silakan beralih ke Server 5 (VidLink: Sub Indo) untuk menonton.'
                     : 'Judul ini belum memiliki sumber direct HLS. Silakan beralih ke server standar untuk menonton.'}
                 </p>
               </div>
@@ -4271,7 +4271,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                   const isIndo = isIndonesianMedia(media);
                   const isAnime = isAnimeMedia(media);
                   const fallbackServer = isIndo
-                    ? (availableServers.find((s) => !s.isDirectHls && (s.id.includes('videasy') || s.name.toLowerCase().includes('server 5') || s.name.toLowerCase().includes('videasy')))
+                    ? (availableServers.find((s) => !s.isDirectHls && (s.id.includes('vidlink') || s.id.includes('videasy') || s.name.toLowerCase().includes('server 5') || s.name.toLowerCase().includes('vidlink') || s.name.toLowerCase().includes('videasy')))
                        || availableServers.find((s) => !s.isDirectHls && s.id.includes('vidsrc'))
                        || availableServers.find((s) => !s.isDirectHls))
                     : isAnime
@@ -4285,7 +4285,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
 
                   if (!fallbackServer) return null;
                   const label = isIndo
-                    ? (language === 'en' ? 'Switch to Server 5 (Videasy Ultra)' : 'Beralih ke Server 5 (Videasy: Sub Indo)')
+                    ? (language === 'en' ? 'Switch to Server 5 (VidLink Ultra)' : 'Beralih ke Server 5 (VidLink: Sub Indo)')
                     : isAnime
                     ? (language === 'en' ? 'Switch to Server 6 (VCR Anime: Original Dub)' : 'Beralih ke Server 6 (VCR Anime: Dub Original)')
                     : (language === 'en' ? 'Switch to Server 1 (VidSrc)' : 'Beralih ke Server 1 (VidSrc)');
@@ -4584,7 +4584,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
               const srvNumMatch = srv.name.match(/Server (\d+)/);
               const srvNum = srvNumMatch ? srvNumMatch[1] : String(idx);
               let label = isLocked ? '🔒 S0' : isDirect ? '⚡ Direct' : `S${srvNum}`;
-              if (isIndo && (srvNum === '5' || srv.id.includes('videasy') || srv.name.toLowerCase().includes('videasy') || srv.name.toLowerCase().includes('indonesia'))) {
+              if (isIndo && (srvNum === '5' || srv.id.includes('vidlink') || srv.id.includes('videasy') || srv.name.toLowerCase().includes('vidlink') || srv.name.toLowerCase().includes('videasy') || srv.name.toLowerCase().includes('indonesia'))) {
                 label = '🇮🇩 S5 Indo';
               } else if (isAnime && (srvNum === '6' || srv.id.includes('vcr') || srv.name.toLowerCase().includes('vcr'))) {
                 label = '🇯🇵 S6 Anime';

@@ -414,8 +414,10 @@ export function formatServerName(name: string, lang: 'id' | 'en' = 'id'): string
       .replace(/\(Multi-Sumber\)/gi, '(Multi-Source)')
       .replace(/Server Indonesia TV/gi, 'Indonesia Cinema TV')
       .replace(/Server Indonesia/gi, 'Indonesia Cinema')
-      .replace(/\(Videasy Sub Indo & Multi-Audio\)/gi, '(Videasy Multi-Sub & Multi-Audio)')
-      .replace(/\(Videasy Sub Indo\)/gi, '(Videasy Multi-Sub)')
+      .replace(/\(VidLink Sub Indo & Multi-Audio\)/gi, '(VidLink Multi-Sub & Multi-Audio)')
+      .replace(/\(VidLink Sub Indo\)/gi, '(VidLink Multi-Sub)')
+      .replace(/\(Videasy Sub Indo & Multi-Audio\)/gi, '(VidLink Multi-Sub & Multi-Audio)')
+      .replace(/\(Videasy Sub Indo\)/gi, '(VidLink Multi-Sub)')
       .replace(/\(Multi-Sub & Cepat\)/gi, '(Multi-Sub & Fast Stream)')
       .replace(/\(Sub Indo & Multi-Audio\)/gi, '(Multi-Sub & Multi-Audio)')
       .replace(/\(Sub Indo Multi-Host\)/gi, '(Multi-Sub Host)')
@@ -432,8 +434,10 @@ export function formatServerName(name: string, lang: 'id' | 'en' = 'id'): string
   return name
     .replace(/Indonesia Cinema TV/gi, 'Server Indonesia TV')
     .replace(/Indonesia Cinema/gi, 'Server Indonesia')
-    .replace(/\(Videasy Multi-Sub & Multi-Audio\)/gi, '(Videasy Sub Indo & Multi-Audio)')
-    .replace(/\(Videasy Multi-Sub\)/gi, '(Videasy Sub Indo)')
+    .replace(/\(VidLink Multi-Sub & Multi-Audio\)/gi, '(VidLink Sub Indo & Multi-Audio)')
+    .replace(/\(VidLink Multi-Sub\)/gi, '(VidLink Sub Indo)')
+    .replace(/\(Videasy Multi-Sub & Multi-Audio\)/gi, '(VidLink Sub Indo & Multi-Audio)')
+    .replace(/\(Videasy Multi-Sub\)/gi, '(VidLink Sub Indo)')
     .replace(/\(Buffer-Free 4K\)/gi, '(Anti-Macet HD)')
     .replace(/\(Buffer-Free HD\)/gi, '(Anti-Macet HD)')
     .replace(/\(Buffer-Free\)/gi, '(Anti-Macet)')
@@ -778,29 +782,41 @@ export function ensureDirectHlsServer(
       : createMovieServers(effectiveTmdbId);
   }
 
-  // 1. Guarantee Server 5 (Server Indonesia / Videasy) is present
+  // 1. Sanitize any broken / deprecated Videasy URLs in existing servers to high-speed VidLink Pro
+  for (const s of combined) {
+    if (s.url && (s.url.includes('videasy.net') || s.url.includes('videasy.to'))) {
+      s.id = s.id?.replace('videasy', 'vidlink') || (isTv ? `srv-vidlink-s${sNum}e${epNum}` : 'srv-vidlink');
+      s.name = s.name.replace(/Videasy/gi, 'VidLink');
+      s.url = isTv
+        ? `https://vidlink.pro/tv/${effectiveTmdbId}/${sNum}/${epNum}?primaryColor=e50914`
+        : `https://vidlink.pro/movie/${effectiveTmdbId}?primaryColor=e50914`;
+      s.speed = '9 ms';
+    }
+  }
+
+  // 2. Guarantee Server 5 (Server Indonesia / VidLink) is present
   const hasServer5 = combined.some((s) => {
     const id = (s.id || '').toLowerCase();
     const name = (s.name || '').toLowerCase();
-    return id.includes('videasy') || id.includes('smashy') || name.includes('server 5') || name.includes('videasy') || name.includes('indonesia');
+    return id.includes('vidlink') || id.includes('videasy') || id.includes('smashy') || name.includes('server 5') || name.includes('vidlink') || name.includes('videasy') || name.includes('indonesia');
   });
   if (!hasServer5 && effectiveTmdbId > 0) {
     const server5: Server = isTv
       ? {
-          id: `srv-videasy-s${sNum}e${epNum}`,
-          name: 'Server 5 • Server Indonesia TV (Videasy Sub Indo & Multi-Audio)',
-          speed: '12 ms',
+          id: `srv-vidlink-s${sNum}e${epNum}`,
+          name: 'Server 5 • Server Indonesia TV (VidLink Sub Indo & Multi-Audio)',
+          speed: '9 ms',
           quality: '1080p FHD',
-          url: `https://player.videasy.net/tv/${effectiveTmdbId}/${sNum}/${epNum}?color=e50914`,
+          url: `https://vidlink.pro/tv/${effectiveTmdbId}/${sNum}/${epNum}?primaryColor=e50914`,
           status: 'online',
           isEmbed: true,
         }
       : {
-          id: 'srv-videasy',
-          name: 'Server 5 • Server Indonesia (Videasy Sub Indo & Multi-Audio)',
-          speed: '12 ms',
+          id: 'srv-vidlink',
+          name: 'Server 5 • Server Indonesia (VidLink Sub Indo & Multi-Audio)',
+          speed: '9 ms',
           quality: '1080p FHD',
-          url: `https://player.videasy.net/movie/${effectiveTmdbId}?color=e50914`,
+          url: `https://vidlink.pro/movie/${effectiveTmdbId}?primaryColor=e50914`,
           status: 'online',
           isEmbed: true,
         };
@@ -840,12 +856,12 @@ export function ensureDirectHlsServer(
   const s5 = combined.find((s) => {
     const id = (s.id || '').toLowerCase();
     const name = (s.name || '').toLowerCase();
-    return id.includes('videasy') || id.includes('smashy') || name.includes('server 5') || name.includes('videasy');
+    return id.includes('vidlink') || id.includes('videasy') || id.includes('smashy') || name.includes('server 5') || name.includes('vidlink') || name.includes('videasy');
   });
   if (s5 && !s5.name.toLowerCase().includes('indonesia')) {
     s5.name = isTv
-      ? 'Server 5 • Server Indonesia TV (Videasy Sub Indo & Multi-Audio)'
-      : 'Server 5 • Server Indonesia (Videasy Sub Indo & Multi-Audio)';
+      ? 'Server 5 • Server Indonesia TV (VidLink Sub Indo & Multi-Audio)'
+      : 'Server 5 • Server Indonesia (VidLink Sub Indo & Multi-Audio)';
   }
 
   // Standardize Server 6 label to VCR Anime
@@ -867,7 +883,7 @@ export function ensureDirectHlsServer(
     if ((s.id || '').includes('autoembed')) return 2;
     if ((s.id || '').includes('2embed')) return 3;
     if ((s.id || '').includes('multiembed')) return 4;
-    if ((s.id || '').includes('videasy') || (s.id || '').includes('smashy') || (s.name || '').toLowerCase().includes('indonesia')) return 5;
+    if ((s.id || '').includes('vidlink') || (s.id || '').includes('videasy') || (s.id || '').includes('smashy') || (s.name || '').toLowerCase().includes('indonesia')) return 5;
     if ((s.id || '').includes('vcr')) return 6;
     return 99;
   };
@@ -944,7 +960,7 @@ export function getDefaultServer(
     const server5 = list.find((s) => {
       const id = (s.id || '').toLowerCase();
       const name = (s.name || '').toLowerCase();
-      return (id.includes('videasy') || id.includes('smashy') || id.includes('vidsrc-pro') || name.includes('server 5') || name.includes('server-5') || id.includes('server-5') || name.includes('videasy')) && isUnlocked(s);
+      return (id.includes('vidlink') || id.includes('videasy') || id.includes('smashy') || id.includes('vidsrc-pro') || name.includes('server 5') || name.includes('server-5') || id.includes('server-5') || name.includes('vidlink') || name.includes('videasy')) && isUnlocked(s);
     });
     if (server5) return server5;
 
@@ -1019,11 +1035,11 @@ export function getDefaultServer(
   });
   if (server1) return server1;
 
-  // Fallback 3: Server 5 • Videasy Ultra
+  // Fallback 3: Server 5 • VidLink Ultra
   const server5 = list.find((s) => {
     const id = (s.id || '').toLowerCase();
     const name = (s.name || '').toLowerCase();
-    return (id.includes('videasy') || name.includes('server 5')) && isUnlocked(s);
+    return (id.includes('vidlink') || id.includes('videasy') || name.includes('server 5') || name.includes('vidlink')) && isUnlocked(s);
   });
   if (server5) return server5;
 
@@ -1082,7 +1098,7 @@ export function getServerBadgeInfo(
 
   // 1. INDONESIAN CINEMA: STRICT FIRST PRIORITY FOR INDONESIAN MEDIA
   if (isIndonesian) {
-    if (id.includes('videasy') || id.includes('smashy') || id.includes('vidsrc-pro') || name.includes('videasy') || name.includes('server 5') || name.includes('indonesia')) {
+    if (id.includes('vidlink') || id.includes('videasy') || id.includes('smashy') || id.includes('vidsrc-pro') || name.includes('vidlink') || name.includes('videasy') || name.includes('server 5') || name.includes('indonesia')) {
       return {
         label: lang === 'en' ? '🇮🇩 Indo Cinema (Primary)' : '🇮🇩 Server Utama (Khusus Sinema Indo)',
         color: 'text-emerald-300 bg-emerald-500/25 border-emerald-500/45 font-bold shadow-sm',
@@ -1146,7 +1162,7 @@ export function getServerBadgeInfo(
         color: 'text-emerald-300 bg-emerald-500/20 border-emerald-500/40 font-bold shadow-sm',
       };
     }
-    if (id.includes('videasy') || id.includes('vidsrc-pro') || id.includes('smashy') || name.includes('videasy') || name.includes('server 5') || name.includes('indonesia')) {
+    if (id.includes('vidlink') || id.includes('videasy') || id.includes('vidsrc-pro') || id.includes('smashy') || name.includes('vidlink') || name.includes('videasy') || name.includes('server 5') || name.includes('indonesia')) {
       return {
         label: lang === 'en' ? '⚡ Fast Multi-Sub' : '⚡ Multi-Sub Cepat',
         color: 'text-cyan-300 bg-cyan-500/15 border-cyan-500/30 font-semibold',
@@ -1181,7 +1197,7 @@ export function getServerBadgeInfo(
     };
   }
 
-  if (id.includes('videasy') || id.includes('vidsrc-pro') || id.includes('smashy') || name.includes('videasy') || name.includes('server 5') || name.includes('indonesia')) {
+  if (id.includes('vidlink') || id.includes('videasy') || id.includes('vidsrc-pro') || id.includes('smashy') || name.includes('vidlink') || name.includes('videasy') || name.includes('server 5') || name.includes('indonesia')) {
     return {
       label: lang === 'en' ? '🇮🇩 Server Indonesia (Sub Indo)' : '🇮🇩 Server Indonesia (Sub Indo)',
       color: 'text-emerald-300 bg-emerald-500/15 border-emerald-500/30 font-semibold',
