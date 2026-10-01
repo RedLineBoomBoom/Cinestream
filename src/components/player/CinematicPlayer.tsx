@@ -2447,51 +2447,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
   }, [isFullscreen, isPortraitFullscreen, isTheaterMode, handleMouseMove, resetHideTimer]);
 
 
-  const togglePlay = useCallback(() => {
-    // Ignore synthetic click event triggered right after a touch double-tap
-    if (Date.now() - lastDoubleTapTimeRef.current < 500) {
-      return;
-    }
-    playClick();
-    setShowSpeedMenu(false);
-    setShowQualityMenu(false);
-    setIsPlaying((prev) => {
-      const nextPlay = !prev;
-      setIsActivelyWatching(nextPlay);
-      if (nextPlay) {
-        hasPlayedThisSession.current = true;
-        hasInteractedWithPlayer.current = true;
-      }
-
-      if (videoRef.current) {
-        if (prev) {
-          videoRef.current.pause();
-        } else {
-          videoRef.current.play().catch(() => {});
-        }
-      } else if (iframeRef.current?.contentWindow) {
-        if (nextPlay) {
-          broadcastIframePlay(iframeRef.current.contentWindow);
-        } else {
-          broadcastIframePause(iframeRef.current.contentWindow);
-        }
-      }
-
-      // Real-time broadcast to all connected Watch Party devices
-      if (partyStatus === 'connected' && !isRemoteSyncRef.current) {
-        sendPartySignal({
-          type: nextPlay ? 'play' : 'pause',
-          currentTime: videoRef.current ? videoRef.current.currentTime : currentTimeRef.current,
-          timestamp: Date.now(),
-        });
-      }
-
-      return nextPlay;
-    });
-  }, [playClick, partyStatus, sendPartySignal]);
-
-  // Click-to-Play/Pause on Video Screen (Desktop PC / Mouse) with double-click debounce
-  const clickTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Center Play/Pause Ripple Pulse Animation state & trigger
   const [playPauseFeedback, setPlayPauseFeedback] = useState<'play' | 'pause' | null>(null);
   const feedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -2503,6 +2459,71 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
     }, 600);
   }, []);
 
+  const togglePlay = useCallback(() => {
+    // Ignore synthetic click event triggered right after a touch double-tap
+    if (Date.now() - lastDoubleTapTimeRef.current < 450) {
+      return;
+    }
+    playClick();
+    setShowSpeedMenu(false);
+    setShowQualityMenu(false);
+
+    if (videoRef.current) {
+      const isCurrentlyPlaying = !videoRef.current.paused;
+      if (isCurrentlyPlaying) {
+        videoRef.current.pause();
+        setIsPlaying(false);
+        setIsActivelyWatching(false);
+        triggerPlayPauseRipple('pause');
+      } else {
+        videoRef.current.play().catch(() => {});
+        setIsPlaying(true);
+        setIsActivelyWatching(true);
+        hasPlayedThisSession.current = true;
+        hasInteractedWithPlayer.current = true;
+        triggerPlayPauseRipple('play');
+      }
+
+      // Real-time broadcast to all connected Watch Party devices
+      if (partyStatus === 'connected' && !isRemoteSyncRef.current) {
+        sendPartySignal({
+          type: isCurrentlyPlaying ? 'pause' : 'play',
+          currentTime: videoRef.current.currentTime,
+          timestamp: Date.now(),
+        });
+      }
+    } else if (iframeRef.current?.contentWindow) {
+      const iframeWin = iframeRef.current.contentWindow;
+      setIsPlaying((prev) => {
+        const nextPlay = !prev;
+        setIsActivelyWatching(nextPlay);
+        if (nextPlay) {
+          hasPlayedThisSession.current = true;
+          hasInteractedWithPlayer.current = true;
+          broadcastIframePlay(iframeWin);
+          triggerPlayPauseRipple('play');
+        } else {
+          broadcastIframePause(iframeWin);
+          triggerPlayPauseRipple('pause');
+        }
+
+        // Real-time broadcast to all connected Watch Party devices
+        if (partyStatus === 'connected' && !isRemoteSyncRef.current) {
+          sendPartySignal({
+            type: nextPlay ? 'play' : 'pause',
+            currentTime: currentTimeRef.current,
+            timestamp: Date.now(),
+          });
+        }
+
+        return nextPlay;
+      });
+    }
+  }, [playClick, partyStatus, sendPartySignal, triggerPlayPauseRipple]);
+
+  // Click-to-Play/Pause on Video Screen (Desktop PC / Mouse) with double-click debounce
+  const clickTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const handleVideoSurfaceClick = useCallback((e: React.MouseEvent) => {
     // 1. If click target is inside interactive controls (buttons, scrubber, inputs, menu popups), ignore
     const target = e.target as HTMLElement;
@@ -2510,8 +2531,12 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
       return;
     }
 
-    // 2. If this was a touch event on mobile/tablet, let handleScreenTouchEnd manage controls visibility
-    if ((e.nativeEvent as any).pointerType === 'touch' || Date.now() - lastTouchTimeRef.current < 700) {
+    // 2. Only ignore on small mobile touchscreens (phones) where tap is meant to reveal controls
+    const isSmallMobileTouch =
+      typeof window !== 'undefined' &&
+      window.innerWidth <= 768 &&
+      ((e.nativeEvent as any).pointerType === 'touch' || Date.now() - lastTouchTimeRef.current < 700);
+    if (isSmallMobileTouch) {
       return;
     }
 
@@ -2527,15 +2552,14 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
       return; // Do NOT toggle play/pause; onDoubleClick will handle fullscreen!
     }
 
-    // 5. Single click: set 220ms timer. If no second click occurs within 220ms, toggle playback!
+    // 5. Single click: set 180ms timer. If no second click occurs within 180ms, toggle playback!
     clickTimeoutRef.current = setTimeout(() => {
       clickTimeoutRef.current = null;
       togglePlay();
       setShowControls(true);
       resetHideTimer();
-      triggerPlayPauseRipple(isPlaying ? 'pause' : 'play');
-    }, 220);
-  }, [isPlaying, togglePlay, triggerPlayPauseRipple, resetHideTimer]);
+    }, 180);
+  }, [togglePlay, resetHideTimer]);
 
   // ── Synchronously respond to local playback control commands ────────
   useEffect(() => {
@@ -3237,14 +3261,10 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
           setIsSleeping(false);
           if (!isEmbedStream) {
             togglePlay();
-            triggerPlayPauseRipple('play');
           }
           return;
         }
         togglePlay();
-        if (!isEmbedStream) {
-          triggerPlayPauseRipple(isPlaying ? 'pause' : 'play');
-        }
       } else if (e.shiftKey && (e.key === 'N' || e.key === 'n')) {
         if (nextEpisode && onNextEpisode) {
           e.preventDefault();
@@ -3549,6 +3569,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
             resetHideTimer();
           }
         }}
+        onClick={handleVideoSurfaceClick}
         onDoubleClick={isMiniPlayer ? onToggleMiniPlayer : toggleFullscreen}
         onTouchStart={() => {
           lastTouchTimeRef.current = Date.now();
@@ -4748,26 +4769,28 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
       </div>
       )}
 
-      {/* Center Grand Play Icon (For native HTML5 stream) */}
-      {!isEmbedStream && !isPlaying && (
+      {/* Native Video Surface Click Layer (Desktop PC / Mouse Click-to-Play/Pause across Entire Screen) */}
+      {!isEmbedStream && (
         <div
+          data-video-surface="true"
           onClick={handleVideoSurfaceClick}
           onDoubleClick={toggleFullscreen}
-          className="absolute inset-0 flex items-center justify-center pointer-events-auto z-20 cursor-pointer"
+          className="absolute inset-0 z-20 cursor-pointer pointer-events-auto flex items-center justify-center select-none"
         >
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              playClick();
-              togglePlay();
-              triggerPlayPauseRipple('play');
-            }}
-            aria-label="Play"
-            className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-black/60 border border-brand-gold/40 flex items-center justify-center backdrop-blur-md hover:scale-110 hover:border-brand-gold hover:bg-black/80 transition-all shadow-2xl cursor-pointer"
-          >
-            <Play className="w-7 h-7 sm:w-8 sm:h-8 ml-1 fill-white" />
-          </button>
+          {/* Center Grand Play Icon (For native HTML5 stream when paused) */}
+          {!isPlaying && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                togglePlay();
+              }}
+              aria-label="Play"
+              className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-black/60 border border-brand-gold/40 flex items-center justify-center backdrop-blur-md hover:scale-110 hover:border-brand-gold hover:bg-black/80 transition-all shadow-2xl cursor-pointer"
+            >
+              <Play className="w-7 h-7 sm:w-8 sm:h-8 ml-1 fill-white" />
+            </button>
+          )}
         </div>
       )}
 
@@ -4950,12 +4973,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
               )}
 
               <button
-                onClick={() => {
-                  togglePlay();
-                  if (!isEmbedStream) {
-                    triggerPlayPauseRipple(isPlaying ? 'pause' : 'play');
-                  }
-                }}
+                onClick={togglePlay}
                 onMouseEnter={playHover}
                 className="p-1 sm:p-1.5 rounded-lg text-slate-200 hover:text-brand-champagne transition-all cursor-pointer"
                 title={isPlaying ? 'Pause' : 'Play'}
