@@ -388,28 +388,52 @@ video::cue {
   animation: danmakuFly 9s linear forwards;
 }
 
-/* Center Play/Pause Ripple Pulse Animation for Screen Click (Netflix / YouTube Style) */
-@keyframes playPausePulse {
+/* Center Play/Pause Ripple Pulse Animation for Screen Click (Netflix / Apple TV / YouTube Style) */
+@keyframes playPauseBadge {
   0% {
     opacity: 0;
-    transform: scale(0.65);
+    transform: scale(0.82);
   }
-  25% {
+  20% {
     opacity: 1;
-    transform: scale(1.15);
+    transform: scale(1.02);
   }
-  50% {
-    opacity: 0.95;
+  45% {
+    opacity: 1;
     transform: scale(1);
+  }
+  75% {
+    opacity: 0.9;
+    transform: scale(1.04);
   }
   100% {
     opacity: 0;
-    transform: scale(1.35);
+    transform: scale(1.16);
   }
 }
 
+@keyframes playPauseAura {
+  0% {
+    opacity: 0.65;
+    transform: scale(0.88);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.52);
+  }
+}
+
+.animate-play-pause-badge {
+  animation: playPauseBadge 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-play-pause-aura {
+  animation: playPauseAura 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Backward compatibility */
 .animate-play-pause-pulse {
-  animation: playPausePulse 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: playPauseBadge 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 

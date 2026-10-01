@@ -2449,14 +2449,16 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
 
   // Center Play/Pause Ripple Pulse Animation state & trigger
   const [playPauseFeedback, setPlayPauseFeedback] = useState<'play' | 'pause' | null>(null);
+  const [playPauseFeedbackKey, setPlayPauseFeedbackKey] = useState<number>(0);
   const feedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const triggerPlayPauseRipple = useCallback((action: 'play' | 'pause') => {
     if (feedbackTimerRef.current) clearTimeout(feedbackTimerRef.current);
     setPlayPauseFeedback(action);
+    setPlayPauseFeedbackKey((prev) => prev + 1);
     feedbackTimerRef.current = setTimeout(() => {
       setPlayPauseFeedback(null);
-    }, 600);
+    }, 650);
   }, []);
 
   const togglePlay = useCallback(() => {
@@ -4815,14 +4817,21 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
         </div>
       )}
 
-      {/* Center Play/Pause Ripple Pulse Animation (YouTube/Netflix-style visual feedback on click/space) */}
+      {/* Center Play/Pause Ripple Pulse Animation (YouTube/Netflix/Apple TV-style seamless visual feedback) */}
       {!isEmbedStream && playPauseFeedback && (
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-40">
-          <div className="w-18 h-18 sm:w-20 sm:h-20 rounded-full bg-black/75 border border-white/25 flex items-center justify-center text-white backdrop-blur-md shadow-2xl animate-play-pause-pulse">
+        <div
+          key={`play-pause-feedback-${playPauseFeedbackKey}`}
+          className="absolute inset-0 flex items-center justify-center pointer-events-none z-40 select-none overflow-hidden"
+        >
+          {/* Outward Radiating Aura Ripple */}
+          <div className="absolute w-20 h-20 sm:w-24 sm:h-24 rounded-full border border-white/30 bg-white/5 backdrop-blur-sm animate-play-pause-aura pointer-events-none" />
+
+          {/* Central Glassmorphic Feedback Badge */}
+          <div className="relative w-18 h-18 sm:w-20 sm:h-20 rounded-full bg-black/70 border border-white/20 ring-1 ring-white/10 flex items-center justify-center text-white backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.65)] animate-play-pause-badge pointer-events-none">
             {playPauseFeedback === 'play' ? (
-              <Play className="w-9 h-9 sm:w-10 sm:h-10 ml-1 fill-white" />
+              <Play className="w-8 h-8 sm:w-9 sm:h-9 ml-1 fill-white text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]" />
             ) : (
-              <Pause className="w-9 h-9 sm:w-10 sm:h-10 fill-white" />
+              <Pause className="w-8 h-8 sm:w-9 sm:h-9 fill-white text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]" />
             )}
           </div>
         </div>
