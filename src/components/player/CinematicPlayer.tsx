@@ -553,6 +553,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
   const lastTouchTapRef = useRef<{ time: number; x: number; y: number } | null>(null);
   const touchTapTimerRef = useRef<NodeJS.Timeout | null>(null);
   const lastDoubleTapTimeRef = useRef<number>(0);
+  const lastTouchTimeRef = useRef<number>(0);
 
   // Solid cinematic black bars for Server 0 / native video in fullscreen mode (active by default)
   const shouldShowBlackBars = !isEmbedStream && isFullscreen && !isMiniPlayer && isCinematicBars;
@@ -2489,6 +2490,53 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
     });
   }, [playClick, partyStatus, sendPartySignal]);
 
+  // Click-to-Play/Pause on Video Screen (Desktop PC / Mouse) with double-click debounce
+  const clickTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [playPauseFeedback, setPlayPauseFeedback] = useState<'play' | 'pause' | null>(null);
+  const feedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const triggerPlayPauseRipple = useCallback((action: 'play' | 'pause') => {
+    if (feedbackTimerRef.current) clearTimeout(feedbackTimerRef.current);
+    setPlayPauseFeedback(action);
+    feedbackTimerRef.current = setTimeout(() => {
+      setPlayPauseFeedback(null);
+    }, 600);
+  }, []);
+
+  const handleVideoSurfaceClick = useCallback((e: React.MouseEvent) => {
+    // 1. If click target is inside interactive controls (buttons, scrubber, inputs, menu popups), ignore
+    const target = e.target as HTMLElement;
+    if (target.closest('button, input, select, a, [role="button"], .video-scrubber, [data-interactive="true"]')) {
+      return;
+    }
+
+    // 2. If this was a touch event on mobile/tablet, let handleScreenTouchEnd manage controls visibility
+    if ((e.nativeEvent as any).pointerType === 'touch' || Date.now() - lastTouchTimeRef.current < 700) {
+      return;
+    }
+
+    // 3. If a double-tap gesture was recently triggered, ignore
+    if (Date.now() - lastDoubleTapTimeRef.current < 450) {
+      return;
+    }
+
+    // 4. Double-click prevention: if click 1 timer is already running, this is click 2!
+    if (clickTimeoutRef.current) {
+      clearTimeout(clickTimeoutRef.current);
+      clickTimeoutRef.current = null;
+      return; // Do NOT toggle play/pause; onDoubleClick will handle fullscreen!
+    }
+
+    // 5. Single click: set 220ms timer. If no second click occurs within 220ms, toggle playback!
+    clickTimeoutRef.current = setTimeout(() => {
+      clickTimeoutRef.current = null;
+      togglePlay();
+      setShowControls(true);
+      resetHideTimer();
+      triggerPlayPauseRipple(isPlaying ? 'pause' : 'play');
+    }, 220);
+  }, [isPlaying, togglePlay, triggerPlayPauseRipple, resetHideTimer]);
+
   // ── Synchronously respond to local playback control commands ────────
   useEffect(() => {
     const handleControlEvent = (e: Event) => {
@@ -2809,6 +2857,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
     if (!touch) return;
 
     const now = Date.now();
+    lastTouchTimeRef.current = now;
     const prev = lastTouchTapRef.current;
 
     if (prev) {
@@ -3176,20 +3225,26 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
       const activeTag = (document.activeElement?.tagName || '').toLowerCase();
       if (activeTag === 'input' || activeTag === 'textarea') return;
 
-      const playerKeys = [' ', 'Space', 'f', 'F', 't', 'T', 'Escape', 'm', 'M', 'c', 'C', 'ArrowLeft', 'ArrowRight', 'p', 'P', 's', 'S', 'n', 'N', 'z', 'Z'];
+      const playerKeys = [' ', 'Space', 'k', 'K', 'f', 'F', 't', 'T', 'Escape', 'm', 'M', 'c', 'C', 'ArrowLeft', 'ArrowRight', 'p', 'P', 's', 'S', 'n', 'N', 'z', 'Z'];
       if (playerKeys.includes(e.key) || playerKeys.includes(e.code)) {
         setShowControls(true);
         resetHideTimer();
       }
 
-      if (e.code === 'Space') {
+      if (e.code === 'Space' || e.key === ' ' || e.key === 'k' || e.key === 'K') {
         e.preventDefault();
         if (isSleeping) {
           setIsSleeping(false);
-          if (!isEmbedStream) togglePlay();
+          if (!isEmbedStream) {
+            togglePlay();
+            triggerPlayPauseRipple('play');
+          }
           return;
         }
         togglePlay();
+        if (!isEmbedStream) {
+          triggerPlayPauseRipple(isPlaying ? 'pause' : 'play');
+        }
       } else if (e.shiftKey && (e.key === 'N' || e.key === 'n')) {
         if (nextEpisode && onNextEpisode) {
           e.preventDefault();
@@ -3495,6 +3550,9 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
           }
         }}
         onDoubleClick={isMiniPlayer ? onToggleMiniPlayer : toggleFullscreen}
+        onTouchStart={() => {
+          lastTouchTimeRef.current = Date.now();
+        }}
         onTouchEnd={handleScreenTouchEnd}
         className={`overflow-hidden bg-black select-none group ${
           isResizing || isDraggingPlayer
@@ -4272,10 +4330,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
             preload="auto"
             playsInline
             crossOrigin="anonymous"
-            onClick={() => {
-              setShowControls(true);
-              resetHideTimer();
-            }}
+            onClick={handleVideoSurfaceClick}
             onDoubleClick={toggleFullscreen}
             onPlay={() => {
               if (audioContextRef.current && audioContextRef.current.state === 'suspended') {
@@ -4695,19 +4750,37 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
 
       {/* Center Grand Play Icon (For native HTML5 stream) */}
       {!isEmbedStream && !isPlaying && (
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-20">
+        <div
+          onClick={handleVideoSurfaceClick}
+          onDoubleClick={toggleFullscreen}
+          className="absolute inset-0 flex items-center justify-center pointer-events-auto z-20 cursor-pointer"
+        >
           <button
             type="button"
             onClick={(e) => {
               e.stopPropagation();
               playClick();
               togglePlay();
+              triggerPlayPauseRipple('play');
             }}
             aria-label="Play"
-            className="pointer-events-auto w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-black/60 border border-brand-gold/40 flex items-center justify-center backdrop-blur-md hover:scale-110 hover:border-brand-gold hover:bg-black/80 transition-all shadow-2xl cursor-pointer"
+            className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-black/60 border border-brand-gold/40 flex items-center justify-center backdrop-blur-md hover:scale-110 hover:border-brand-gold hover:bg-black/80 transition-all shadow-2xl cursor-pointer"
           >
             <Play className="w-7 h-7 sm:w-8 sm:h-8 ml-1 fill-white" />
           </button>
+        </div>
+      )}
+
+      {/* Center Play/Pause Ripple Pulse Animation (YouTube/Netflix-style visual feedback on click/space) */}
+      {!isEmbedStream && playPauseFeedback && (
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-40">
+          <div className="w-18 h-18 sm:w-20 sm:h-20 rounded-full bg-black/75 border border-white/25 flex items-center justify-center text-white backdrop-blur-md shadow-2xl animate-play-pause-pulse">
+            {playPauseFeedback === 'play' ? (
+              <Play className="w-9 h-9 sm:w-10 sm:h-10 ml-1 fill-white" />
+            ) : (
+              <Pause className="w-9 h-9 sm:w-10 sm:h-10 fill-white" />
+            )}
+          </div>
         </div>
       )}
 
@@ -4877,7 +4950,12 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
               )}
 
               <button
-                onClick={togglePlay}
+                onClick={() => {
+                  togglePlay();
+                  if (!isEmbedStream) {
+                    triggerPlayPauseRipple(isPlaying ? 'pause' : 'play');
+                  }
+                }}
                 onMouseEnter={playHover}
                 className="p-1 sm:p-1.5 rounded-lg text-slate-200 hover:text-brand-champagne transition-all cursor-pointer"
                 title={isPlaying ? 'Pause' : 'Play'}
