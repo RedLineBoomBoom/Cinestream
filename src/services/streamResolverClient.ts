@@ -11,6 +11,7 @@ export interface DirectStreamInfo {
 
 const streamCache = new Map<string, { data: DirectStreamInfo; timestamp: number }>();
 const CACHE_TTL_MS = 1000 * 60 * 30; // 30 minutes cache
+const inFlightRequests = new Map<string, Promise<DirectStreamInfo>>();
 
 export async function fetchDirectStream(
   tmdbId: number | string,
@@ -25,39 +26,51 @@ export async function fetchDirectStream(
     return cached.data;
   }
 
-  try {
-    const params = new URLSearchParams({
-      tmdbId: String(tmdbId),
-      type: normalizedType,
-      season: String(season),
-      episode: String(episode),
-    });
-
-    const res = await fetch(`/api/stream/resolve?${params.toString()}`, {
-      headers: {
-        Accept: 'application/json',
-      },
-      signal: AbortSignal.timeout(12000),
-    });
-
-    if (!res.ok) {
-      const errJson = await res.json().catch(() => ({}));
-      const failureResult: DirectStreamInfo = {
-        success: false,
-        error: errJson.error || `Stream resolver returned status ${res.status}`,
-      };
-      return failureResult;
-    }
-
-    const data: DirectStreamInfo = await res.json();
-    if (data.success) {
-      streamCache.set(cacheKey, { data, timestamp: Date.now() });
-    }
-    return data;
-  } catch (err: any) {
-    return {
-      success: false,
-      error: err?.message || 'Failed to reach stream resolver backend',
-    };
+  // Deduplicate concurrent in-flight requests for the same media/episode
+  if (inFlightRequests.has(cacheKey)) {
+    return inFlightRequests.get(cacheKey)!;
   }
+
+  const reqPromise = (async () => {
+    try {
+      const params = new URLSearchParams({
+        tmdbId: String(tmdbId),
+        type: normalizedType,
+        season: String(season),
+        episode: String(episode),
+      });
+
+      const res = await fetch(`/api/stream/resolve?${params.toString()}`, {
+        headers: {
+          Accept: 'application/json',
+        },
+        signal: AbortSignal.timeout(25000),
+      });
+
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}));
+        const failureResult: DirectStreamInfo = {
+          success: false,
+          error: errJson.error || `Stream resolver returned status ${res.status}`,
+        };
+        return failureResult;
+      }
+
+      const data: DirectStreamInfo = await res.json();
+      if (data.success) {
+        streamCache.set(cacheKey, { data, timestamp: Date.now() });
+      }
+      return data;
+    } catch (err: any) {
+      return {
+        success: false,
+        error: err?.message || 'Failed to reach stream resolver backend',
+      };
+    } finally {
+      inFlightRequests.delete(cacheKey);
+    }
+  })();
+
+  inFlightRequests.set(cacheKey, reqPromise);
+  return reqPromise;
 }

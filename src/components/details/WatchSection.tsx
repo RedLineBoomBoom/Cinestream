@@ -60,7 +60,7 @@ import {
   type PortalReviewItem,
 } from '../../services/portalReviews';
 import { useAutoTranslateSynopsis, translateText } from '../../services/translator';
-import { getSeriesStatus, formatGenre, getMediaTitle, getDefaultServer, ensureDirectHlsServer, formatServerName, parseDurationToSeconds, formatAudioTracks, formatSubtitles } from '../../utils/formatters';
+import { getSeriesStatus, formatGenre, getMediaTitle, getDefaultServer, ensureDirectHlsServer, formatServerName, parseDurationToSeconds, formatAudioTracks, formatSubtitles, extractTmdbId } from '../../utils/formatters';
 import { getAbsoluteWatchUrl, getMediaWatchUrl } from '../../utils/navigation';
 import {
   getAdjacentEpisodes,
@@ -117,12 +117,13 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
   // If TV series has missing/empty seasons or episodes, asynchronously load full details
   useEffect(() => {
     let isMounted = true;
+    const effectiveTmdbId = activeMedia.tmdbId || extractTmdbId(activeMedia) || (activeMedia.id && !isNaN(Number(activeMedia.id)) ? Number(activeMedia.id) : undefined);
     if (
       activeMedia.type !== 'movie' &&
-      activeMedia.tmdbId &&
+      effectiveTmdbId &&
       (!activeMedia.seasons || !activeMedia.seasons.some((s) => s.episodes && s.episodes.length > 0))
     ) {
-      fetchFullMediaItem(activeMedia.tmdbId, 'tv').then((full) => {
+      fetchFullMediaItem(effectiveTmdbId, 'tv').then((full) => {
         if (isMounted && full) {
           setActiveMedia(full);
         }
@@ -188,7 +189,23 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
   const getTargetEpisode = (targetMedia: MediaItem): Episode | undefined => {
     if (targetMedia.type === 'movie') return undefined;
     const seasons = targetMedia.seasons;
-    if (!seasons || seasons.length === 0) return undefined;
+    if (!seasons || seasons.length === 0) {
+      const effTmdbId = targetMedia.tmdbId || extractTmdbId(targetMedia) || (targetMedia.id && !isNaN(Number(targetMedia.id)) ? Number(targetMedia.id) : undefined);
+      if (effTmdbId) {
+        return {
+          id: `tmdb-tv-${effTmdbId}-s1-e1`,
+          episodeNumber: 1,
+          seasonNumber: 1,
+          title: 'Episode 1',
+          duration: '45m',
+          thumbnail: targetMedia.backdrop || targetMedia.poster || '',
+          synopsis: targetMedia.synopsis || '',
+          videoUrl: `/api/stream/resolve?tmdbId=${effTmdbId}&type=tv&season=1&episode=1`,
+          servers: ensureDirectHlsServer([], targetMedia, { seasonNumber: 1, episodeNumber: 1 } as any),
+        };
+      }
+      return undefined;
+    }
 
     // 1. If explicit resumeEpisodeId was requested
     if (resumeEpisodeId) {

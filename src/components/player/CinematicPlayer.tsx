@@ -1201,6 +1201,10 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
 
     const triggerFallback = (reason?: string) => {
       if (!isMounted) return;
+      // Do not trigger fallback error overlay if a direct stream URL already exists or video is playing/buffered
+      if (directHlsUrl || isPlaying || (videoRef.current && videoRef.current.currentTime > 0)) {
+        return;
+      }
       setDirectHlsError(reason || (language === 'en' ? 'Direct stream unavailable for this title' : 'Direct stream belum tersedia untuk judul ini'));
     };
 
@@ -1210,6 +1214,9 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
         if (res.success && (res.playlistContent || res.proxyStreamUrl)) {
           try {
             if (!isMounted) return;
+
+            // Clear any lingering error immediately on resolution success
+            setDirectHlsError(null);
 
             // Revoke any previous Blob URL to prevent memory leaks
             if (prevBlobUrlRef.current) {
@@ -1263,11 +1270,15 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
             triggerFallback(setupErr?.message);
           }
         } else {
-          triggerFallback(res.error);
+          if (!directHlsUrl && !isPlaying && !(videoRef.current && videoRef.current.currentTime > 0)) {
+            triggerFallback(res.error);
+          }
         }
       })
       .catch((err) => {
-        triggerFallback(err?.message);
+        if (!directHlsUrl && !isPlaying && !(videoRef.current && videoRef.current.currentTime > 0)) {
+          triggerFallback(err?.message);
+        }
       })
       .finally(() => {
         if (isMounted) setIsExtractingDirectHls(false);
@@ -1413,17 +1424,21 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
           networkRecoveryAttempts = 0;
           mediaRecoveryAttempts = 0;
           setIsBuffering(false);
+          setDirectHlsError(null);
         });
 
         hls.on(Hls.Events.FRAG_BUFFERED, () => {
           setIsBuffering(false);
+          setDirectHlsError(null);
         });
 
         hls.on(Hls.Events.BUFFER_APPENDED, () => {
           setIsBuffering(false);
+          setDirectHlsError(null);
         });
 
         hls.on(Hls.Events.MANIFEST_PARSED, (_event, data) => {
+          setDirectHlsError(null);
           if (data.levels && data.levels.length > 0) {
             const lvls = data.levels
               .map((lvl, idx) => {
@@ -1448,6 +1463,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
             video.play().then(() => {
               setIsPlaying(true);
               setIsBuffering(false);
+              setDirectHlsError(null);
             }).catch(() => {
               setIsPlaying(false);
               setIsBuffering(false);
@@ -1456,6 +1472,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
         });
 
         hls.on(Hls.Events.LEVEL_LOADED, (_event, data) => {
+          setDirectHlsError(null);
           if (data.details?.totalduration && isFinite(data.details.totalduration) && data.details.totalduration > 0) {
             durationRef.current = data.details.totalduration;
             setDuration(data.details.totalduration);
@@ -1490,6 +1507,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                   hlsInstanceRef.current = null;
                   setIsBuffering(false);
                   if (isDirectHlsActive) {
+                    setDirectHlsUrl(null);
                     setDirectHlsError(language === 'en' ? 'Streaming network error. Please try again or switch server.' : 'Koneksi streaming terputus. Silakan coba lagi atau beralih server.');
                   } else {
                     handleSmartFailoverRef.current?.();
@@ -1513,6 +1531,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                   hlsInstanceRef.current = null;
                   setIsBuffering(false);
                   if (isDirectHlsActive) {
+                    setDirectHlsUrl(null);
                     setDirectHlsError(language === 'en' ? 'Media decoding error. Please try again or switch server.' : 'Gagal memproses video stream. Silakan coba lagi atau beralih server.');
                   } else {
                     handleSmartFailoverRef.current?.();
@@ -1526,6 +1545,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                 hlsInstanceRef.current = null;
                 setIsBuffering(false);
                 if (isDirectHlsActive) {
+                  setDirectHlsUrl(null);
                   setDirectHlsError(language === 'en' ? 'Playback error. Please try again or switch server.' : 'Terjadi kendala pemutaran. Silakan coba lagi atau beralih server.');
                 } else {
                   handleSmartFailoverRef.current?.();
@@ -4282,7 +4302,12 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
           )}
 
           {/* Direct HLS Extraction Error / Fallback Overlay */}
-          {isDirectHlsActive && !isExtractingDirectHls && directHlsError && (
+          {isDirectHlsActive &&
+            !isExtractingDirectHls &&
+            !directHlsUrl &&
+            !isPlaying &&
+            !(videoRef.current && videoRef.current.currentTime > 0) &&
+            directHlsError && (
             <div className="absolute inset-0 z-40 bg-cinema-950/95 backdrop-blur-md flex flex-col items-center justify-center gap-4 p-6 text-center animate-in fade-in duration-300 pointer-events-auto">
               <div className="w-12 h-12 rounded-full bg-red-500/20 border border-red-500/40 flex items-center justify-center text-red-400">
                 <ShieldAlert className="w-6 h-6" />
@@ -4364,6 +4389,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
             playsInline
             crossOrigin="anonymous"
             onPlay={() => {
+              setDirectHlsError(null);
               if (audioContextRef.current && audioContextRef.current.state === 'suspended') {
                 audioContextRef.current.resume().catch(() => {});
               }
@@ -4408,14 +4434,26 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
               setIsBuffering(false);
               setIsPlaying(true);
               setIsActivelyWatching(true);
+              setDirectHlsError(null);
               hasPlayedThisSession.current = true;
               hasInteractedWithPlayer.current = true;
             }}
-            onCanPlay={() => setIsBuffering(false)}
-            onCanPlayThrough={() => setIsBuffering(false)}
+            onCanPlay={() => {
+              setIsBuffering(false);
+              setDirectHlsError(null);
+            }}
+            onCanPlayThrough={() => {
+              setIsBuffering(false);
+              setDirectHlsError(null);
+            }}
+            onLoadedData={() => {
+              setIsBuffering(false);
+              setDirectHlsError(null);
+            }}
             onSeeked={() => setIsBuffering(false)}
             onTimeUpdate={handleTimeUpdate}
             onLoadedMetadata={() => {
+              setDirectHlsError(null);
               if (videoRef.current?.videoHeight) {
                 setNativeResolution({
                   width: videoRef.current.videoWidth || 0,
