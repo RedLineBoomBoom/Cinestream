@@ -570,10 +570,22 @@ export function isAnimeMedia(
   const mediaType = (media.type || media.mediaType || '').toLowerCase();
   if (mediaType === 'anime') return true;
 
-  const genres = (media.genres || []).map((g: any) => String(g).toLowerCase());
+  const rawGenres = media.genres || [];
+  const genres = rawGenres.map((g: any) => {
+    if (typeof g === 'string') return g.toLowerCase();
+    if (g && typeof g === 'object' && typeof g.name === 'string') return g.name.toLowerCase();
+    return String(g || '').toLowerCase();
+  });
   if (genres.some((g: string) => g.includes('anime') || g.includes('animasi jepang'))) {
     return true;
   }
+
+  const genreIds = [
+    ...(Array.isArray(media.genre_ids) ? media.genre_ids : []),
+    ...(Array.isArray(media.genreIds) ? media.genreIds : []),
+    ...(Array.isArray(media.genres) ? media.genres.map((g: any) => g?.id).filter(Boolean) : []),
+  ];
+  const hasAnimationGenreId = genreIds.includes(16);
 
   const country = String(media.country || '').toLowerCase();
   const originCountries = media.originCountry || media.origin_country || [];
@@ -591,7 +603,10 @@ export function isAnimeMedia(
     origLang === 'jpn' ||
     origLang === 'japanese';
 
-  const isAnimated = genres.some((g: string) => g.includes('anim')) || mediaType === 'anime';
+  const isAnimated =
+    hasAnimationGenreId ||
+    genres.some((g: string) => g.includes('anim')) ||
+    mediaType === 'anime';
 
   if (isJapanese && (isAnimated || mediaType === 'series')) {
     return true;
@@ -1011,22 +1026,22 @@ export function getDefaultServer(
   }
 
   // 2. KHUSUS Anime:
-  // Default Utama: Server 0 • Direct HLS Native jika tersedia & unlocked
-  // Fallback Khusus Anime: Server 6 • VCR Anime (Dub Original & Multi-Audio), Server 2, Server 3
+  // DEFAULT UTAMA: Server 6 • VCR Anime (Dub Original Jepang & Multi-Audio)
+  // Alasan: Server 0 Direct HLS tidak menggunakan dub original Jepang, sedangkan Server 6 menyajikan audio asli Jepang
   if (isAnimeMedia(media)) {
-    const server0 = list.find((s) => {
-      const id = (s.id || '').toLowerCase();
-      const name = (s.name || '').toLowerCase();
-      return (s.isDirectHls || id.includes('direct-m3u8') || name.includes('direct hls') || name.includes('server 0')) && isUnlocked(s);
-    });
-    if (server0) return server0;
-
     const serverVcr = list.find((s) => {
       const id = (s.id || '').toLowerCase();
       const name = (s.name || '').toLowerCase();
-      return (id.includes('vcr') || name.includes('vcr') || name.includes('server 6') || name.includes('server 7')) && isUnlocked(s);
+      return (id.includes('vcr') || name.includes('vcr') || name.includes('server 6') || name.includes('server-6')) && isUnlocked(s);
     });
     if (serverVcr) return serverVcr;
+
+    const serverAnime = list.find((s) => {
+      const id = (s.id || '').toLowerCase();
+      const name = (s.name || '').toLowerCase();
+      return (id.includes('2embed') || name.includes('2embed') || name.includes('anime') || name.includes('asia') || name.includes('server 3')) && isUnlocked(s);
+    });
+    if (serverAnime) return serverAnime;
 
     const server2 = list.find((s) => {
       const id = (s.id || '').toLowerCase();
@@ -1035,12 +1050,12 @@ export function getDefaultServer(
     });
     if (server2) return server2;
 
-    const serverAnime = list.find((s) => {
+    const server0 = list.find((s) => {
       const id = (s.id || '').toLowerCase();
       const name = (s.name || '').toLowerCase();
-      return (id.includes('2embed') || name.includes('2embed') || name.includes('anime') || name.includes('asia')) && isUnlocked(s);
+      return (s.isDirectHls || id.includes('direct-m3u8') || name.includes('direct hls') || name.includes('server 0')) && isUnlocked(s);
     });
-    if (serverAnime) return serverAnime;
+    if (server0) return server0;
   }
 
   // 3. Film & Series Standar (Hollywood, Internasional, & Seluruh Judul):
@@ -1179,8 +1194,8 @@ export function getServerBadgeInfo(
   if (isAnime) {
     if (id.includes('vcr') || name.includes('vcr') || name.includes('server 6')) {
       return {
-        label: lang === 'en' ? '🇯🇵 VCR Anime (Original Dub)' : '🇯🇵 VCR Anime (Dub Original)',
-        color: 'text-rose-300 bg-rose-500/20 border-rose-500/40 font-bold shadow-sm',
+        label: lang === 'en' ? '🇯🇵 Server 6 • VCR Anime (Default • Original Dub)' : '🇯🇵 Server 6 • VCR Anime (Default • Dub Original)',
+        color: 'text-rose-300 bg-rose-500/25 border-rose-500/50 font-bold shadow-sm ring-1 ring-rose-500/40',
       };
     }
     if (id.includes('2embed') || name.includes('2embed')) {
@@ -1191,8 +1206,8 @@ export function getServerBadgeInfo(
     }
     if ((server as any).isDirectHls || id.includes('direct-m3u8') || name.includes('server 0') || name.includes('direct hls')) {
       return {
-        label: lang === 'en' ? '✨ Ad-Free Native (Dub Eng)' : '✨ Bebas Iklan (Dub Eng)',
-        color: 'text-emerald-300 bg-emerald-500/20 border-emerald-500/40 font-bold shadow-sm',
+        label: lang === 'en' ? '✨ Ad-Free (Non-JP Dub)' : '✨ Bebas Iklan (Bukan Dub Jepang)',
+        color: 'text-slate-400 bg-slate-500/10 border-slate-500/20',
       };
     }
     if (id.includes('vidlink') || id.includes('videasy') || id.includes('vidsrc-pro') || id.includes('smashy') || name.includes('vidlink') || name.includes('videasy') || name.includes('server 5') || name.includes('indonesia')) {
