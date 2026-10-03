@@ -1183,9 +1183,16 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
     }
 
     let isMounted = true;
+    setDirectHlsUrl(null);
     setIsExtractingDirectHls(true);
     setDirectHlsError(null);
     setDirectStreamQuality(null);
+    if (videoRef.current) {
+      try {
+        videoRef.current.pause();
+        videoRef.current.currentTime = 0;
+      } catch {}
+    }
 
     const tmdbId = media.tmdbId || extractTmdbId(media, currentEpisode) || (media.id && !isNaN(Number(media.id)) ? Number(media.id) : undefined);
     if (!tmdbId) {
@@ -1201,10 +1208,6 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
 
     const triggerFallback = (reason?: string) => {
       if (!isMounted) return;
-      // Do not trigger fallback error overlay if a direct stream URL already exists or video is playing/buffered
-      if (directHlsUrl || isPlaying || (videoRef.current && videoRef.current.currentTime > 0)) {
-        return;
-      }
       setDirectHlsError(reason || (language === 'en' ? 'Direct stream unavailable for this title' : 'Direct stream belum tersedia untuk judul ini'));
     };
 
@@ -1684,6 +1687,8 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
     hasVerifiedTimeRef.current = false;
     setHasVerifiedTime(false);
     setActiveSubtitleTrack(null);
+    setParsedSubtitleCues([]);
+    setActiveCueText(null);
   }, [currentEpisode?.id, autoPlay, initialDuration]);
 
   // Subtitle cue fetcher and parser effect
@@ -4376,7 +4381,6 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
           )}
 
           <video
-            key={isDirectHlsActive ? `direct-${media.id}-${currentEpisode?.id || 'movie'}` : videoSource}
             ref={videoRef}
             src={
               (isDirectHlsActive || (typeof videoSource === 'string' && (videoSource.includes('.m3u8') || videoSource.includes('/api/stream/proxy') || videoSource.startsWith('blob:')))) &&
