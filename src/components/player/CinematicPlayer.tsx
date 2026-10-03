@@ -1196,13 +1196,15 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
 
     const seasonNum = currentEpisode?.seasonNumber || 1;
     const epNum = currentEpisode?.episodeNumber || 1;
+    const isTv = media.type !== 'movie' || Boolean(currentEpisode);
+    const effectiveType = isTv ? 'tv' : 'movie';
 
     const triggerFallback = (reason?: string) => {
       if (!isMounted) return;
       setDirectHlsError(reason || (language === 'en' ? 'Direct stream unavailable for this title' : 'Direct stream belum tersedia untuk judul ini'));
     };
 
-    fetchDirectStream(tmdbId, media.type || 'movie', seasonNum, epNum)
+    fetchDirectStream(tmdbId, effectiveType, seasonNum, epNum)
       .then(async (res) => {
         if (!isMounted) return;
         if (res.success && (res.playlistContent || res.proxyStreamUrl)) {
@@ -1288,10 +1290,11 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
     if (activeSubtitleTrack) return;
 
     let isMounted = true;
-    const targetTmdbId = media.tmdbId || media.id;
+    const targetTmdbId = media.tmdbId || extractTmdbId(media, currentEpisode) || media.id;
     if (!targetTmdbId) return;
 
-    const targetType = (media.type || 'movie') as 'movie' | 'tv' | 'series';
+    const isTv = media.type !== 'movie' || Boolean(currentEpisode);
+    const targetType = isTv ? 'tv' : 'movie';
     const seasonNum = currentEpisode?.seasonNumber || 1;
     const epNum = currentEpisode?.episodeNumber || 1;
 

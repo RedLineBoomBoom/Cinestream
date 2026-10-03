@@ -104,19 +104,19 @@ async function getHostTokenWithRetry(origin: string): Promise<string> {
 }
 
 // Tier 2 Fallback: Ployan PBKDF2 + AES-256-GCM Direct HLS Resolver
-function sealPloyanToken(mediaId: string): string {
+function sealPloyanToken(mediaId: string, season: number = 1, episode: number = 1): string {
   const salt = randomBytes(8);
   const key = pbkdf2Sync('player', salt, 1000, 32, 'sha256');
   const iv = randomBytes(12);
   const cipher = createCipheriv('aes-256-gcm', key, iv);
-  const plaintext = `${mediaId}+1+1+${Math.floor(Date.now() / 1000)}`;
+  const plaintext = `${mediaId}+${season}+${episode}+${Math.floor(Date.now() / 1000)}`;
   const ciphertext = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
   return `${salt.toString('hex')}-${iv.toString('hex')}-${ciphertext.toString('hex')}${cipher.getAuthTag().toString('hex')}`;
 }
 
-async function extractPloyanDirectHls(mediaId: string): Promise<any> {
+async function extractPloyanDirectHls(mediaId: string, season: number = 1, episode: number = 1): Promise<any> {
   const playerOrigin = 'https://ployan.live';
-  const token = sealPloyanToken(mediaId);
+  const token = sealPloyanToken(mediaId, season, episode);
 
   const res = await fetch(`${playerOrigin}/get/${token}`, {
     headers: {
@@ -161,11 +161,12 @@ async function extractPloyanDirectHls(mediaId: string): Promise<any> {
 
 export async function extractDirectHls(
   tmdbId: string | number,
-  type: 'movie' | 'tv' | 'series' = 'movie',
+  type: string = 'movie',
   season: number = 1,
   episode: number = 1
 ) {
-  const normType = type === 'tv' || type === 'series' ? 'tv' : 'movie';
+  const isTvType = ['tv', 'series', 'anime', 'drama', 'asian-drama'].includes(String(type).toLowerCase());
+  const normType = isTvType ? 'tv' : 'movie';
   const cacheKey = `${normType}-${tmdbId}-${season}-${episode}`;
 
   const cached = streamCache.get(cacheKey);
@@ -289,7 +290,7 @@ export async function extractDirectHls(
   // --- Tier 2: Ployan Fallback Engine ---
   try {
     // MediaId can be derived directly from tmdbId or media hash for common Ployan providers
-    const ployanResult = await extractPloyanDirectHls(String(tmdbId));
+    const ployanResult = await extractPloyanDirectHls(String(tmdbId), season, episode);
     streamCache.set(cacheKey, { data: ployanResult, timestamp: Date.now() });
     return ployanResult;
   } catch (ployanErr) {
@@ -318,7 +319,8 @@ export default async function handler(req: any, res: any) {
 
     const seasonNum = parseInt(String(season), 10) || 1;
     const epNum = parseInt(String(episode), 10) || 1;
-    const normType = String(type) === 'tv' || String(type) === 'series' ? 'tv' : 'movie';
+    const isTvType = ['tv', 'series', 'anime', 'drama', 'asian-drama'].includes(String(type).toLowerCase());
+    const normType = isTvType ? 'tv' : 'movie';
 
     const result = await extractDirectHls(String(tmdbId), normType, seasonNum, epNum);
     return res.status(200).json(result);

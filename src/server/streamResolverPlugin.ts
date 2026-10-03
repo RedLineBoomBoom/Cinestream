@@ -22,7 +22,7 @@ function unpackDeanEdwards(packedStr: string): string | null {
 
 export async function extractM3u8From2Embed(
   tmdbId: string | number,
-  type: 'movie' | 'tv' | 'series' = 'movie',
+  type: string = 'movie',
   season: number = 1,
   episode: number = 1
 ): Promise<{
@@ -35,7 +35,7 @@ export async function extractM3u8From2Embed(
   error?: string;
 }> {
   try {
-    const isTv = type === 'tv' || type === 'series';
+    const isTv = ['tv', 'series', 'anime', 'drama', 'asian-drama'].includes(String(type).toLowerCase());
     const embedUrl = isTv
       ? `https://www.2embed.cc/embedtv/${tmdbId}&s=${season}&e=${episode}`
       : `https://www.2embed.cc/embed/${tmdbId}`;
@@ -169,7 +169,9 @@ export function streamResolverPlugin(): Plugin {
         try {
           const parsed = new URL(req.url, 'http://localhost');
           const tmdbId = parsed.searchParams.get('tmdbId');
-          const type = (parsed.searchParams.get('type') || 'movie') as 'movie' | 'tv' | 'series';
+          const rawType = parsed.searchParams.get('type') || 'movie';
+          const isTvType = ['tv', 'series', 'anime', 'drama', 'asian-drama'].includes(rawType.toLowerCase());
+          const type = isTvType ? 'tv' : 'movie';
           const season = parseInt(parsed.searchParams.get('season') || '1', 10);
           const episode = parseInt(parsed.searchParams.get('episode') || '1', 10);
 

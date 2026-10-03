@@ -237,7 +237,7 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
     if (media.type !== 'movie') {
       const targetEp = getTargetEpisode(media);
       const epServers = ensureDirectHlsServer(targetEp?.servers, media, targetEp);
-      return getDefaultServer(epServers, media.servers, media);
+      return getDefaultServer(epServers, media.servers, media, targetEp);
     }
     const movieServers = ensureDirectHlsServer(media.servers, media);
     return getDefaultServer(movieServers, undefined, media);
@@ -424,7 +424,7 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
       const activeIndex = currServers.findIndex((s) => s.id === activeServer?.id);
       const sameSrv = safeEp.servers?.find((s) => s.id === activeServer?.id)
         || (activeIndex >= 0 && safeEp.servers && safeEp.servers[activeIndex]);
-      const targetServer = sameSrv || getDefaultServer(safeEp.servers, activeMedia.servers, activeMedia);
+      const targetServer = sameSrv || getDefaultServer(safeEp.servers, activeMedia.servers, activeMedia, safeEp);
 
       setCurrentEpisode(safeEp);
       setActiveServer(targetServer);
@@ -532,7 +532,7 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
         setCurrentEpisode((prev) => (prev ? { ...prev, ...enrichedEp } : enrichedEp));
         setActiveServer((prevSrv) => {
           const foundSrv = epServers.find((s) => s.id === prevSrv.id);
-          return foundSrv || getDefaultServer(epServers, activeMedia.servers, activeMedia);
+          return foundSrv || getDefaultServer(epServers, activeMedia.servers, activeMedia, matched);
         });
         return;
       }
@@ -546,7 +546,7 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
         servers: epServers,
       };
       setCurrentEpisode(safeTargetEp);
-      setActiveServer(getDefaultServer(epServers, activeMedia.servers, activeMedia));
+      setActiveServer(getDefaultServer(epServers, activeMedia.servers, activeMedia, safeTargetEp));
       try {
         const targetUrl = getMediaWatchUrl(activeMedia.id, safeTargetEp.id);
         window.history.replaceState(

@@ -111,7 +111,7 @@ export const DetailModal: React.FC<DetailModalProps> = ({
     if (media.seasons && media.seasons.length > 0) {
       const firstEp = media.seasons[0].episodes[0];
       setCurrentEpisode(firstEp);
-      setActiveServer(getDefaultServer(firstEp?.servers, media.servers, media));
+      setActiveServer(getDefaultServer(firstEp?.servers, media.servers, media, firstEp));
       setActiveTab('episodes');
     } else {
       setActiveServer(getDefaultServer(media.servers, undefined, media));
@@ -175,7 +175,7 @@ export const DetailModal: React.FC<DetailModalProps> = ({
     const activeIndex = currentServers.findIndex((s: Server) => s.id === activeServer?.id);
     const sameSrv = safeEp.servers?.find((s: Server) => s.id === activeServer?.id)
       || (activeIndex >= 0 && safeEp.servers && safeEp.servers[activeIndex]);
-    const targetServer = sameSrv || getDefaultServer(safeEp.servers, media.servers, media);
+    const targetServer = sameSrv || getDefaultServer(safeEp.servers, media.servers, media, safeEp);
     setCurrentEpisode(safeEp);
     setActiveServer(targetServer);
   };

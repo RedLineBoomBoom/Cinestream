@@ -671,40 +671,63 @@ export function extractTmdbId(
   media?: Partial<MediaItem> | null,
   episode?: Partial<Episode> | null
 ): number | undefined {
+  // 1. Explicit tmdbId property on media
   if (typeof media?.tmdbId === 'number' && media.tmdbId > 0) return media.tmdbId;
   if (typeof (media as any)?.tmdb_id === 'number' && (media as any).tmdb_id > 0) return (media as any).tmdb_id;
 
-  if (episode?.id) {
-    const epStr = String(episode.id);
-    const m = epStr.match(/tmdb-(?:tv|movie)-(\d+)/i) || epStr.match(/-(?:tv|movie)?-?(\d+)-s\d+-e\d+/i) || epStr.match(/(\d+)/);
-    if (m) {
-      const num = parseInt(m[1], 10);
-      if (num > 0) return num;
-    }
-  }
-
+  // 2. Direct numeric or structured ID on media (Highest priority for identifying the media item itself)
   if (media?.id) {
-    const idStr = String(media.id);
+    const idStr = String(media.id).trim();
     if (/^\d+$/.test(idStr)) {
       const num = parseInt(idStr, 10);
       if (num > 0) return num;
     }
-    const m = idStr.match(/tmdb-(?:tv|movie)-(\d+)/i) || idStr.match(/(?:movie|tv|series)-(\d+)/i);
+    const m = idStr.match(/tmdb-(?:tv|movie|anime|drama)?-?(\d+)/i) ||
+              idStr.match(/(?:movie|tv|series|anime|drama)-(\d+)/i) ||
+              idStr.match(/tmdb[=/-](\d+)/i);
     if (m) {
       const num = parseInt(m[1], 10);
       if (num > 0) return num;
     }
   }
 
-  if (media?.servers && Array.isArray(media.servers)) {
-    for (const s of media.servers) {
-      if (s.url) {
-        const m = s.url.match(/tmdb[=/-](\d+)/i) || s.url.match(/video_id=(\d+)/i);
-        if (m) {
-          const num = parseInt(m[1], 10);
-          if (num > 0) return num;
-        }
+  // 3. Structured TMDB ID on episode.id (Only structured matches, NOT generic loose digits)
+  if (episode?.id) {
+    const epStr = String(episode.id);
+    const m = epStr.match(/tmdb-(?:tv|movie|anime|drama)?-?(\d+)/i) ||
+              epStr.match(/-(?:tv|movie|series|anime)?-?(\d+)-s\d+-e\d+/i) ||
+              epStr.match(/(\d+)-s\d+-e\d+/i);
+    if (m) {
+      const num = parseInt(m[1], 10);
+      if (num > 0) return num;
+    }
+  }
+
+  // 4. Server URLs in media or episode (e.g. tmdb=1429, /embed/tv/1429, /embed/movie/550, video_id=1429)
+  const serversToCheck = [
+    ...(media?.servers && Array.isArray(media.servers) ? media.servers : []),
+    ...(episode?.servers && Array.isArray(episode.servers) ? episode.servers : [])
+  ];
+
+  for (const s of serversToCheck) {
+    if (s?.url) {
+      const m = s.url.match(/tmdb[=/-](\d+)/i) ||
+                s.url.match(/video_id=(\d+)/i) ||
+                s.url.match(/\/(?:tv|movie)\/(\d+)/i) ||
+                s.url.match(/\/embedtv\/(\d+)/i);
+      if (m) {
+        const num = parseInt(m[1], 10);
+        if (num > 0) return num;
       }
+    }
+  }
+
+  // 5. Fallback: if media.id has any embedded digits at all (e.g. 'custom-12345')
+  if (media?.id) {
+    const m = String(media.id).match(/(\d+)/);
+    if (m) {
+      const num = parseInt(m[1], 10);
+      if (num > 0) return num;
     }
   }
 
@@ -748,9 +771,9 @@ export function ensureDirectHlsServer(
     const [found] = list.splice(existing0Idx, 1);
     server0 = {
       ...found,
-      id: found.id?.includes('vidsrc-buzz') ? (isTv ? `srv-direct-m3u8-s${sNum}e${epNum}` : 'srv-direct-m3u8') : found.id,
+      id: isTv ? `srv-direct-m3u8-s${sNum}e${epNum}` : 'srv-direct-m3u8',
       name: 'Server 0 • Direct HLS (Bebas Iklan Native)',
-      url: found.url?.includes('/api/stream/resolve') ? found.url : defaultDirectUrl,
+      url: effectiveTmdbId > 0 ? defaultDirectUrl : (found.url || defaultDirectUrl),
       isDirectHls: true,
       isEmbed: false,
       status: 'online',
@@ -947,10 +970,11 @@ export function getDirectHlsInfo(media?: Partial<MediaItem> | null): DirectHlsIn
 export function getDefaultServer(
   servers?: Server[],
   fallback?: Server[],
-  media?: Partial<MediaItem> | null
+  media?: Partial<MediaItem> | null,
+  episode?: Partial<Episode> | null
 ): Server {
   const rawList = servers && servers.length > 0 ? servers : (fallback && fallback.length > 0 ? fallback : []);
-  const list = ensureDirectHlsServer(rawList, media);
+  const list = ensureDirectHlsServer(rawList, media, episode);
 
   // Helper check for unlocked server
   const isUnlocked = (s: Server) => !s.isLocked && s.status !== 'locked';
@@ -987,7 +1011,16 @@ export function getDefaultServer(
   }
 
   // 2. KHUSUS Anime:
+  // Default Utama: Server 0 • Direct HLS Native jika tersedia & unlocked
+  // Fallback Khusus Anime: Server 6 • VCR Anime (Dub Original & Multi-Audio), Server 2, Server 3
   if (isAnimeMedia(media)) {
+    const server0 = list.find((s) => {
+      const id = (s.id || '').toLowerCase();
+      const name = (s.name || '').toLowerCase();
+      return (s.isDirectHls || id.includes('direct-m3u8') || name.includes('direct hls') || name.includes('server 0')) && isUnlocked(s);
+    });
+    if (server0) return server0;
+
     const serverVcr = list.find((s) => {
       const id = (s.id || '').toLowerCase();
       const name = (s.name || '').toLowerCase();
