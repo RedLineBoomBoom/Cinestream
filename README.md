@@ -10,7 +10,7 @@
 ![HLS.js](https://img.shields.io/badge/HLS.js-Engine-FF6F00?style=for-the-badge&logo=html5&logoColor=white)
 ![PWA](https://img.shields.io/badge/PWA-Ready-4A90E2?style=for-the-badge&logo=pwa&logoColor=white)
 ![AdGuard Inside](https://img.shields.io/badge/ADBLOCK-BUILT_IN_NATIVE-00C853?style=for-the-badge&logo=adguard&logoColor=white)
-![PLATFORM](https://img.shields.io/badge/PLATFORMS-WEB_•_PWA_•_ANDROID_APK-blue?style=for-the-badge)
+![PLATFORMS](https://img.shields.io/badge/PLATFORMS-WEB_•_PWA_•_ANDROID_APK-blue?style=for-the-badge)
 ![LICENSE](https://img.shields.io/badge/LICENSE-MIT-red?style=for-the-badge)
 </div>
 
@@ -22,143 +22,143 @@
 
 ## 🌟 Major Release: v1.6.3 (Latest Full Release)
 
-> **Cinestream v1.6.3** delivers **Server 6 (Vidora Anime Hub)** with authentic original Japanese audio, complete **Server 2 (AutoEmbed Ultra)** subtitle persistence & anti-reset synchronization, the monumental **Grand Crimson & Obsidian Cinema Architecture**, and full **APK v1.6.3 multi-device synchronization**.
+> **Cinestream v1.6.3** introduces **Server 6 (Vidora Anime Hub)** with authentic original Japanese audio, comprehensive **Server 2 (AutoEmbed Ultra)** subtitle persistence and anti-reset synchronization, the monumental **Grand Crimson & Obsidian Cinema Visual Architecture**, and full **APK v1.6.3 multi-device synchronization**.
 
 ---
 
-### 🚀 Semua Pembaruan & Fitur Baru di v1.6.3:
+### 🚀 Key Highlights & New Capabilities in v1.6.3:
 
-#### 1. 🇯🇵 Server 6 • Vidora Anime Hub (Audio Asli Jepang)
-- **Default Dedicated Anime Hub**: Menambahkan Server 6 (Vidora Anime Hub) yang secara otomatis dikhususkan untuk semua judul Anime.
-- **Dubbing Original Jepang**: Memprioritaskan audio asli bahasa Jepang (bukan dubbing bahasa Inggris atau bahasa asing yang tidak diinginkan), lengkap dengan subtitle multi-bahasa yang responsif dan lancar.
-- **Failover Cadangan Otomatis**: Jika tayangan anime memerlukan cadangan, sistem secara cerdas tetap mengarahkan ke server pendukung tanpa kehilangan konteks episode.
+#### 1. 🇯🇵 Server 6 • Vidora Anime Hub (Authentic Japanese Audio Default)
+- **Dedicated Anime Streaming Engine**: Integrates Server 6 (Vidora Anime Hub), automatically prioritized as the default primary player for all Anime titles.
+- **Original Japanese Dubbing**: Prioritizes authentic original Japanese voice acting (preventing unwanted English or foreign audio dubs), paired with complete, responsive multi-language subtitles.
+- **Smart Failover Resilience**: Intelligently falls back to secondary anime-capable mirrors if needed without losing episode progression.
 
 #### 2. 🇮🇩 Server 2 • AutoEmbed Ultra Subtitle Fix & Anti-Reset Guard
-- **Standarisasi Kode ISO 3-Huruf (`ind`)**: Menyesuaikan pengiriman kode bahasa ke format ISO 639-2 (`ind` untuk Indonesia, `eng` untuk Inggris), menghentikan kegagalan pencocokan elemen dropdown yang sebelumnya membuat player membatalkan pilihan.
-- **Pemberhentian Timer Penimpa Otomatis**: Begitu pengguna memilih subtitle di dalam pemutar, timer sinkronisasi otomatis langsung dihentikan sehingga pilihan subtitle pengguna **tidak akan pernah lagi tertimpa atau mental kembali ke bahasa Inggris**.
-- **Sinkronisasi Sinyal `STORAGE_SET` ke `localStorage`**: Mendengarkan event perubahan subtitle dari iframe Server 2 dan menyimpannya secara persisten sehingga preferensi tetap terjaga saat berpindah film, serial, maupun episode.
-- **Pembersihan Query String URL**: Membersihkan URL embed Server 2 dari puluhan parameter berlebih yang sebelumnya memicu error HTTP 400 `{"error":"bad path"}` pada backend `va_src.php`.
+- **ISO 639-2 3-Letter Code Standardization (`ind`)**: Normalizes subtitle language signals to the standard 3-letter format (`ind` for Indonesian, `eng` for English), resolving previous dropdown element mismatches where choices defaulted back to English.
+- **Sync Timer Override Suppression**: Automatically halts postMessage background synchronization timers as soon as the user selects a subtitle, guaranteeing choices **never get forcibly overwritten or reverted during playback**.
+- **Persistent `STORAGE_SET` Synchronization**: Actively captures subtitle selection events from Server 2's iframe and persists them to `localStorage`, preserving preferences across movies, series, and episode changes.
+- **Clean URL Parameter Matrix**: Sanitizes embed query strings, eliminating parameter bloat that previously triggered HTTP 400 `{"error":"bad path"}` on backend player endpoints.
 
 #### 3. 🛡️ Smart Embed Scroll-Through Guard
-- **Anti Mouse/Trackpad Trap**: Menyelesaikan masalah kursor mouse atau trackpad yang sering "tersangkut" di dalam iframe video player pihak ketiga (S1 hingga S6) saat pengguna sedang menggulir halaman ke atas atau ke bawah.
-- **Pointer-Events Passthrough Cerdas**: Mengaktifkan lapisan passthrough transparan secara dinamis selama halaman digulir dan mengembalikannya ke interaktif penuh saat kursor berhenti.
+- **Anti Mouse/Trackpad Pointer Trap**: Eliminates wheel and trackpad scroll-trapping over third-party iframe embed players (Servers 1 through 6) during vertical page navigation.
+- **Dynamic Pointer-Events Passthrough**: Temporarily activates a transparent passthrough layer while the page is actively scrolling, immediately restoring full interactive control once movement stops.
 
-#### 4. 👑 Panggung 5 Mahakarya Pilihan Kritikus (★ 8.0+)
-- **Kurasi 2-Zona Interaktif di Beranda**: Panggung sorotan interaktif yang menampilkan 5 film/serial berating tertinggi (★ 8.0 ke atas) dari katalog TMDB.
-- **Jaminan 0% Duplikasi Judul**: Sistem filter cerdas yang secara ketat memastikan tidak ada satupun judul yang bertabrakan atau ganda dengan deretan Podium Top 10 Dunia.
+#### 4. 👑 Critics' Choice Masterpiece Vault (★ 8.0+)
+- **Interactive 2-Zone Homepage Showcase**: A curated homepage showcase presenting the 5 highest-rated cinematic masterpieces (★ 8.0 and above) from the TMDB catalog.
+- **Guaranteed 0% Duplicate Titles**: Smart title exclusion filtering ensures complete distinction with zero overlap against the Top 10 Global Podium.
 
-#### 5. 🏆 Monumental Top 10 Global Podium dengan Gestur Sentuh & Mouse
-- **Angka 3D Metallic Gold Raksasa**: Menampilkan deretan 10 film & serial terpopuler hari ini dengan tipografi angka 3D monumental yang berdiri megah di samping kartu poster.
-- **Dukungan Klik-Tahan-Geser (Mouse Drag) & Sentuh**: Mendukung navigasi geser bebas menggunakan mouse di desktop serta usapan layar sentuh halus di smartphone/tablet.
-- **Perbaikan Glif Angka 10**: Memperluas padding glif angka 3D dua digit sehingga angka `10` tidak pernah terpotong pada resolusi layar apa pun.
+#### 5. 🏆 Monumental Top 10 Global Podium with Mouse Drag & Touch Gestures
+- **Colossal 3D Metallic Gold Numerals**: Displays the day's top 10 trending movies and series alongside monumental 3D metallic numerals standing next to poster cards.
+- **Click-and-Drag Mouse & Touch Swiping**: Full support for click-and-drag scrubbing on PC desktops and smooth horizontal flick gestures on mobile touchscreens.
+- **Two-Digit Rank 10 Glyph Optimization**: Expanded typographic glyph padding ensures the two-digit numeral `10` is never cut off on any viewport.
 
-#### 6. 🎨 Arsitektur Visual Grand Crimson & Obsidian Cinema
-- **Kanvas Obsidian Noir (`#07080c`)**: Latar belakang hitam pekat sinematik dengan pantulan cahaya halus (*ambient glow*) bertingkat.
-- **Aksen Khas Crimson Red (`#E50914`)**: Garis aksen merah menyala khas bioskop premium pada tombol, indikator pemutaran, dan lencana status.
-- **Tipografi Editorial Bergengsi**: Perpaduan tipografi *Bebas Neue*, *Playfair Display*, dan *Plus Jakarta Sans*.
-- **Navbar Kapsul Mengambang Simetris**: Header kaca transparan (*glassmorphic*) terpusat simetris di tengah layar tanpa tombol pencarian ganda.
-- **Carousel Mobile Terpusat (One-by-One Snap)**: Kartu *Lanjutkan Menonton* dan *Pilihan Kritikus* di smartphone terkunci rapi di tengah layar saat digeser satu per satu.
+#### 6. 🎨 Grand Crimson & Obsidian Cinema Architecture
+- **Obsidian Noir Canvas (`#07080c`)**: Deep, distraction-free cinematic backdrop enhanced with layered atmospheric ambient glows.
+- **Signature Crimson Red Accents (`#E50914`)**: Vibrant red accents across primary action buttons, playback scrubbers, and live status badges.
+- **Prestigious Editorial Typography**: Harmonic blend of *Bebas Neue*, *Playfair Display*, and *Plus Jakarta Sans*.
+- **Symmetric Centered Floating Capsule Navbar**: Glassmorphic header capsule positioned symmetrically in the screen center without redundant search triggers.
+- **Centered One-by-One Mobile Carousels**: *Continue Watching* and *Critics' Choice* cards on smartphones snap cleanly to center viewports without cut-off borders.
 
-#### 7. 📱 Sinkronisasi Binary APK v1.6.3 & In-App Upgrade Pipeline
-- **Rilis APK Resmi `Cinestream-v1.6.3.apk`**: Binary APK Android mandiri resmi yang diperbarui dan disinkronkan langsung di folder publik dan server Vercel.
-- **Deteksi Versi Real-Time (`version.json`)**: Aplikasi Android dan PWA secara otomatis mendeteksi ketersediaan versi `1.6.3` dan menyajikan notifikasi 1-klik unduh langsung.
-
----
-
-## 🌟 Riwayat Rilis Sebelumnya
-
-### Versi v1.6.2 (3 Oktober 2026)
-- **Normalisasi Musim Split-Part & Rilis H+1 WIB**: Serial dengan sistem pembagian bagian (seperti *Money Heist*, *Lupin*) menampilkan label standar dan perhitungan jadwal tayang akurat Waktu Indonesia Barat.
-- **Animasi Ripple Play/Pause Sinematik**: Indikator aura kaca melingkar di tengah layar saat video diklik untuk jeda atau lanjut di desktop.
-- **Layar Penuh Persisten Antar Episode**: Berpindah episode berikutnya/sebelumnya tetap mempertahankan mode layar penuh (*fullscreen*) tanpa keluar ke halaman biasa.
-- **Pembaruan Server 5 ke VidLink Pro**: Peningkatan performa pemuatan video dan kestabilan subtitle Bahasa Indonesia.
-
-### Versi v1.6.0 (30 September 2026)
-- **Penguat Suara Hardware hingga 300% & Kejernihan Dialog**: Web Audio API Dynamics Compressor dan penguat gain untuk meningkatkan volume hingga 300% serta mode *Dialogue Clarity* untuk memperjelas vokal aktor.
-- **Danmaku Floating Timed Comments**: Penonton dapat mengirim komentar melayang yang tersinkronisasi tepat pada detik adegan video dengan anti-tabrakan jalur otomatis.
-- **Sleep Timer (Pengatur Waktu Tidur)**: Pilihan jeda otomatis (15m, 30m, 45m, 60m, atau akhir episode).
-- **Deteksi Resolusi Layar Lebar Cinemascope**: Memetakan dimensi 1920×800, 1920×804, dan 3840×1600 secara akurat sebagai 1080p FHD dan 4K UHD.
-- **Kontrol Sentuh Mobile Double-Tap**: Ketuk dua kali untuk masuk/keluar layar penuh di ponsel.
-
-### Versi v1.5.1 (24 September 2026)
-- **Jaminan Universal Server 0 Direct HLS**: Sintesis otomatis Server 0 di seluruh rute film dan serial TV.
-- **Multi-Device Instant Sync Watchdog**: Pemindaian berkala versi aplikasi di latar belakang untuk membersihkan cache usang.
-
-### Versi v1.5.0 (18 September 2026)
-- **Server 0 Direct HTML5 HLS Engine**: Pemutar master `.m3u8` murni tanpa iframe pihak ketiga (100% bebas iklan dan popup).
-- **Dual-Buffer Memory Architecture**: Buffer maju 60–120 detik + buffer mundur 90 detik untuk lompatan instan (rewind 0ms).
-- **Self-Healing Buffer Watchdog**: Deteksi otomatis `BUFFER_STALLED_ERROR` dan micro-nudge playback (`+0.1s`).
-- **Native Android AdBlocker (AdGuard Engine)**: Penangkapan level jaringan (`shouldInterceptRequest`) terhadap domain iklan dan judi slot di APK Android.
-- **Watch Party P2P Serverless (WebRTC)**: Ruang nonton bareng teman dengan sinkronisasi menit video, obrolan langsung, dan emoji terbang.
+#### 7. 📱 APK v1.6.3 Binary Synchronization & In-App Upgrade Pipeline
+- **Official `Cinestream-v1.6.3.apk` Release**: Packaged and synchronized standalone Android APK binary in both the public root and edge distribution networks.
+- **Real-Time Edge Version Watchdog (`version.json`)**: Android APK and PWA clients automatically detect version `1.6.3` availability and deliver an instant 1-tap download prompt.
 
 ---
 
-## 🗺️ Matriks Server Streaming Cinestream
+## 🌟 Previous Releases & Changelog
 
-| Server | Nama Server | Karakteristik & Keunggulan Utama | Status Default |
+### Version v1.6.2 (October 3, 2026)
+- **Split-Part Season Normalization & H+1 WIB Airing Gate**: Standardized Season & Part labels for multi-part releases (such as *Money Heist*, *Lupin*) alongside accurate Western Indonesian Time (WIB) broadcast countdowns.
+- **Cinema-Grade Center Play/Pause Ripple**: Glassmorphic center play/pause badge with outward radiating aura ripples upon player clicks on desktop browsers.
+- **Persistent Fullscreen Across Episode Transitions**: Advancing to next or previous series episodes now seamlessly retains fullscreen mode without collapsing to standard viewports.
+- **Server 5 Upgraded to High-Speed VidLink Pro**: Faster stream initialization and enhanced Indonesian subtitle reliability.
+
+### Version v1.6.0 (September 30, 2026)
+- **Hardware Audio Booster up to 300% & Dialogue Clarity**: Built-in Web Audio API Dynamics Compressor and gain booster enabling volume amplification up to 300% alongside a Dialogue Clarity mode for crisp vocal frequencies.
+- **Real-Time Timed Danmaku Floating Comments**: Viewers can post and toggle timestamp-synchronized floating bullet comments across the video canvas with anti-collision lane scheduling.
+- **Sleep Timer & End-of-Episode Pause**: Dedicated Sleep Timer (15m, 30m, 45m, 60m, or End of Episode) that automatically pauses playback cleanly.
+- **Cinemascope Widescreen 1080p & 4K Resolution Mapping**: Accurately maps widescreen cropped cinema dimensions (such as 1920×800, 1920×804, and 3840×1600) to 1080p FHD and 4K UHD in the quality menu.
+- **Mobile Touch Controls & Double-Tap Fullscreen**: Double-tapping the player on mobile devices toggles fullscreen, while single taps smoothly reveal controls without accidental pauses.
+
+### Version v1.5.1 (September 24, 2026)
+- **Universal Server 0 Direct HLS Guarantee**: Automatic synthesis of Server 0 across all movie, series, and watch party routes.
+- **Multi-Device Instant Sync Watchdog**: Background version polling every 25 seconds for automated cache-busting and update deployment.
+
+### Version v1.5.0 (September 18, 2026)
+- **Server 0 Direct HTML5 HLS Engine**: Raw `.m3u8` master playback natively in the HTML5 video element (100% ad-free without third-party iframe overlays).
+- **Dual-Buffer Memory Architecture**: 60s–120s forward buffer pool + 90s back-buffer for instantaneous reverse scrubbing (rewind 10s at 0ms latency).
+- **Self-Healing Buffer Watchdog**: Automated `BUFFER_STALLED_ERROR` detection and playhead micro-nudging (`+0.1s`).
+- **Native Android AdBlocker (AdGuard Engine)**: Network-level interception (`shouldInterceptRequest`) suppressing video ad networks and gambling domains across all Android APK webviews.
+- **Serverless P2P Watch Party (WebRTC)**: Real-time synchronized playback, live chat, and floating emoji reactions powered by WebRTC.
+
+---
+
+## 🗺️ Streaming Server Matrix
+
+| Server | Server Identifier | Core Architecture & Streaming Capabilities | Status |
 | :---: | :--- | :--- | :---: |
-| **S0** | **Direct HLS Native** | Pemutar HTML5 langsung bebas iklan, True 1080p, buffer instan, Sub Indo otomatis *(Mode pemeliharaan sementara)* | Siaga |
-| **S1** | **VidSrc Prime** | Server mirror tercepat untuk film Hollywood dan serial barat populer | Aktif |
-| **S2** | **AutoEmbed Ultra** | Mirror stabil Anti-Macet HD dengan dukungan Sub Indo ISO `ind` via tombol CC player | Aktif |
-| **S3** | **2Embed Super** | Jalur cadangan darurat dengan cakupan film bioskop klasik dunia | Aktif |
-| **S4** | **MultiStream HD** | Pilihan multi-sumber fleksibel untuk serial TV berkelanjutan | Aktif |
-| **S5** | **VidLink Pro (ID Cinema)** | Jalur khusus sinema Indonesia dan drama Asia dengan subtitle Bahasa Indonesia terintegrasi | Aktif |
-| **S6** | **Vidora Anime Hub** | Jalur khusus judul Anime dengan prioritas **Audio Asli Jepang (Dub Original)** & Subtitle lengkap | **Utama (Anime)** |
+| **S0** | **Direct HLS Native** | Native HTML5 master `.m3u8` playback, ad-free, True 1080p, instant buffer, auto-subtitles *(Temporary maintenance mode)* | Standby |
+| **S1** | **VidSrc Prime** | High-speed primary mirror for popular Hollywood movies and global television series | Active |
+| **S2** | **AutoEmbed Ultra** | Anti-Stutter HD mirror with persistent multi-language subtitles via standard ISO `ind` | Active |
+| **S3** | **2Embed Super** | Reliable fallback mirror with expansive world cinema and classic library coverage | Active |
+| **S4** | **MultiStream HD** | Flexible multi-source streaming routes tailored for serialized TV broadcasts | Active |
+| **S5** | **VidLink Pro (ID Cinema)** | Optimized route dedicated to Indonesian cinema, Asian drama, and local subtitles | Active |
+| **S6** | **Vidora Anime Hub** | Dedicated Anime hub with **Original Japanese Audio (Authentic Dub)** & rich subtitles | **Primary (Anime)** |
 
 ---
 
-## ⌨️ Pintasan Keyboard (Keyboard Shortcuts)
+## ⌨️ Keyboard Shortcuts
 
-Kendalikan seluruh pemutaran film dan serial langsung dari keyboard Anda:
+Enjoy full playback navigation directly from your physical keyboard:
 
-| Tombol | Aksi Pemutar |
+| Key | Player Action |
 | :--- | :--- |
-| <kbd>Spasi</kbd> / <kbd>K</kbd> | Putar / Jeda (*Play / Pause*) |
-| <kbd>F</kbd> | Beralih Layar Penuh (*Toggle Fullscreen*) |
-| <kbd>T</kbd> | Beralih Mode Bioskop (*Toggle Theater Mode*) |
-| <kbd>M</kbd> | Senyapkan / Nyalakan Suara (*Mute / Unmute*) |
-| <kbd>C</kbd> | Aktifkan / Nonaktifkan Subtitle |
-| <kbd>S</kbd> | Buka Pengaturan Subtitle Kustom |
-| <kbd>←</kbd> / <kbd>J</kbd> | Mundur 10 Detik |
-| <kbd>→</kbd> / <kbd>L</kbd> | Maju 10 Detik |
-| <kbd>↑</kbd> | Naikkan Volume (+5%) |
-| <kbd>↓</kbd> | Turunkan Volume (-5%) |
-| <kbd>Shift</kbd> + <kbd>N</kbd> | Putar Episode Berikutnya |
-| <kbd>Shift</kbd> + <kbd>P</kbd> | Putar Episode Sebelumnya |
-| <kbd>Esc</kbd> | Keluar Layar Penuh / Tutup Modal Dialog |
+| <kbd>Space</kbd> / <kbd>K</kbd> | Play / Pause |
+| <kbd>F</kbd> | Toggle Fullscreen |
+| <kbd>T</kbd> | Toggle Theater Mode |
+| <kbd>M</kbd> | Mute / Unmute Audio |
+| <kbd>C</kbd> | Toggle Subtitles / Closed Captions |
+| <kbd>S</kbd> | Open Custom Subtitle Studio Modal |
+| <kbd>←</kbd> / <kbd>J</kbd> | Rewind 10 Seconds |
+| <kbd>→</kbd> / <kbd>L</kbd> | Fast Forward 10 Seconds |
+| <kbd>↑</kbd> | Volume Up (+5%) |
+| <kbd>↓</kbd> | Volume Down (-5%) |
+| <kbd>Shift</kbd> + <kbd>N</kbd> | Next Episode |
+| <kbd>Shift</kbd> + <kbd>P</kbd> | Previous Episode |
+| <kbd>Esc</kbd> | Exit Fullscreen / Close Dialogs |
 
 ---
 
-## 🛠️ Arsitektur Teknologi & Dependensi
+## 🛠️ Technology Stack & Dependencies
 
 - **Frontend Core**: [React 19](https://react.dev/) + [TypeScript 6](https://www.typescriptlang.org/)
-- **Streaming Engine**: [Hls.js](https://github.com/video-dev/hls.js/) dengan Custom Buffer Watchdog & ABR
+- **Streaming Engine**: [Hls.js](https://github.com/video-dev/hls.js/) with Custom Buffer Watchdog & ABR
 - **Build Engine & Tooling**: [Vite 8](https://vitejs.dev/) + [Rolldown](https://rolldown.rs/)
-- **Styling & Theme**: [Tailwind CSS v3](https://tailwindcss.com/) dengan palet kustom *Obsidian Noir* & *Crimson Red*
+- **Styling & Theme**: [Tailwind CSS v3](https://tailwindcss.com/) with custom *Obsidian Noir* & *Crimson Red* palettes
 - **Animation Engine**: [Framer Motion 13](https://www.framer.com/motion/)
 - **Audio Processing**: Web Audio API (*DynamicsCompressorNode*, *GainNode*)
 - **Iconography**: [Lucide React](https://lucide.dev/)
 - **P2P Networking**: [PeerJS](https://peerjs.com/) (WebRTC Data & Media Channels)
 - **Backend & Cloud Sync**: [Supabase](https://supabase.com/) (PostgreSQL & Realtime)
-- **Mobile Packaging**: [Capacitor 8](https://capacitorjs.com/) + Custom Android Native Java AdBlocker
+- **Mobile Packaging**: [Capacitor 8](https://capacitorjs.com/) + Custom Native Java AdBlocker
 - **PWA Service Worker**: [Vite PWA Plugin](https://vite-pwa-org.netlify.app/) (Workbox Caching Engine)
 - **Metadata Discovery**: TMDB API, TVMaze, OMDb
-- **Hosting & Serverless Edge**: [Vercel](https://vercel.com/) Edge Network
+- **Hosting & Edge Delivery**: [Vercel](https://vercel.com/) Edge Network
 
 ---
 
-## 📱 Unduhan Aplikasi Android (APK)
+## 📱 Android App (APK) Distribution
 
-Aplikasi resmi Cinestream Nova untuk smartphone, tablet, dan Smart TV Android tersedia di:
-- **Halaman Resmi**: [cinestream-nova.vercel.app/app](https://cinestream-nova.vercel.app/app)
-- **Download Langsung v1.6.3**: [Cinestream-v1.6.3.apk](https://cinestream-nova.vercel.app/Cinestream-v1.6.3.apk)
+The official Cinestream Nova standalone application for Android smartphones, tablets, and Smart TVs is available at:
+- **Download Hub**: [cinestream-nova.vercel.app/app](https://cinestream-nova.vercel.app/app)
+- **Direct Download v1.6.3**: [Cinestream-v1.6.3.apk](https://cinestream-nova.vercel.app/Cinestream-v1.6.3.apk)
 - **Canonical Download**: [Cinestream.apk](https://cinestream-nova.vercel.app/Cinestream.apk)
 
 ---
 
-## 📄 Lisensi & Pernyataan Hukum
+## 📄 License & Legal Disclaimer
 
-Proyek ini didistribusikan di bawah lisensi **MIT License**.
+Distributed under the **MIT License**.
 
-> **⚠️ Pernyataan Edukasi:**  
-> **CINESTREAM NOVA** dikembangkan sebagai sarana eksplorasi rekayasa perangkat lunak web modern, WebRTC peer-to-peer, pemrosesan Web Audio, dan arsitektur UI bioskop digital. Seluruh data metadata film dan serial televisi diperoleh dari API publik terbuka (TMDB dan TVMaze).
+> **⚠️ Educational Disclaimer:**  
+> **CINESTREAM NOVA** is developed solely as an educational open-source technical exploration of modern frontend web engineering, WebRTC peer-to-peer streaming interactivity, Web Audio DSP, and digital cinematic interface design. All movie and television metadata are retrieved from publicly accessible open APIs (TMDB and TVMaze).
