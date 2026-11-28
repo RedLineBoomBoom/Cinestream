@@ -5,12 +5,15 @@ export interface DirectStreamInfo {
   rawStreamUrl?: string;
   playlistContent?: string;
   quality?: string;
+  fileName?: string;
+  imdbId?: string;
   subtitles?: Array<{ file: string; label: string; kind: string; default?: boolean }>;
   error?: string;
 }
 
-const streamCache = new Map<string, { data: DirectStreamInfo; timestamp: number }>();
+const streamCache = new Map<string, { data: DirectStreamInfo; timestamp: number; ttl: number }>();
 const CACHE_TTL_MS = 1000 * 60 * 30; // 30 minutes cache
+const FALLBACK_CACHE_TTL_MS = 1000 * 60 * 10; // 10 minutes cache when local proxy fallback is active
 const inFlightRequests = new Map<string, Promise<DirectStreamInfo>>();
 
 export async function fetchDirectStream(
@@ -22,7 +25,7 @@ export async function fetchDirectStream(
   const normalizedType = type === 'movie' ? 'movie' : 'tv';
   const cacheKey = `${normalizedType}-${tmdbId}-${season}-${episode}`;
   const cached = streamCache.get(cacheKey);
-  if (cached && Date.now() - cached.timestamp < CACHE_TTL_MS && cached.data.success) {
+  if (cached && Date.now() - cached.timestamp < cached.ttl && cached.data.success) {
     return cached.data;
   }
 
@@ -58,7 +61,8 @@ export async function fetchDirectStream(
 
       const data: DirectStreamInfo = await res.json();
       if (data.success) {
-        streamCache.set(cacheKey, { data, timestamp: Date.now() });
+        const ttl = (data as any).proxyFallbackActive ? FALLBACK_CACHE_TTL_MS : CACHE_TTL_MS;
+        streamCache.set(cacheKey, { data, timestamp: Date.now(), ttl });
       }
       return data;
     } catch (err: any) {

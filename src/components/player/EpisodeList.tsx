@@ -3,11 +3,11 @@ import type { Season, Episode, NextEpisodeAirInfo } from '../../types/media';
 import { Play, Tv, Clock, ExternalLink, Lock, Calendar, Sparkles, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
 import { useSound } from '../../context/SoundContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { getSeriesStatus } from '../../utils/formatters';
+import { getSeriesStatus, getLocalizedSeasonTitle, getLocalizedEpisodeTitle } from '../../utils/formatters';
 import { getAbsoluteWatchUrl, getMediaWatchUrl } from '../../utils/navigation';
 import { isEpisodeUnreleased as checkEpisodeUnreleased } from '../../utils/seriesNavigation';
 import { useReleaseCountdown } from '../../hooks/useReleaseCountdown';
-import { isAirDateReleased } from '../../utils/releaseTime';
+import { isAirDateReleased, type AirTimeOptions } from '../../utils/releaseTime';
 import { translateText } from '../../services/translator';
 
 export function isDefaultOrEmptySynopsis(text?: string): boolean {
@@ -35,26 +35,45 @@ export function formatEpisodeDuration(durationStr?: string, lang: 'id' | 'en' = 
 
 interface EpisodeSynopsisProps {
   synopsis?: string;
+  synopsisId?: string;
+  synopsisEn?: string;
   language: 'id' | 'en';
   className?: string;
 }
 
-const EpisodeSynopsis: React.FC<EpisodeSynopsisProps> = ({ synopsis, language, className }) => {
+const EpisodeSynopsis: React.FC<EpisodeSynopsisProps> = ({ synopsis, synopsisId, synopsisEn, language, className }) => {
   const { t } = useLanguage();
   const [translatedText, setTranslatedText] = useState<string>('');
 
-  const isDefault = isDefaultOrEmptySynopsis(synopsis);
+  const directId = synopsisId && !isDefaultOrEmptySynopsis(synopsisId) ? synopsisId.trim() : '';
+  const directEn = synopsisEn && !isDefaultOrEmptySynopsis(synopsisEn)
+    ? synopsisEn.trim()
+    : (synopsis && !isDefaultOrEmptySynopsis(synopsis) ? synopsis.trim() : '');
+
+  const preferredDirect = language === 'id' ? directId : directEn;
+  const fallbackSource = language === 'id' ? (directEn || (synopsis?.trim() || '')) : (directEn || directId);
+  const isDefault = !preferredDirect && isDefaultOrEmptySynopsis(fallbackSource);
 
   useEffect(() => {
-    if (isDefault || !synopsis?.trim()) {
+    // Fast path: official localized synopsis from TMDB is already present (zero machine translation needed)
+    if (preferredDirect) {
       setTranslatedText('');
       return;
     }
 
-    const clean = synopsis.trim();
+    if (isDefault || !fallbackSource) {
+      setTranslatedText('');
+      return;
+    }
+
+    if (language === 'en' && directEn) {
+      setTranslatedText('');
+      return;
+    }
+
     let isMounted = true;
 
-    translateText(clean, language)
+    translateText(fallbackSource, language)
       .then((res) => {
         if (isMounted && res) {
           setTranslatedText(res);
@@ -67,9 +86,13 @@ const EpisodeSynopsis: React.FC<EpisodeSynopsisProps> = ({ synopsis, language, c
     return () => {
       isMounted = false;
     };
-  }, [synopsis, language, isDefault]);
+  }, [preferredDirect, fallbackSource, directEn, language, isDefault]);
 
-  if (isDefault || !synopsis?.trim()) {
+  if (preferredDirect) {
+    return <p className={className}>{preferredDirect}</p>;
+  }
+
+  if (isDefault || !fallbackSource) {
     return (
       <p className={className}>
         {t('episodeSynopsisNotAvailable')}
@@ -79,7 +102,7 @@ const EpisodeSynopsis: React.FC<EpisodeSynopsisProps> = ({ synopsis, language, c
 
   return (
     <p className={className}>
-      {translatedText || synopsis}
+      {translatedText || fallbackSource}
     </p>
   );
 };
@@ -91,8 +114,11 @@ interface UpcomingEpisodeCardProps {
   fallbackEpisodeNumber?: number;
   title?: string;
   synopsis?: string;
+  synopsisId?: string;
+  synopsisEn?: string;
   thumbnail?: string;
   language: 'id' | 'en';
+  airTimeOptions?: AirTimeOptions;
   onPlayEpisode?: () => void;
 }
 
@@ -103,12 +129,15 @@ const UpcomingEpisodeCard: React.FC<UpcomingEpisodeCardProps> = ({
   fallbackEpisodeNumber = 1,
   title,
   synopsis,
+  synopsisId,
+  synopsisEn,
   thumbnail,
   language,
+  airTimeOptions,
   onPlayEpisode,
 }) => {
   const { t } = useLanguage();
-  const countdown = useReleaseCountdown(airDate, language);
+  const countdown = useReleaseCountdown(airDate, language, airTimeOptions);
   const epNumber = episodeNumber ?? episodeInfo?.episodeNumber ?? fallbackEpisodeNumber;
   const epTitle =
     (title && title !== `${t('episode')} ${epNumber}` && title !== `Episode ${epNumber}` ? title : undefined) ||
@@ -205,6 +234,8 @@ const UpcomingEpisodeCard: React.FC<UpcomingEpisodeCardProps> = ({
 
         <EpisodeSynopsis
           synopsis={epSynopsis}
+          synopsisId={synopsisId}
+          synopsisEn={synopsisEn}
           language={language}
           className="text-[10px] sm:text-[10.5px] text-slate-400 font-light line-clamp-2 mt-0.5 leading-relaxed"
         />
@@ -299,12 +330,13 @@ const UpcomingEpisodeCard: React.FC<UpcomingEpisodeCardProps> = ({
 interface LockedEpisodeCardProps {
   episode: Episode;
   language: 'id' | 'en';
+  airTimeOptions?: AirTimeOptions;
   onSelectEpisode?: (ep: Episode) => void;
 }
 
-const LockedEpisodeCard: React.FC<LockedEpisodeCardProps> = ({ episode, language, onSelectEpisode }) => {
+const LockedEpisodeCard: React.FC<LockedEpisodeCardProps> = ({ episode, language, airTimeOptions, onSelectEpisode }) => {
   const { t } = useLanguage();
-  const countdown = useReleaseCountdown(episode.airDate, language);
+  const countdown = useReleaseCountdown(episode.airDate, language, airTimeOptions);
   const isPlayable = Boolean(onSelectEpisode) && countdown.isPassed;
 
   return (
@@ -321,7 +353,7 @@ const LockedEpisodeCard: React.FC<LockedEpisodeCardProps> = ({ episode, language
       <div className="relative w-24 h-16 sm:w-32 sm:h-20 rounded-lg overflow-hidden flex-shrink-0 bg-cinema-850">
         <img
           src={episode.thumbnail}
-          alt={episode.title}
+          alt={getLocalizedEpisodeTitle(episode, language)}
           className={`w-full h-full object-cover ${isPlayable ? 'group-hover:scale-105 transition-transform duration-300' : 'filter grayscale contrast-90 brightness-75'}`}
           loading="lazy"
         />
@@ -361,11 +393,13 @@ const LockedEpisodeCard: React.FC<LockedEpisodeCardProps> = ({ episode, language
         </div>
 
         <h5 className="text-xs sm:text-sm font-display font-medium text-slate-300 truncate">
-          {episode.title}
+          {getLocalizedEpisodeTitle(episode, language)}
         </h5>
 
         <EpisodeSynopsis
           synopsis={episode.synopsis}
+          synopsisId={episode.synopsisId}
+          synopsisEn={episode.synopsisEn}
           language={language}
           className="text-[10.5px] sm:text-[11px] text-slate-500 font-light line-clamp-2 mt-0.5 leading-relaxed"
         />
@@ -396,6 +430,10 @@ interface EpisodeListProps {
   mediaId?: string;
   nextEpisodeToAir?: string;
   nextEpisodeInfo?: NextEpisodeAirInfo;
+  networks?: string[];
+  originCountry?: string[];
+  originalLanguage?: string;
+  tmdbId?: number;
 }
 
 export const EpisodeList: React.FC<EpisodeListProps> = ({
@@ -413,6 +451,10 @@ export const EpisodeList: React.FC<EpisodeListProps> = ({
   mediaId,
   nextEpisodeToAir,
   nextEpisodeInfo,
+  networks,
+  originCountry,
+  originalLanguage,
+  tmdbId,
 }) => {
   const initialSeasonIdx = (() => {
     if (activeEpisodeId && seasons && seasons.length > 0) {
@@ -462,6 +504,13 @@ export const EpisodeList: React.FC<EpisodeListProps> = ({
 
   const sNum = Number(currentSeason.seasonNumber || (currentSeason as any).season_number || (selectedSeasonIdx + 1));
 
+  const airTimeOptions: AirTimeOptions = {
+    networks,
+    originCountry,
+    originalLanguage,
+    showId: tmdbId,
+  };
+
   const seriesStatus = getSeriesStatus({
     status,
     isOngoing,
@@ -473,6 +522,10 @@ export const EpisodeList: React.FC<EpisodeListProps> = ({
     seasons,
     nextEpisodeToAir,
     nextEpisodeInfo,
+    networks,
+    originCountry,
+    originalLanguage,
+    tmdbId,
   });
 
   const isEpisodeUnreleased = (ep: Episode): boolean => {
@@ -489,6 +542,10 @@ export const EpisodeList: React.FC<EpisodeListProps> = ({
       currentSeason: sNum,
       completedSeasons,
       ongoingSeason: ongoingSeason || seriesStatus?.ongoingSeason,
+      networks,
+      originCountry,
+      originalLanguage,
+      tmdbId,
     });
   };
 
@@ -512,7 +569,7 @@ export const EpisodeList: React.FC<EpisodeListProps> = ({
     currentSeason.episodes.length >= maxSeasonEpisodes;
 
   const nextAirDate = nextEpisodeInfo?.airDate || nextEpisodeToAir;
-  const hasFutureNextAirDate = Boolean(nextAirDate && !isAirDateReleased(nextAirDate));
+  const hasFutureNextAirDate = Boolean(nextAirDate && !isAirDateReleased(nextAirDate, airTimeOptions));
 
   const shouldAppendUpcomingCard =
     isThisSeasonOngoing &&
@@ -654,13 +711,14 @@ export const EpisodeList: React.FC<EpisodeListProps> = ({
                   playClick();
                   setSelectedSeasonIdx(Number(e.target.value));
                 }}
-                className="appearance-none bg-cinema-800/90 hover:bg-cinema-800 text-white font-medium text-xs rounded-lg pl-3 pr-8 py-1.5 sm:py-2 border border-white/15 focus:outline-none focus:border-[#E50914] cursor-pointer shadow-sm transition-all max-w-[210px] sm:max-w-[280px] truncate"
+                className="appearance-none bg-cinema-800/90 hover:bg-cinema-800 text-white font-medium text-xs rounded-lg pl-3 pr-8 py-1.5 sm:py-2 border border-white/15 focus:outline-none focus:border-[#E50914] cursor-pointer shadow-sm transition-all max-w-[220px] sm:max-w-[330px] truncate"
               >
                 {seasons.map((season, idx) => {
                   const ongoing = isSeasonOngoing(season);
+                  const displaySeasonTitle = getLocalizedSeasonTitle(season, seasons, language);
                   return (
                     <option key={season.seasonNumber || idx} value={idx} className="bg-cinema-900 text-white py-1">
-                      {season.title || `Season ${idx + 1}`} ({season.episodes?.length || 0} Eps) {ongoing ? '• ON GOING' : '• COMPLETE'}
+                      {displaySeasonTitle} ({season.episodes?.length || 0} Eps) {ongoing ? '• ON GOING' : '• COMPLETE'}
                     </option>
                   );
                 })}
@@ -735,7 +793,7 @@ export const EpisodeList: React.FC<EpisodeListProps> = ({
                       : 'bg-white/[0.04] text-slate-300 hover:text-white hover:bg-white/[0.08] border border-white/[0.06]'
                   }`}
                 >
-                  <span className="leading-none">{season.title || `Season ${idx + 1}`}</span>
+                  <span className="leading-none">{getLocalizedSeasonTitle(season, seasons, language)}</span>
                   {ongoing ? (
                     <span
                       className={`text-[8px] leading-none px-1.5 py-0.5 rounded-full font-semibold flex items-center justify-center gap-0.5 tracking-wider uppercase ${
@@ -802,10 +860,13 @@ export const EpisodeList: React.FC<EpisodeListProps> = ({
                     : undefined
                 }
                 episodeNumber={ep.episodeNumber}
-                title={ep.title}
+                title={getLocalizedEpisodeTitle(ep, language)}
                 synopsis={ep.synopsis}
+                synopsisId={ep.synopsisId}
+                synopsisEn={ep.synopsisEn}
                 thumbnail={ep.thumbnail}
                 language={language}
+                airTimeOptions={airTimeOptions}
                 onPlayEpisode={() => {
                   const resolvedSNum = Number(
                     ep.seasonNumber || currentSeason.seasonNumber || (currentSeason as any).season_number || (selectedSeasonIdx + 1)
@@ -826,6 +887,7 @@ export const EpisodeList: React.FC<EpisodeListProps> = ({
                 key={ep.id}
                 episode={ep}
                 language={language}
+                airTimeOptions={airTimeOptions}
                 onSelectEpisode={(selectedEp) => {
                   const resolvedSNum = Number(
                     selectedEp.seasonNumber || currentSeason.seasonNumber || (currentSeason as any).season_number || (selectedSeasonIdx + 1)
@@ -872,7 +934,7 @@ export const EpisodeList: React.FC<EpisodeListProps> = ({
               <div className="relative w-24 h-16 sm:w-32 sm:h-20 rounded-lg overflow-hidden flex-shrink-0 bg-cinema-850">
                 <img
                   src={ep.thumbnail}
-                  alt={ep.title}
+                  alt={getLocalizedEpisodeTitle(ep, language)}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   loading="lazy"
                 />
@@ -938,11 +1000,13 @@ export const EpisodeList: React.FC<EpisodeListProps> = ({
                     isCurrent ? 'text-brand-champagne' : 'text-slate-200 group-hover:text-brand-champagne'
                   } transition-colors`}
                 >
-                  {ep.title}
+                  {getLocalizedEpisodeTitle(ep, language)}
                 </h5>
 
                 <EpisodeSynopsis
                   synopsis={ep.synopsis}
+                  synopsisId={ep.synopsisId}
+                  synopsisEn={ep.synopsisEn}
                   language={language}
                   className="text-[10.5px] sm:text-[11px] text-slate-400 font-light line-clamp-2 mt-0.5 leading-relaxed"
                 />
@@ -958,6 +1022,7 @@ export const EpisodeList: React.FC<EpisodeListProps> = ({
             episodeInfo={nextEpisodeInfo}
             fallbackEpisodeNumber={currentSeason.episodes.length + 1}
             language={language}
+            airTimeOptions={airTimeOptions}
           />
         )}
       </div>

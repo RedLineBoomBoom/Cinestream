@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -20,6 +20,7 @@ import { PrimeHoverCard } from './PrimeHoverCard';
 import {
   getActiveWeekIndex,
   getCuratedGenresForWeek,
+  getDynamicWeekTabs,
   ARCHIVE_INITIAL_GENRES,
   type ShowcaseMediaDef,
   type WeekScheduleInfo,
@@ -540,6 +541,16 @@ export const ThematicShowcase: React.FC<ThematicShowcaseProps> = ({
   const [selectedWeekIndex, setSelectedWeekIndex] = useState<number>(realTimeWeekIndex);
   const [isArchiveMode, setIsArchiveMode] = useState<boolean>(false);
 
+  // Dynamic week tabs (Always features Current Active Week, Recent Past Week, and Archive)
+  const dynamicWeekTabs = useMemo(() => getDynamicWeekTabs(realTimeWeekIndex), [realTimeWeekIndex]);
+
+  // Keep selectedWeekIndex synchronized with real-time week changes
+  useEffect(() => {
+    if (!isArchiveMode && (selectedWeekIndex < realTimeWeekIndex - 1 || selectedWeekIndex > realTimeWeekIndex)) {
+      setSelectedWeekIndex(realTimeWeekIndex);
+    }
+  }, [realTimeWeekIndex, isArchiveMode, selectedWeekIndex]);
+
   // Curated genres for the active or user-selected week
   const { weekInfo, discoverGenres } = useMemo(() => {
     if (isArchiveMode) {
@@ -666,45 +677,59 @@ export const ThematicShowcase: React.FC<ThematicShowcaseProps> = ({
             </div>
           </div>
 
-          <h2 className="text-xl sm:text-3xl lg:text-4xl font-display font-medium text-white tracking-wide">
+          <h2 className="text-2xl sm:text-4xl lg:text-5xl font-display font-black text-white tracking-wider uppercase">
             {language === 'en' ? 'Discover The Best Of' : 'Jelajahi Yang Terbaik'}
           </h2>
+          <p className="editorial-serif italic text-xs sm:text-sm text-red-200/90 -mt-1">
+            {language === 'en'
+              ? 'Handpicked cinema collections & weekly premieres'
+              : 'Kurasi sinema pilihan & pemutaran perdana mingguan'}
+          </p>
 
-          {/* Interactive Week Selector (Pekan 1 mulai 20 Sep 2026, Pekan 2, Arsip Awal) */}
+          {/* Interactive Week Selector (Dynamic Active Week, Previous Week, and Archive) */}
           <div className="inline-flex items-center gap-1 p-1 rounded-full bg-white/[0.04] border border-white/[0.08] backdrop-blur-md shadow-inner">
-            <button
-              onClick={() => {
-                playClick();
-                setIsArchiveMode(false);
-                setSelectedWeekIndex(0);
-                setSelectedGenreIndex(0);
-              }}
-              className={`px-3 py-1 rounded-full text-[10.5px] sm:text-xs transition-all duration-200 cursor-pointer ${
-                !isArchiveMode && selectedWeekIndex === 0
-                  ? 'bg-amber-400 text-black font-bold shadow-md shadow-amber-400/25 scale-[1.03]'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-              title={language === 'en' ? 'Week of 20 Sep - 26 Sep 2026 (New Recommended Highlight)' : 'Edisi 20 Sep - 26 Sep 2026 (Highlight Rekomendasi Baru)'}
-            >
-              {language === 'en' ? 'Week 1 (Sep 20)' : 'Pekan 1 (20 Sep)'}
-            </button>
-
-            <button
-              onClick={() => {
-                playClick();
-                setIsArchiveMode(false);
-                setSelectedWeekIndex(1);
-                setSelectedGenreIndex(0);
-              }}
-              className={`px-3 py-1 rounded-full text-[10.5px] sm:text-xs transition-all duration-200 cursor-pointer ${
-                !isArchiveMode && selectedWeekIndex === 1
-                  ? 'bg-amber-400 text-black font-bold shadow-md shadow-amber-400/25 scale-[1.03]'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-              title={language === 'en' ? 'Week of 27 Sep - 3 Oct 2026' : 'Edisi 27 Sep - 3 Okt 2026'}
-            >
-              {language === 'en' ? 'Week 2 (Sep 27)' : 'Pekan 2 (27 Sep)'}
-            </button>
+            {dynamicWeekTabs.map((tab) => {
+              const isSelected = !isArchiveMode && selectedWeekIndex === tab.index;
+              const displayTabLabel = language === 'en' ? tab.tabLabelEn : tab.tabLabelId;
+              const displayTitle = language === 'en' ? tab.fullTitleEn : tab.fullTitleId;
+              return (
+                <button
+                  key={tab.index}
+                  onClick={() => {
+                    playClick();
+                    setIsArchiveMode(false);
+                    setSelectedWeekIndex(tab.index);
+                    setSelectedGenreIndex(0);
+                  }}
+                  className={`px-3 py-1 rounded-full text-[10.5px] sm:text-xs transition-all duration-200 cursor-pointer flex items-center gap-1.5 ${
+                    isSelected
+                      ? 'bg-amber-400 text-black font-bold shadow-md shadow-amber-400/25 scale-[1.03]'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                  title={displayTitle}
+                >
+                  {tab.isCurrent && (
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        isSelected ? 'bg-black animate-pulse' : 'bg-amber-400'
+                      }`}
+                    />
+                  )}
+                  <span>{displayTabLabel}</span>
+                  {tab.isCurrent && (
+                    <span
+                      className={`text-[9px] uppercase px-1 py-0.5 rounded font-sans tracking-wider font-extrabold ${
+                        isSelected
+                          ? 'bg-black/15 text-black'
+                          : 'bg-amber-400/15 text-amber-300'
+                      }`}
+                    >
+                      {language === 'en' ? 'Now' : 'Kini'}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
 
             <button
               onClick={() => {
@@ -717,7 +742,7 @@ export const ThematicShowcase: React.FC<ThematicShowcaseProps> = ({
                   ? 'bg-amber-400 text-black font-bold shadow-md shadow-amber-400/25 scale-[1.03]'
                   : 'text-slate-400 hover:text-white'
               }`}
-              title={language === 'en' ? 'Initial Archive (Prior to 20 Sep)' : 'Arsip Awal (Sebelum 20 Sep)'}
+              title={language === 'en' ? 'Initial Archive (Prior Weeks Collection)' : 'Koleksi Arsip (Pekan-pekan Awal)'}
             >
               {language === 'en' ? 'Archive' : 'Arsip Awal'}
             </button>
@@ -886,7 +911,7 @@ export const ThematicShowcase: React.FC<ThematicShowcaseProps> = ({
               <div
                 className="absolute inset-x-0 bottom-0 h-24 sm:h-32 lg:h-40 pointer-events-none z-[13]"
                 style={{
-                  background: 'linear-gradient(to top, #141414 0%, rgba(20,20,20,0.85) 35%, rgba(20,20,20,0.3) 70%, transparent 100%)',
+                  background: 'linear-gradient(to top, #07080c 0%, rgba(7,8,12,0.88) 35%, rgba(7,8,12,0.32) 70%, transparent 100%)',
                 }}
               />
 
@@ -894,7 +919,7 @@ export const ThematicShowcase: React.FC<ThematicShowcaseProps> = ({
               <div
                 className="absolute inset-y-0 left-0 w-full sm:w-[80%] lg:w-[65%] pointer-events-none z-[14]"
                 style={{
-                  background: 'linear-gradient(to right, rgba(15,15,18,0.98) 0%, rgba(15,15,18,0.90) 35%, rgba(15,15,18,0.45) 65%, transparent 100%)',
+                  background: 'linear-gradient(to right, rgba(7,8,12,0.98) 0%, rgba(7,8,12,0.90) 35%, rgba(7,8,12,0.45) 65%, transparent 100%)',
                 }}
               />
 

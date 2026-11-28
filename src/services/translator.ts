@@ -4,8 +4,20 @@ import type { MediaItem } from '../types/media';
 // In-memory translation cache
 const memoryCache: Record<string, string> = {};
 
-// LocalStorage cache key
-const CACHE_STORAGE_KEY = 'cinestream_translations_v1';
+// LocalStorage cache key (v2 clears legacy entries with mangled em-dash whitespace)
+const CACHE_STORAGE_KEY = 'cinestream_translations_v2';
+
+function sanitizeTranslatedText(raw: string): string {
+  return raw
+    .replace(/&#8212;|&mdash;/gi, ' — ')
+    .replace(/&#8211;|&ndash;/gi, ' – ')
+    .replace(/&quot;|&#34;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&amp;/gi, '&')
+    .replace(/\u00A0/g, ' ')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim();
+}
 
 // Load stored translations from localStorage on init
 try {
@@ -77,7 +89,7 @@ export async function translateText(text: string, targetLang: 'id' | 'en'): Prom
       if (res.ok) {
         const data = await res.json();
         if (data?.responseData?.translatedText && !data.responseData.translatedText.includes('MYMEMORY WARNING')) {
-          const translated = data.responseData.translatedText.trim();
+          const translated = sanitizeTranslatedText(data.responseData.translatedText);
           persistCache(cacheId, translated);
           return translated;
         }
@@ -121,7 +133,7 @@ export async function translateText(text: string, targetLang: 'id' | 'en'): Prom
         })
       );
 
-      const fullTranslated = translatedChunks.join(' ').trim();
+      const fullTranslated = sanitizeTranslatedText(translatedChunks.join(' '));
       if (fullTranslated && fullTranslated !== clean) {
         persistCache(cacheId, fullTranslated);
         return fullTranslated;
@@ -145,10 +157,11 @@ export async function translateText(text: string, targetLang: 'id' | 'en'): Prom
     if (res.ok) {
       const data = await res.json();
       if (Array.isArray(data) && Array.isArray(data[0])) {
-        const translated = data[0].map((part: any) => part[0] || '').join('');
-        if (translated && translated.trim().length > 0) {
-          persistCache(cacheId, translated.trim());
-          return translated.trim();
+        const rawTranslated = data[0].map((part: any) => part[0] || '').join('');
+        const translated = sanitizeTranslatedText(rawTranslated);
+        if (translated.length > 0) {
+          persistCache(cacheId, translated);
+          return translated;
         }
       }
     }

@@ -1,12 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Play,
-  Search,
   Menu,
   X,
   Globe,
   SlidersHorizontal,
-  Sparkles,
   Shield,
   Users,
   Dices,
@@ -41,7 +39,7 @@ interface NavbarProps {
 export const Navbar: React.FC<NavbarProps> = ({
   activeTab,
   onSelectTab,
-  onOpenSearch,
+  onOpenSearch: _onOpenSearch,
   onOpenWatchParty: _onOpenWatchParty,
   onPlayMedia,
   isTheaterMode = false,
@@ -152,26 +150,30 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <>
     <header
-      className={`fixed top-0 inset-x-0 z-50 transition-all duration-500 ${
+      className={`fixed z-50 transition-all duration-500 ${
         isScrolled
-          ? 'bg-[#141414]/95 backdrop-blur-xl border-b border-white/[0.08] pb-3 shadow-2xl'
-          : 'bg-gradient-to-b from-black/95 via-black/60 to-transparent pb-4 sm:pb-5'
+          ? 'top-2 sm:top-3 left-1/2 -translate-x-1/2 w-[calc(100vw-1.5rem)] lg:w-max max-w-[96vw] obsidian-dock rounded-2xl lg:rounded-full px-4 sm:px-6 lg:px-7 py-2'
+          : 'top-0 inset-x-0 bg-gradient-to-b from-[#07080c]/90 via-[#07080c]/45 to-transparent pb-4 sm:pb-5'
       } ${
         isHidden
           ? 'opacity-0 -translate-y-full pointer-events-none'
           : isTheaterMode
-          ? 'opacity-20 blur-sm hover:opacity-100 hover:blur-none pointer-events-none hover:pointer-events-auto'
-          : 'opacity-100 blur-none'
+          ? 'opacity-20 blur-sm hover:opacity-100 hover:[filter:none] pointer-events-none hover:pointer-events-auto'
+          : ''
       }`}
-      style={{
-        paddingTop: isScrolled
-          ? 'calc(env(safe-area-inset-top, 0px) + 12px)'
-          : 'calc(env(safe-area-inset-top, 0px) + 16px)',
-      }}
+      style={
+        !isScrolled
+          ? { paddingTop: 'calc(env(safe-area-inset-top, 0px) + 16px)' }
+          : undefined
+      }
     >
-      <div className="max-w-[1720px] 2xl:max-w-[1880px] 3xl:max-w-[2200px] 4xl:max-w-[2600px] mx-auto px-3 sm:px-4 lg:px-6 xl:px-8 2xl:px-12 flex lg:grid lg:grid-cols-[1fr_auto_1fr] items-center justify-between gap-1.5 sm:gap-2 lg:gap-3 xl:gap-6 w-full">
+      <div
+        className={`w-full lg:w-max max-w-[96vw] mx-auto flex items-center justify-between lg:justify-center gap-2 sm:gap-4 lg:gap-6 xl:gap-8 2xl:gap-10 ${
+          isScrolled ? '' : 'px-4 sm:px-6 lg:px-8'
+        }`}
+      >
         {/* Brand Logo - Left Column */}
-        <div className="flex items-center justify-start shrink-0 min-w-0">
+        <div className="flex items-center justify-start shrink-0">
           <a
             href="/"
             onClick={(e) => {
@@ -181,20 +183,29 @@ export const Navbar: React.FC<NavbarProps> = ({
               onSelectTab('home');
             }}
             onMouseEnter={playHover}
-            className="flex items-center gap-2 sm:gap-2.5 cursor-pointer select-none group no-underline text-inherit shrink-0"
+            className="flex items-center gap-2.5 sm:gap-3 cursor-pointer select-none group no-underline text-inherit shrink-0"
           >
-            <div className="w-8 h-8 rounded bg-[#E50914] flex items-center justify-center shadow-lg shadow-red-900/50 group-hover:scale-105 transition-transform duration-200 shrink-0">
-              <Play className="w-4 h-4 text-white fill-white ml-0.5" />
+            <div className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-[#ff1f2c] via-[#E50914] to-[#8f040b] flex items-center justify-center shadow-[0_0_24px_rgba(229,9,20,0.55),inset_0_1px_0_rgba(255,255,255,0.35)] border border-white/15 group-hover:scale-105 transition-transform duration-300 shrink-0">
+              <Play className="w-4 h-4 text-white fill-white ml-0.5 drop-shadow" />
             </div>
 
-            <span className="font-display font-black text-xl lg:text-xl xl:text-2xl 2xl:text-3xl tracking-tight text-[#E50914] leading-none uppercase drop-shadow-[0_2px_10px_rgba(229,9,20,0.4)] whitespace-nowrap">
-              CINESTREAM
-            </span>
+            <div className="flex flex-col">
+              <span className="font-display font-black text-xl lg:text-xl xl:text-2xl 2xl:text-[28px] tracking-[0.04em] text-white leading-none uppercase drop-shadow-[0_2px_12px_rgba(0,0,0,0.8)] whitespace-nowrap">
+                CINE<span className="text-[#E50914]">STREAM</span>
+              </span>
+              <span className="hidden sm:inline-block text-[8px] font-mono font-semibold tracking-[0.28em] text-[#ff4d57] uppercase mt-0.5">
+                IMAX • CRIMSON EDITION
+              </span>
+            </div>
           </a>
         </div>
 
-        {/* Desktop Navigation Links - Centered to the Viewport */}
-        <nav className="hidden lg:flex items-center justify-center gap-0.5 xl:gap-1 2xl:gap-1.5 min-w-0 px-1 justify-self-center">
+        {/* Desktop Navigation Links - Sculpted Segmented Glass Capsule */}
+        <nav
+          className={`hidden lg:flex items-center justify-center gap-0.5 xl:gap-1 2xl:gap-1.5 shrink-0 p-1 rounded-full bg-white/[0.06] border border-white/[0.12] shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] ${
+            isScrolled ? '' : 'backdrop-blur-xl'
+          }`}
+        >
           {/* Primary Links (always visible on lg and above) */}
           {primaryNavLinks.map((link) => {
             const isActive = activeTab === link.id;
@@ -211,30 +222,27 @@ export const Navbar: React.FC<NavbarProps> = ({
                   onSelectTab(link.id);
                 }}
                 onMouseEnter={playHover}
-                className={`relative px-2 xl:px-2.5 2xl:px-3 py-1.5 rounded text-[11.5px] xl:text-xs 2xl:text-[13px] tracking-normal transition-all duration-200 flex items-center gap-1.5 no-underline cursor-pointer whitespace-nowrap shrink-0 ${
+                className={`relative px-3 xl:px-3.5 2xl:px-4 py-1.5 rounded-full text-[11.5px] xl:text-xs 2xl:text-[13px] tracking-wide transition-all duration-300 flex items-center gap-1.5 no-underline cursor-pointer whitespace-nowrap shrink-0 ${
                   isActive
-                    ? 'text-white font-bold bg-white/10 shadow-sm'
-                    : 'text-slate-300 hover:text-white font-normal hover:bg-white/[0.05]'
+                    ? 'text-white font-bold bg-gradient-to-r from-[#E50914] to-[#b80710] shadow-[0_4px_16px_rgba(229,9,20,0.45),inset_0_1px_0_rgba(255,255,255,0.25)]'
+                    : 'text-slate-300 hover:text-white font-medium hover:bg-white/[0.06]'
                 }`}
               >
                 {link.id === 'advanced-search' && (
-                  <SlidersHorizontal className={`w-3 h-3 xl:w-3.5 xl:h-3.5 ${isActive ? 'text-[#E50914]' : 'text-slate-400'}`} />
+                  <SlidersHorizontal className={`w-3 h-3 xl:w-3.5 xl:h-3.5 ${isActive ? 'text-white' : 'text-[#ff4d57]'}`} />
                 )}
                 <span className="hidden 3xl:inline">{link.fullLabel || link.label}</span>
                 <span className="3xl:hidden">{link.label}</span>
 
                 {link.count !== undefined && link.count > 0 ? (
                   <span
-                    className={`text-[9px] px-1 py-0.5 rounded-full font-bold leading-none ${
-                      isActive ? 'bg-[#E50914] text-white' : 'bg-white/20 text-white'
+                    className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold leading-none ${
+                      isActive ? 'bg-black/35 text-white border border-white/25' : 'bg-white/15 text-white'
                     }`}
                   >
                     {link.count}
                   </span>
                 ) : null}
-                {isActive && (
-                  <span className="absolute bottom-0 inset-x-2 xl:inset-x-3 h-[2px] rounded-full bg-[#E50914]" />
-                )}
               </a>
             );
           })}
@@ -256,17 +264,17 @@ export const Navbar: React.FC<NavbarProps> = ({
                     onSelectTab(link.id);
                   }}
                   onMouseEnter={playHover}
-                  className={`relative px-2 xl:px-2.5 2xl:px-3 py-1.5 rounded text-[11.5px] xl:text-xs 2xl:text-[13px] tracking-normal transition-all duration-200 flex items-center gap-1.5 no-underline cursor-pointer whitespace-nowrap shrink-0 ${
+                  className={`relative px-3 xl:px-3.5 2xl:px-4 py-1.5 rounded-full text-[11.5px] xl:text-xs 2xl:text-[13px] tracking-wide transition-all duration-300 flex items-center gap-1.5 no-underline cursor-pointer whitespace-nowrap shrink-0 ${
                     isActive
-                      ? 'text-white font-bold bg-white/10 shadow-sm'
-                      : 'text-slate-300 hover:text-white font-normal hover:bg-white/[0.05]'
+                      ? 'text-white font-bold bg-gradient-to-r from-[#E50914] to-[#b80710] shadow-[0_4px_16px_rgba(229,9,20,0.45),inset_0_1px_0_rgba(255,255,255,0.25)]'
+                      : 'text-slate-300 hover:text-white font-medium hover:bg-white/[0.06]'
                   }`}
                 >
                   {link.id === 'schedule' && (
-                    <Calendar className={`w-3 h-3 xl:w-3.5 xl:h-3.5 ${isActive ? 'text-[#E50914]' : 'text-violet-400'}`} />
+                    <Calendar className={`w-3 h-3 xl:w-3.5 xl:h-3.5 ${isActive ? 'text-white' : 'text-[#ff4d57]'}`} />
                   )}
                   {link.id === 'watch-party' && (
-                    <Users className={`w-3 h-3 xl:w-3.5 xl:h-3.5 ${isActive ? 'text-[#E50914]' : liveRoomsCount > 0 ? 'text-emerald-400' : 'text-slate-400'}`} />
+                    <Users className={`w-3 h-3 xl:w-3.5 xl:h-3.5 ${isActive ? 'text-white' : liveRoomsCount > 0 ? 'text-emerald-400' : 'text-slate-400'}`} />
                   )}
                   <span className="hidden 3xl:inline">{link.fullLabel || link.label}</span>
                   <span className="3xl:hidden">{link.label}</span>
@@ -281,16 +289,13 @@ export const Navbar: React.FC<NavbarProps> = ({
                     </span>
                   ) : link.count !== undefined && link.count > 0 ? (
                     <span
-                      className={`text-[9px] px-1 py-0.5 rounded-full font-bold leading-none ${
-                        isActive ? 'bg-[#E50914] text-white' : 'bg-white/20 text-white'
+                      className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold leading-none ${
+                        isActive ? 'bg-black/35 text-white border border-white/25' : 'bg-white/15 text-white'
                       }`}
                     >
                       {link.count}
                     </span>
                   ) : null}
-                  {isActive && (
-                    <span className="absolute bottom-0 inset-x-2 xl:inset-x-3 h-[2px] bg-[#E50914] rounded-full" />
-                  )}
                 </a>
               );
             })}
@@ -374,54 +379,19 @@ export const Navbar: React.FC<NavbarProps> = ({
         </nav>
 
         {/* Right Controls - Right Column */}
-        <div className="flex items-center justify-end gap-1 sm:gap-1.5 xl:gap-2 shrink-0 justify-self-end">
-          {/* AI Search Quick Button */}
-          <button
-            onClick={() => {
-              playClick();
-              onOpenSearch('ai');
-            }}
-            onMouseEnter={playHover}
-            aria-label={t('aiSearchTab')}
-            title={t('aiSearchTab')}
-            className="hidden sm:flex items-center justify-center gap-1.5 h-8 w-8 3xl:w-auto px-0 3xl:px-3 rounded-full bg-gradient-to-r from-purple-600/20 via-pink-600/20 to-red-600/20 hover:from-purple-600/35 hover:via-pink-600/35 hover:to-red-600/35 border border-purple-500/35 hover:border-purple-400 text-purple-200 hover:text-white transition-all text-xs font-semibold shadow-sm cursor-pointer active:scale-95 shrink-0"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-amber-300 animate-pulse shrink-0" />
-            <span className="hidden 3xl:inline bg-gradient-to-r from-purple-200 via-pink-200 to-amber-200 bg-clip-text text-transparent font-bold whitespace-nowrap">
-              {t('aiSearchTab')}
-            </span>
-          </button>
-
+        <div className="flex items-center justify-end gap-1.5 sm:gap-2 shrink-0 justify-self-end">
           {/* Mood Picker / Surprise Me */}
           <button
             onClick={() => { playClick(); setShowMoodPicker(true); }}
             onMouseEnter={playHover}
             aria-label={language === 'en' ? 'Surprise Me — Mood Picker' : 'Kejutkan Aku — Mood Picker'}
             title={language === 'en' ? 'Surprise Me — Mood Picker' : 'Kejutkan Aku — Mood Picker'}
-            className="hidden sm:flex items-center justify-center gap-1.5 h-8 w-8 3xl:w-auto px-0 3xl:px-3 rounded-full bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 hover:border-amber-400/60 text-amber-200 hover:text-amber-100 transition-all text-xs font-semibold shadow-sm cursor-pointer active:scale-95 shrink-0"
+            className="hidden sm:flex items-center justify-center gap-1.5 h-8.5 w-8.5 3xl:w-auto px-0 3xl:px-3.5 rounded-full bg-white/[0.04] hover:bg-[#E50914]/20 border border-white/10 hover:border-[#E50914]/50 text-red-100 transition-all text-xs font-semibold shadow-sm cursor-pointer active:scale-95 shrink-0"
           >
-            <Dices className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+            <Dices className="w-3.5 h-3.5 text-[#ff4d57] shrink-0" />
             <span className="hidden 3xl:inline font-bold whitespace-nowrap">
               {language === 'en' ? 'Surprise Me' : 'Kejutkan Aku'}
             </span>
-          </button>
-
-          {/* Quick Search */}
-          <button
-            onClick={() => {
-              playClick();
-              onOpenSearch('all');
-            }}
-            onMouseEnter={playHover}
-            aria-label={t('searchQuick')}
-            title={t('searchQuick')}
-            className="flex items-center justify-center gap-1.5 h-8 px-2 sm:px-2.5 rounded-full bg-white/[0.08] hover:bg-white/[0.15] border border-white/10 text-white transition-all text-xs shrink-0 cursor-pointer"
-          >
-            <Search className="w-3.5 h-3.5 text-white shrink-0" />
-            <span className="hidden 3xl:inline font-normal text-slate-200 whitespace-nowrap">{t('searchQuick')}</span>
-            <kbd className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-black/50 text-[9px] text-slate-400 font-mono border border-white/10">
-              ⌘K
-            </kbd>
           </button>
 
           {/* Language Selector Toggle (ID / EN) */}
@@ -432,10 +402,10 @@ export const Navbar: React.FC<NavbarProps> = ({
             }}
             onMouseEnter={playHover}
             aria-label={t('switchLang')}
-            className="flex items-center justify-center gap-1 h-8 px-2 rounded-full bg-white/[0.08] hover:bg-white/[0.15] border border-white/10 text-xs transition-all text-white group shrink-0"
+            className="flex items-center justify-center gap-1 h-8.5 px-2.5 rounded-full bg-white/[0.05] hover:bg-white/[0.12] border border-white/15 hover:border-[#E50914]/55 text-xs transition-all text-white group shrink-0 cursor-pointer"
             title={language === 'id' ? 'Switch to English' : 'Ganti ke Bahasa Indonesia'}
           >
-            <Globe className="w-3.5 h-3.5 text-white/90 group-hover:rotate-12 transition-transform duration-300 shrink-0" />
+            <Globe className="w-3.5 h-3.5 text-[#ff4d57] group-hover:rotate-12 transition-transform duration-300 shrink-0" />
             <span className="font-mono text-[11px] font-black tracking-wider text-white">
               {language.toUpperCase()}
             </span>

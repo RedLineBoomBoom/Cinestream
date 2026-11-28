@@ -9,12 +9,15 @@
       "destination": "/index.html"
     }
   ],
+  "regions": ["sin1"],
   "functions": {
     "api/stream/resolve.ts": {
-      "maxDuration": 60
+      "maxDuration": 60,
+      "memory": 1024
     },
     "api/stream/proxy.ts": {
-      "maxDuration": 30
+      "maxDuration": 30,
+      "memory": 1024
     }
   },
   "headers": [

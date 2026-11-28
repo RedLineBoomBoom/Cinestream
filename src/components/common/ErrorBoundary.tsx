@@ -27,6 +27,16 @@ export class ErrorBoundary extends Component<Props, State> {
     this.setState({ errorInfo });
   }
 
+  public componentDidMount() {
+    if (import.meta.hot) {
+      import.meta.hot.on('vite:afterUpdate', () => {
+        if (this.state.hasError) {
+          this.setState({ hasError: false, error: null, errorInfo: null });
+        }
+      });
+    }
+  }
+
   private handleReload = () => {
     window.location.reload();
   };

@@ -1229,13 +1229,102 @@ export function getCuratedGenresForWeek(weekIndex: number): {
 }
 
 /**
+ * Dynamic week tab representation for user interface
+ */
+export interface DynamicWeekOption {
+  index: number;
+  weekNumber: number;
+  startDate: Date;
+  endDate: Date;
+  tabLabelEn: string;
+  tabLabelId: string;
+  fullTitleEn: string;
+  fullTitleId: string;
+  isCurrent: boolean;
+}
+
+/**
+ * Returns dynamic week tab options based on the current real-time clock.
+ * Always prioritizes the current active week as the primary option,
+ * accompanied by recent previous week(s), ensuring the UI updates
+ * automatically every Sunday midnight as time progresses.
+ */
+export function getDynamicWeekTabs(activeWeekIndex: number = getActiveWeekIndex()): DynamicWeekOption[] {
+  if (activeWeekIndex <= 0) {
+    const w0 = getWeekScheduleInfo(0);
+    const w1 = getWeekScheduleInfo(1);
+    return [
+      {
+        index: 0,
+        weekNumber: 1,
+        startDate: w0.startDate,
+        endDate: w0.endDate,
+        tabLabelEn: `Week 1 (${w0.startDate.getDate()} ${w0.startDate.toLocaleDateString('en-US', { month: 'short' })})`,
+        tabLabelId: `Pekan 1 (${w0.startDate.getDate()} ${w0.startDate.toLocaleDateString('id-ID', { month: 'short' })})`,
+        fullTitleEn: `${w0.labelEn} (Current Week)`,
+        fullTitleId: `${w0.labelId} (Pekan Berjalan)`,
+        isCurrent: true,
+      },
+      {
+        index: 1,
+        weekNumber: 2,
+        startDate: w1.startDate,
+        endDate: w1.endDate,
+        tabLabelEn: `Week 2 (${w1.startDate.getDate()} ${w1.startDate.toLocaleDateString('en-US', { month: 'short' })})`,
+        tabLabelId: `Pekan 2 (${w1.startDate.getDate()} ${w1.startDate.toLocaleDateString('id-ID', { month: 'short' })})`,
+        fullTitleEn: w1.labelEn,
+        fullTitleId: w1.labelId,
+        isCurrent: false,
+      },
+    ];
+  }
+
+  const cur = getWeekScheduleInfo(activeWeekIndex);
+  const prev = getWeekScheduleInfo(activeWeekIndex - 1);
+
+  const curDay = cur.startDate.getDate();
+  const curMonthEn = cur.startDate.toLocaleDateString('en-US', { month: 'short' });
+  const curMonthId = cur.startDate.toLocaleDateString('id-ID', { month: 'short' });
+
+  const prevDay = prev.startDate.getDate();
+  const prevMonthEn = prev.startDate.toLocaleDateString('en-US', { month: 'short' });
+  const prevMonthId = prev.startDate.toLocaleDateString('id-ID', { month: 'short' });
+
+  return [
+    {
+      index: activeWeekIndex,
+      weekNumber: activeWeekIndex + 1,
+      startDate: cur.startDate,
+      endDate: cur.endDate,
+      tabLabelEn: `Week ${activeWeekIndex + 1} (${curDay} ${curMonthEn})`,
+      tabLabelId: `Pekan ${activeWeekIndex + 1} (${curDay} ${curMonthId})`,
+      fullTitleEn: `${cur.labelEn} (Current Week)`,
+      fullTitleId: `${cur.labelId} (Pekan Berjalan)`,
+      isCurrent: true,
+    },
+    {
+      index: activeWeekIndex - 1,
+      weekNumber: activeWeekIndex,
+      startDate: prev.startDate,
+      endDate: prev.endDate,
+      tabLabelEn: `Week ${activeWeekIndex} (${prevDay} ${prevMonthEn})`,
+      tabLabelId: `Pekan ${activeWeekIndex} (${prevDay} ${prevMonthId})`,
+      fullTitleEn: `${prev.labelEn} (Previous Week)`,
+      fullTitleId: `${prev.labelId} (Pekan Sebelumnya)`,
+      isCurrent: false,
+    },
+  ];
+}
+
+/**
  * Returns available preset weeks for user preview in UI
  */
 export function getAvailablePreviewWeeks(): WeekScheduleInfo[] {
-  return [
-    getWeekScheduleInfo(0), // Week 1 (20 Sep - 26 Sep 2026)
-    getWeekScheduleInfo(1), // Week 2 (27 Sep - 3 Oct 2026)
-  ];
+  const activeIdx = getActiveWeekIndex();
+  if (activeIdx <= 0) {
+    return [getWeekScheduleInfo(0), getWeekScheduleInfo(1)];
+  }
+  return [getWeekScheduleInfo(activeIdx), getWeekScheduleInfo(activeIdx - 1)];
 }
 
 /**

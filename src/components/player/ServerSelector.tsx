@@ -34,6 +34,8 @@ export const ServerSelector: React.FC<ServerSelectorProps> = ({
   const { playClick, playHover } = useSound();
   const { t, language } = useLanguage();
   const [isResolving, setIsResolving] = useState(false);
+  const [maintenanceAlert, setMaintenanceAlert] = useState(false);
+  const maintenanceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const failedServerIdsRef = useRef<Set<string>>(new Set());
 
   const isIndo = isIndonesianMedia(media);
@@ -149,30 +151,60 @@ export const ServerSelector: React.FC<ServerSelectorProps> = ({
         </div>
       </div>
 
+      {/* Server 0 Maintenance Notice Banner */}
+      <div
+        className={`mb-3.5 px-3.5 py-2.5 rounded-xl border flex items-start sm:items-center justify-between gap-2.5 transition-all duration-300 ${
+          maintenanceAlert
+            ? 'bg-rose-500/20 border-rose-400 text-rose-100 shadow-[0_0_20px_rgba(244,63,94,0.35)] scale-[1.01]'
+            : 'bg-amber-500/10 border-amber-500/30 text-amber-200/95'
+        }`}
+      >
+        <div className="flex items-start sm:items-center gap-2.5 text-xs">
+          <Lock className={`w-4 h-4 shrink-0 mt-0.5 sm:mt-0 ${maintenanceAlert ? 'text-rose-400 animate-bounce' : 'text-amber-400'}`} />
+          <div>
+            <span className="font-bold">
+              {language === 'en'
+                ? 'Maintenance Notice — Server 0 (Direct HLS): '
+                : 'Pemberitahuan Maintenance — Server 0 (Direct HLS): '}
+            </span>
+            <span className="text-slate-200/90 font-normal">
+              {language === 'en'
+                ? 'Temporarily locked for system maintenance & stream optimization. Playback is automatically routed to active servers (Server 2, Server 5 Indo, or Server 6 Anime).'
+                : 'Sementara dikunci untuk pemeliharaan & peningkatan sistem. Pemutaran otomatis dialihkan ke jalur aktif (Server 2, Server 5 Indo, atau Server 6 Anime).'}
+            </span>
+          </div>
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
         {effectiveServers.map((server, idx) => {
-          const isActive = server.id === activeServerId || server.id === activeServer?.id;
+          const isActive = !server.isLocked && server.status !== 'locked' && (server.id === activeServerId || server.id === activeServer?.id);
           const isDirect = Boolean(server.isDirectHls);
           const isLocked = Boolean(server.isLocked || server.status === 'locked');
           const badge = getServerBadgeInfo(server, language, isAnime, isIndo);
           const srvNumMatch = server.name.match(/Server (\d+)/);
-          const serverIndexLabel = isLocked ? (language === 'en' ? 'Locked' : 'Terkunci') : isDirect ? 'Direct' : `S${srvNumMatch ? srvNumMatch[1] : idx}`;
+          const serverIndexLabel = isLocked ? (language === 'en' ? 'Maintenance' : 'Maintenance') : isDirect ? 'Direct' : `S${srvNumMatch ? srvNumMatch[1] : idx}`;
           return (
             <button
               key={server.id}
+              type="button"
+              aria-disabled={isLocked}
               onClick={() => {
                 if (isLocked) {
                   playHover();
+                  setMaintenanceAlert(true);
+                  if (maintenanceTimerRef.current) clearTimeout(maintenanceTimerRef.current);
+                  maintenanceTimerRef.current = setTimeout(() => setMaintenanceAlert(false), 3000);
                   return;
                 }
                 playClick();
                 onSelectServer(server);
               }}
               onMouseEnter={playHover}
-              disabled={isLoading || isLocked}
+              disabled={isLoading}
               className={`relative flex items-center justify-between p-3 rounded-xl border text-left transition-all duration-200 ${
                 isLocked
-                  ? 'bg-rose-950/20 border-rose-500/20 text-slate-500 opacity-60 cursor-not-allowed hover:bg-rose-950/30'
+                  ? 'bg-rose-950/25 border-rose-500/30 text-slate-400 opacity-75 cursor-not-allowed hover:bg-rose-950/40 hover:border-rose-400/50'
                   : isActive
                     ? isDirect
                       ? 'bg-emerald-500/20 border-emerald-400 text-white shadow-lg shadow-emerald-500/20 cursor-pointer'

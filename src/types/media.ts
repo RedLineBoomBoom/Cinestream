@@ -15,9 +15,13 @@ export interface Episode {
   episodeNumber: number;
   seasonNumber?: number;
   title: string;
+  titleId?: string;
+  titleEn?: string;
   duration: string;
   thumbnail: string;
   synopsis: string;
+  synopsisId?: string;
+  synopsisEn?: string;
   videoUrl: string;
   servers: Server[];
   airDate?: string;
@@ -26,6 +30,9 @@ export interface Episode {
 export interface Season {
   seasonNumber: number;
   title: string;
+  titleId?: string;
+  titleEn?: string;
+  partLabel?: string;
   episodes: Episode[];
 }
 
@@ -68,6 +75,7 @@ export interface MediaItem {
   backdrop: string;
   backdropId?: string;
   backdropEn?: string;
+  networks?: string[];
   originCountry?: string[];
   originalLanguage?: string;
   synopsis: string;

@@ -11,10 +11,29 @@ export const CinematicAtmosphere: React.FC<CinematicAtmosphereProps> = memo(({ a
       className="fixed inset-0 pointer-events-none overflow-hidden -z-10 select-none"
       aria-hidden="true"
     >
-      {/* 1. Deep Obsidian Base Canvas (Solid #141414) */}
-      <div className="absolute inset-0 bg-[#141414]" />
+      {/* 1. Deep Obsidian Noir Base Canvas (#07080c) */}
+      <div className="absolute inset-0 bg-[#07080c]" />
 
-      {/* Atmospheric Effects & Wallpaper (Only active when NOT on Home tab, keeping Home tab completely solid black #141414) */}
+      {/* 1a. Subtle Global Ambient Cinema Glow & Micro-Grid (Always active for depth) */}
+      <div
+        className="absolute -top-[28%] left-1/2 -translate-x-1/2 w-[1300px] h-[680px] rounded-full opacity-45 pointer-events-none"
+        style={{
+          background:
+            'radial-gradient(ellipse at top, rgba(229, 9, 20, 0.16) 0%, rgba(184, 7, 16, 0.06) 45%, transparent 75%)',
+          filter: 'blur(110px)',
+        }}
+      />
+      <div
+        className="absolute inset-0 opacity-[0.022] pointer-events-none"
+        style={{
+          backgroundImage: 'radial-gradient(circle at 1px 1px, #ffffff 1px, transparent 0)',
+          backgroundSize: '32px 32px',
+          maskImage: 'radial-gradient(ellipse at 50% 25%, black 20%, transparent 80%)',
+          WebkitMaskImage: 'radial-gradient(ellipse at 50% 25%, black 20%, transparent 80%)',
+        }}
+      />
+
+      {/* Atmospheric Effects & Wallpaper (Active when showWallpaper is enabled) */}
       {showWallpaper && (
         <>
           {/* 1b. Cinematic Wallpaper Base */}
@@ -47,7 +66,7 @@ export const CinematicAtmosphere: React.FC<CinematicAtmosphereProps> = memo(({ a
           <div
             className="absolute -top-[20%] left-1/2 -translate-x-1/2 w-[1100px] h-[650px] rounded-full opacity-60 animate-aurora-pulse"
             style={{
-              background: 'radial-gradient(ellipse at top, rgba(233, 213, 158, 0.14) 0%, rgba(212, 175, 55, 0.06) 45%, transparent 75%)',
+              background: 'radial-gradient(ellipse at top, rgba(229, 9, 20, 0.18) 0%, rgba(153, 6, 13, 0.08) 45%, transparent 75%)',
               filter: 'blur(100px)',
             }}
           />

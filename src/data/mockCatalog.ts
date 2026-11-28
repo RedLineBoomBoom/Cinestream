@@ -14,14 +14,14 @@ const VIDEO_STREAMS = {
 export const createMovieServers = (tmdbId: number, _fallbackUrl?: string) => [
   {
     id: 'srv-direct-m3u8',
-    name: 'Server 0 • Direct HLS (Bebas Iklan Native)',
-    speed: '2 ms',
+    name: 'Server 0 • Direct HLS (Sedang Maintenance)',
+    speed: 'Maintenance',
     quality: '1080p FHD',
     url: `/api/stream/resolve?tmdbId=${tmdbId}&type=movie`,
-    status: 'online' as const,
+    status: 'locked' as const,
     isDirectHls: true,
     isEmbed: false,
-    isLocked: false,
+    isLocked: true,
   },
   {
     id: 'srv-vidsrc',
@@ -84,28 +84,37 @@ export const createTvServers = (
   tmdbId: number,
   seasonNumber: number,
   episodeNumber: number,
+  partCoordsOrFallback?: { season: number; episode: number } | string | null,
   _fallbackUrl?: string
-) => [
-  {
-    id: `srv-direct-m3u8-s${seasonNumber}e${episodeNumber}`,
-    name: 'Server 0 • Direct HLS (Bebas Iklan Native)',
-    speed: '2 ms',
-    quality: '1080p FHD',
-    url: `/api/stream/resolve?tmdbId=${tmdbId}&type=tv&season=${seasonNumber}&episode=${episodeNumber}`,
-    status: 'online' as const,
-    isDirectHls: true,
-    isEmbed: false,
-    isLocked: false,
-  },
-  {
-    id: `srv-vidsrc-s${seasonNumber}e${episodeNumber}`,
-    name: 'Server 1 • VidSrc Prime (Ultra Stabil)',
-    speed: '5 ms',
-    quality: '1080p FHD',
-    url: `https://vidsrc.to/embed/tv/${tmdbId}/${seasonNumber}/${episodeNumber}`,
-    status: 'online' as const,
-    isEmbed: true,
-  },
+) => {
+  const partCoords =
+    typeof partCoordsOrFallback === 'object' && partCoordsOrFallback !== null
+      ? partCoordsOrFallback
+      : undefined;
+  const vidSrcS = partCoords?.season ?? seasonNumber;
+  const vidSrcE = partCoords?.episode ?? episodeNumber;
+
+  return [
+    {
+      id: `srv-direct-m3u8-s${seasonNumber}e${episodeNumber}`,
+      name: 'Server 0 • Direct HLS (Sedang Maintenance)',
+      speed: 'Maintenance',
+      quality: '1080p FHD',
+      url: `/api/stream/resolve?tmdbId=${tmdbId}&type=tv&season=${seasonNumber}&episode=${episodeNumber}`,
+      status: 'locked' as const,
+      isDirectHls: true,
+      isEmbed: false,
+      isLocked: true,
+    },
+    {
+      id: `srv-vidsrc-s${seasonNumber}e${episodeNumber}`,
+      name: 'Server 1 • VidSrc Prime (Ultra Stabil)',
+      speed: '5 ms',
+      quality: '1080p FHD',
+      url: `https://vidsrc.to/embed/tv/${tmdbId}/${vidSrcS}/${vidSrcE}`,
+      status: 'online' as const,
+      isEmbed: true,
+    },
   {
     id: `srv-autoembed-s${seasonNumber}e${episodeNumber}`,
     name: 'Server 2 • AutoEmbed Ultra (Anti-Macet HD)',
@@ -152,6 +161,7 @@ export const createTvServers = (
     isEmbed: true,
   },
 ];
+};
 
 const RAW_MOCK_CATALOG: MediaItem[] = [
   // 1. DUNE: PART TWO

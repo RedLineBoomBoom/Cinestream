@@ -105,20 +105,20 @@ export const MovieCard: React.FC<MovieCardProps> = ({
         }
       }}
       onMouseEnter={playHover}
-      className="group relative flex flex-col h-full rounded-md sm:rounded-lg overflow-hidden cursor-pointer select-none transition-all duration-300 hover:scale-[1.04] hover:z-20 hover:shadow-2xl hover:shadow-black/95 border border-white/[0.08] hover:border-white/30 bg-[#181818] block no-underline text-inherit"
+      className="group relative flex flex-col h-full rounded-xl sm:rounded-2xl overflow-hidden cursor-pointer select-none hover:-translate-y-1.5 hover:z-20 obsidian-card block no-underline text-inherit"
     >
       {/* Poster Image Container */}
-      <div className="relative aspect-[2/3] w-full overflow-hidden bg-[#1f1f1f]">
+      <div className="relative aspect-[2/3] w-full overflow-hidden bg-[#0a0c13]">
         <img
           src={imgSrc}
           alt={displayTitle}
           loading="lazy"
           onError={handleImageError}
-          className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105 brightness-[0.9] group-hover:brightness-100"
+          className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105 brightness-[0.92] group-hover:brightness-100"
         />
 
         {/* Cinematic Vignette */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#181818] via-transparent to-transparent opacity-80 group-hover:opacity-60 transition-opacity" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0b0d14] via-transparent to-black/25 opacity-85 group-hover:opacity-65 transition-opacity" />
 
         {/* Top Badges - Ultra-slim single row */}
         <div className="absolute top-2 inset-x-2 flex items-center justify-between pointer-events-none">
@@ -172,10 +172,10 @@ export const MovieCard: React.FC<MovieCardProps> = ({
             );
           })()}
 
-          {/* Right: Compact Rating Badge */}
+          {/* Right: Compact Crimson Rating Badge */}
           {media.rating > 0 && (
-            <div className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-black/70 backdrop-blur-md border border-white/10 text-[9.5px] font-semibold text-white shadow-sm">
-              <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400" />
+            <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/75 backdrop-blur-md border border-[#E50914]/45 text-[9.5px] font-mono font-bold text-white shadow-sm">
+              <Star className="w-2.5 h-2.5 fill-[#E50914] text-[#E50914]" />
               <span>{media.rating.toFixed(1)}</span>
             </div>
           )}
@@ -302,9 +302,9 @@ export const MovieCard: React.FC<MovieCardProps> = ({
       </div>
 
       {/* Info Title & Subtitle Footer */}
-      <div className="p-3 sm:p-3.5 flex flex-col justify-between gap-1.5 flex-1 bg-[#181818]">
+      <div className="p-3 sm:p-3.5 flex flex-col justify-between gap-1.5 flex-1 bg-gradient-to-b from-[#0f121d] to-[#0a0c13]">
         <div className="flex items-start gap-2">
-          <h4 className="font-sans font-bold text-white text-xs sm:text-sm line-clamp-2 group-hover:text-white transition-colors tracking-normal flex-1 leading-snug">
+          <h4 className="font-sans font-bold text-white text-xs sm:text-sm line-clamp-2 group-hover:text-[#ff4d57] transition-colors tracking-normal flex-1 leading-snug">
             <a
               href={getAbsoluteWatchUrl(media.id)}
               target="_blank"
@@ -327,7 +327,7 @@ export const MovieCard: React.FC<MovieCardProps> = ({
 
         <div className="flex items-center justify-between gap-2.5 min-w-0 text-[10.5px] text-slate-400 font-normal">
           <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
-            <span className="shrink-0 text-white/90 font-medium">{media.year}</span>
+            <span className="shrink-0 text-white/90 font-mono font-medium">{media.year}</span>
             <span className="w-0.5 h-0.5 rounded-full bg-white/30 shrink-0" />
             <span className="truncate text-slate-300">{formatGenre(media.genres[0], language)}</span>
           </div>
@@ -341,7 +341,7 @@ export const MovieCard: React.FC<MovieCardProps> = ({
             {durationLabel ? (
               <span className="w-0.5 h-0.5 rounded-full bg-white/30" />
             ) : null}
-            <span className="text-white/90 font-mono text-[9px] font-bold tracking-wider px-1.5 py-0.5 rounded border border-white/20 bg-white/5">
+            <span className="text-red-200 font-mono text-[9px] font-bold tracking-wider px-1.5 py-0.5 rounded border border-[#E50914]/40 bg-[#E50914]/15">
               HD
             </span>
           </div>

@@ -35,7 +35,7 @@ import {
   Zap,
 } from 'lucide-react';
 import type { MediaItem, Server, Episode } from '../../types/media';
-import { formatTime, parseDurationToSeconds, formatServerName, formatServerQuality, formatHlsQualityLabel, getDefaultServer, ensureDirectHlsServer, extractTmdbId, isIndonesianMedia, isAnimeMedia } from '../../utils/formatters';
+import { formatTime, parseDurationToSeconds, formatServerName, formatServerQuality, formatHlsQualityLabel, getDefaultServer, ensureDirectHlsServer, extractTmdbId, isIndonesianMedia, isAnimeMedia, getLocalizedEpisodeTitle } from '../../utils/formatters';
 import { useWatchlist } from '../../context/WatchlistContext';
 import { useSound } from '../../context/SoundContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -63,6 +63,7 @@ import {
 import { DanmakuOverlay } from './DanmakuOverlay';
 import Hls from 'hls.js';
 import { fetchDirectStream } from '../../services/streamResolverClient';
+import { buildStreamProxyUrl, normalizeProxyStreamUrl } from '../../utils/streamProxy';
 
 export type SnapCorner = 'bottom-right' | 'bottom-left' | 'top-left' | 'top-right';
 
@@ -394,6 +395,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
   const [isExtractingDirectHls, setIsExtractingDirectHls] = useState<boolean>(false);
   const [directHlsError, setDirectHlsError] = useState<string | null>(null);
   const [directStreamQuality, setDirectStreamQuality] = useState<string | null>(null);
+  const [directStreamMeta, setDirectStreamMeta] = useState<{ fileName?: string; imdbId?: string } | null>(null);
   const [nativeResolution, setNativeResolution] = useState<{ width: number; height: number } | null>(null);
   const prevBlobUrlRef = useRef<string | null>(null);
 
@@ -423,9 +425,6 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
   const [resumeToastTime, setResumeToastTime] = useState<number>(0);
   const resumeToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Cinematic black bars (letterbox) — top and bottom solid black bars in fullscreen for subtitle focus
-  // Default to true so whenever user plays a movie or series in fullscreen on Server 0, solid black bars are automatically active!
-  const [isCinematicBars] = useState<boolean>(true);
 
   // Danmaku Floating Comments State
   const [isDanmakuEnabled, setIsDanmakuEnabled] = useState<boolean>(() => {
@@ -555,8 +554,6 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
   const lastDoubleTapTimeRef = useRef<number>(0);
   const lastTouchTimeRef = useRef<number>(0);
 
-  // Solid cinematic black bars for Server 0 / native video in fullscreen mode (active by default)
-  const shouldShowBlackBars = !isEmbedStream && isFullscreen && !isMiniPlayer && isCinematicBars;
 
   const currentTimeRef = useRef(currentTime);
   const durationRef = useRef(duration);
@@ -1179,6 +1176,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
       setIsExtractingDirectHls(false);
       setDirectHlsError(null);
       setDirectStreamQuality(null);
+      setDirectStreamMeta(null);
       return;
     }
 
@@ -1187,6 +1185,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
     setIsExtractingDirectHls(true);
     setDirectHlsError(null);
     setDirectStreamQuality(null);
+    setDirectStreamMeta(null);
     if (videoRef.current) {
       try {
         videoRef.current.pause();
@@ -1208,7 +1207,41 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
 
     const triggerFallback = (reason?: string) => {
       if (!isMounted) return;
-      setDirectHlsError(reason || (language === 'en' ? 'Direct stream unavailable for this title' : 'Direct stream belum tersedia untuk judul ini'));
+      const errMsg = reason || (language === 'en' ? 'Direct stream unavailable for this title' : 'Direct stream belum tersedia untuk judul ini');
+      setDirectHlsError(errMsg);
+
+      // Smooth auto-failover to best available fallback server (Server 1 / Server 5) so user never gets stuck
+      const isIndo = isIndonesianMedia(media);
+      const isAnime = isAnimeMedia(media);
+      const fallbackServer = isIndo
+        ? (availableServers.find((s) => !s.isDirectHls && (s.id.includes('vidlink') || s.id.includes('videasy') || s.name.toLowerCase().includes('server 5') || s.name.toLowerCase().includes('vidlink') || s.name.toLowerCase().includes('videasy')))
+           || availableServers.find((s) => !s.isDirectHls && s.id.includes('vidsrc'))
+           || availableServers.find((s) => !s.isDirectHls))
+        : isAnime
+        ? (availableServers.find((s) => !s.isDirectHls && (s.id.includes('vcr') || s.name.toLowerCase().includes('vcr') || s.name.toLowerCase().includes('server 6') || s.name.toLowerCase().includes('server 7')))
+           || availableServers.find((s) => !s.isDirectHls && (s.id.includes('2embed') || s.name.toLowerCase().includes('2embed') || s.name.toLowerCase().includes('server 3')))
+           || availableServers.find((s) => !s.isDirectHls && s.id.includes('vidsrc'))
+           || availableServers.find((s) => !s.isDirectHls))
+        : (availableServers.find((s) => !s.isDirectHls && s.id.includes('autoembed'))
+           || availableServers.find((s) => !s.isDirectHls && s.id.includes('vidsrc'))
+           || availableServers.find((s) => !s.isDirectHls && s.id.includes('vidlink'))
+           || availableServers.find((s) => !s.isDirectHls));
+
+      if (fallbackServer && onSelectServer) {
+        setTimeout(() => {
+          if (isMounted) {
+            if (theaterToastTimeoutRef.current) clearTimeout(theaterToastTimeoutRef.current);
+            const cleanName = fallbackServer.name.split("•")[1]?.trim() || fallbackServer.name;
+            setTheaterToast(
+              language === 'en'
+                ? `⚡ Auto-Switched to ${cleanName}`
+                : `⚡ Dialihkan otomatis ke ${cleanName}`
+            );
+            theaterToastTimeoutRef.current = setTimeout(() => setTheaterToast(null), 3500);
+            onSelectServer(fallbackServer);
+          }
+        }, 1500);
+      }
     };
 
     fetchDirectStream(tmdbId, effectiveType, seasonNum, epNum)
@@ -1229,12 +1262,12 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
 
             // Always prioritize full HTTP proxyStreamUrl so Hls.js can resolve sub-playlists and chunks with standard URLs
             if (res.proxyStreamUrl) {
-              const fullUrl = res.proxyStreamUrl.startsWith('http')
-                ? res.proxyStreamUrl
-                : (typeof window !== 'undefined' ? `${window.location.origin}${res.proxyStreamUrl}` : res.proxyStreamUrl);
+              const fullUrl = normalizeProxyStreamUrl(res.proxyStreamUrl);
               setDirectHlsUrl(fullUrl);
             } else if (res.playlistContent) {
-              const blob = new Blob([res.playlistContent], { type: 'application/vnd.apple.mpegurl' });
+              const origin = typeof window !== 'undefined' ? window.location.origin : '';
+              const sanitizedContent = origin ? res.playlistContent.replace(/(^|["']|\n)(\/api\/stream\/proxy)/g, `$1${origin}$2`) : res.playlistContent;
+              const blob = new Blob([sanitizedContent], { type: 'application/vnd.apple.mpegurl' });
               const blobUrl = URL.createObjectURL(blob);
               prevBlobUrlRef.current = blobUrl;
               setDirectHlsUrl(blobUrl);
@@ -1244,13 +1277,27 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
               setDirectStreamQuality(res.quality);
             }
 
-            // Automatically bind subtitle track if stream includes valid reachable subtitles and user hasn't chosen one
-            if (res.subtitles && res.subtitles.length > 0 && !activeSubtitleTrack) {
-              const ind = res.subtitles.find((s) => s.label.toLowerCase().includes('ind') || s.file.includes('_ind'));
-              const eng = res.subtitles.find((s) => s.label.toLowerCase().includes('eng') || s.file.includes('_eng'));
-              const target = language === 'id' ? (ind || eng) : (eng || ind);
+            setDirectStreamMeta({
+              fileName: res.fileName || '',
+              imdbId: res.imdbId || '',
+            });
+
+            // Automatically bind video-extracted subtitle track only when it has a valid HTTP(S) URL
+            const validStreamSubs = (res.subtitles || []).filter(
+              (s) => s && typeof s.file === 'string' && /^https?:\/\//i.test(s.file)
+            );
+            if (validStreamSubs.length > 0 && !activeSubtitleTrack) {
+              const ind = validStreamSubs.find(
+                (s) => s.label.toLowerCase().includes('ind') || s.file.toLowerCase().includes('_ind')
+              );
+              const eng = validStreamSubs.find(
+                (s) => s.label.toLowerCase().includes('eng') || s.file.toLowerCase().includes('_eng')
+              );
+              // When UI is Indonesian, only bind an embedded track directly if it IS Indonesian;
+              // otherwise let autoFetchBestSubtitle fetch & auto-sync the Indonesian subtitle!
+              const target = language === 'id' ? ind : (eng || ind);
               if (target) {
-                const proxyVtt = `/api/stream/proxy?url=${encodeURIComponent(target.file)}`;
+                const proxyVtt = buildStreamProxyUrl(target.file);
                 setActiveSubtitleTrack({
                   id: `stream-sub-${target.label}`,
                   label: target.label,
@@ -1301,6 +1348,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
   // with ZERO API key required and ZERO manual interaction!
   useEffect(() => {
     if (!isDirectHlsActive) return;
+    if (isExtractingDirectHls || !directHlsUrl) return;
     if (activeSubtitleTrack) return;
 
     let isMounted = true;
@@ -1318,7 +1366,9 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
         type: targetType,
         season: seasonNum,
         episode: epNum,
-        imdbId: (media as any).imdb_id,
+        imdbId: directStreamMeta?.imdbId || (media as any).imdb_id,
+        streamFileName: directStreamMeta?.fileName,
+        episodeTitle: (currentEpisode as any)?.titleEn || currentEpisode?.title,
       },
       language === 'id' ? 'id' : 'en'
     )
@@ -1334,8 +1384,8 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
         if (theaterToastTimeoutRef.current) clearTimeout(theaterToastTimeoutRef.current);
         setTheaterToast(
           language === 'en'
-            ? `💬 Auto Subtitle: ${best.label}`
-            : `💬 Subtitle Otomatis: ${best.label}`
+            ? `💬 Auto Subtitle: ${best.label}${best.autoSynced ? ' (Auto-Synced)' : ''}`
+            : `💬 Subtitle Otomatis: ${best.label}${best.autoSynced ? ' (Auto-Sinkron)' : ''}`
         );
         theaterToastTimeoutRef.current = setTimeout(() => setTheaterToast(null), 3000);
       })
@@ -1346,7 +1396,22 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
     return () => {
       isMounted = false;
     };
-  }, [activeServer?.isDirectHls, isDirectHlsActive, media.id, media.tmdbId, media.type, currentEpisode?.id, currentEpisode?.seasonNumber, currentEpisode?.episodeNumber, language]);
+  }, [
+    activeServer?.isDirectHls,
+    isDirectHlsActive,
+    isExtractingDirectHls,
+    directHlsUrl,
+    directStreamMeta?.fileName,
+    directStreamMeta?.imdbId,
+    media.id,
+    media.tmdbId,
+    media.type,
+    currentEpisode?.id,
+    currentEpisode?.seasonNumber,
+    currentEpisode?.episodeNumber,
+    currentEpisode?.title,
+    language,
+  ]);
 
   // HLS (.m3u8) native player binding with Hls.js
   const hlsInstanceRef = useRef<Hls | null>(null);
@@ -1383,37 +1448,38 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
           enableWorker: true,
           lowLatencyMode: false,
 
-          // Buffer Architecture (60s forward buffer, 90s back-buffer for instant scrubbing)
-          maxBufferLength: 60,
-          maxMaxBufferLength: 120,
+          // Optimized High-Speed Buffer Architecture (30s forward buffer for instant start & zero freeze)
+          maxBufferLength: 30,
+          maxMaxBufferLength: 60,
           maxBufferSize: 60 * 1000 * 1000, // 60MB max buffer memory
-          maxBufferHole: 0.8,
-          backBufferLength: 90,
+          maxBufferHole: 0.5,
+          backBufferLength: 30,
           highBufferWatchdogPeriod: 2,
-          nudgeOffset: 0.2,
-          nudgeMaxRetry: 10,
+          nudgeOffset: 0.1,
+          nudgeMaxRetry: 5,
           startFragPrefetch: true,
 
-          // Resilience & Retry Watchdog (Adapted from Google Shaka enterprise streaming specs)
-          manifestLoadingTimeOut: 15000,
+          // Resilience & Retry Watchdog (Fast recovery on network blips)
+          manifestLoadingTimeOut: 12000,
           manifestLoadingMaxRetry: 4,
-          manifestLoadingRetryDelay: 1000,
+          manifestLoadingRetryDelay: 800,
           manifestLoadingMaxRetryTimeout: 64000,
-          levelLoadingTimeOut: 15000,
+          levelLoadingTimeOut: 12000,
           levelLoadingMaxRetry: 4,
-          levelLoadingRetryDelay: 1000,
+          levelLoadingRetryDelay: 800,
           levelLoadingMaxRetryTimeout: 64000,
-          fragLoadingTimeOut: 20000,
-          fragLoadingMaxRetry: 6,
-          fragLoadingRetryDelay: 1000,
+          fragLoadingTimeOut: 15000,
+          fragLoadingMaxRetry: 5,
+          fragLoadingRetryDelay: 800,
           fragLoadingMaxRetryTimeout: 64000,
 
           // Intelligent Adaptive Bitrate (ABR) Controller with Fast Initial Playhead
-          abrEwmaDefaultEstimate: 2000000, // 2 Mbps initial bandwidth estimate for instant start
-          abrBandWidthFactor: 0.85,        // 85% bandwidth utilization safety margin
-          abrBandWidthUpFactor: 0.70,      // Scale up smoothly
+          capLevelToPlayerSize: false,     // NEVER cap resolution to window size — always allow full crisp 1080p/720p
+          abrEwmaDefaultEstimate: 8000000, // 8.0 Mbps initial estimate so it immediately plays at highest resolution!
+          abrBandWidthFactor: 0.95,        // 95% bandwidth utilization safety margin
+          abrBandWidthUpFactor: 0.90,      // Scale up smoothly to highest available rendition
           abrMaxWithRealBitrate: true,
-          progressive: true,
+          progressive: false,
         });
 
         hls.loadSource(videoSource);
@@ -1689,7 +1755,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
     setActiveSubtitleTrack(null);
     setParsedSubtitleCues([]);
     setActiveCueText(null);
-  }, [currentEpisode?.id, autoPlay, initialDuration]);
+  }, [media.id, currentEpisode?.id, autoPlay, initialDuration]);
 
   // Subtitle cue fetcher and parser effect
   useEffect(() => {
@@ -1730,11 +1796,17 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
     }
 
     const effectiveTime = currentTime + (activeSubtitleTrack.delaySeconds || 0);
-    const matchingCue = parsedSubtitleCues.find(
+    const matchingCues = parsedSubtitleCues.filter(
       (c) => effectiveTime >= c.start && effectiveTime <= c.end
     );
 
-    const newText = matchingCue ? matchingCue.text : null;
+    const newText =
+      matchingCues.length > 0
+        ? matchingCues
+            .slice(0, 2)
+            .map((c) => c.text)
+            .join('\n')
+        : null;
     if (newText !== activeCueText) {
       setActiveCueText(newText);
     }
@@ -2278,6 +2350,59 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
   const isSubtitleOpenRef = useRef(false);
   isSubtitleOpenRef.current = isSubtitleModalOpen;
 
+  // Smart Embed Scroll-Through Guard State:
+  // Cross-origin iframes (VidSrc, AutoEmbed, VCR, VidLink, 2Embed) trap wheel/trackpad scroll events
+  // when pointer-events: auto is active across the whole iframe.
+  const [isPageScrolling, setIsPageScrolling] = useState(false);
+  const [isEmbedControlActive, setIsEmbedControlActive] = useState(false);
+  const [isCanvasPassthrough, setIsCanvasPassthrough] = useState(false);
+  const pageScrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const embedControlTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const canvasPassthroughTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const wakeEmbedControls = useCallback(() => {
+    setIsEmbedControlActive(true);
+    if (embedControlTimerRef.current) clearTimeout(embedControlTimerRef.current);
+    embedControlTimerRef.current = setTimeout(() => {
+      setIsEmbedControlActive(false);
+    }, 380);
+  }, []);
+
+  const activateCanvasPassthrough = useCallback(() => {
+    setIsCanvasPassthrough(true);
+    setIsEmbedControlActive(true);
+    if (canvasPassthroughTimerRef.current) clearTimeout(canvasPassthroughTimerRef.current);
+    canvasPassthroughTimerRef.current = setTimeout(() => {
+      setIsCanvasPassthrough(false);
+    }, 1500);
+  }, []);
+
+  useEffect(() => {
+    if (!isEmbedStream) return;
+
+    const engageScrollShield = () => {
+      setIsPageScrolling(true);
+      setIsEmbedControlActive(false);
+      setIsCanvasPassthrough(false);
+      if (embedControlTimerRef.current) clearTimeout(embedControlTimerRef.current);
+      if (canvasPassthroughTimerRef.current) clearTimeout(canvasPassthroughTimerRef.current);
+      if (pageScrollTimerRef.current) clearTimeout(pageScrollTimerRef.current);
+      pageScrollTimerRef.current = setTimeout(() => {
+        setIsPageScrolling(false);
+      }, 320);
+    };
+
+    window.addEventListener('scroll', engageScrollShield, { passive: true });
+    window.addEventListener('wheel', engageScrollShield, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', engageScrollShield);
+      window.removeEventListener('wheel', engageScrollShield);
+      if (pageScrollTimerRef.current) clearTimeout(pageScrollTimerRef.current);
+      if (embedControlTimerRef.current) clearTimeout(embedControlTimerRef.current);
+      if (canvasPassthroughTimerRef.current) clearTimeout(canvasPassthroughTimerRef.current);
+    };
+  }, [isEmbedStream]);
+
   // Listen to Watch Party modal hover, focus, and drag interaction events
   useEffect(() => {
     const handlePartyInteraction = (e: Event) => {
@@ -2316,13 +2441,14 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
 
     // Only skip timer if actively interacting with watch party modal,
     // or desktop hovering controls while NOT in fullscreen / theater mode.
-    // On mobile touch devices or in fullscreen, controls should always auto-hide after inactivity.
+    // On mobile touch devices or in fullscreen / theater, controls should always auto-hide after inactivity.
     const isDesktopMouseHover =
       typeof window !== 'undefined' &&
       window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
       isHoveringControlsRef.current &&
       !isFullscreen &&
-      !isPortraitFullscreen;
+      !isPortraitFullscreen &&
+      !isTheaterMode;
 
     if (isPartyInteractingRef.current || isDesktopMouseHover || isSubtitleOpenRef.current) return;
 
@@ -2333,7 +2459,8 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
           window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
           isHoveringControlsRef.current &&
           !isFullscreen &&
-          !isPortraitFullscreen;
+          !isPortraitFullscreen &&
+          !isTheaterMode;
 
         if (!stillDesktopHover && !isPartyInteractingRef.current && !isSubtitleOpenRef.current) {
           isHoveringControlsRef.current = false;
@@ -2341,7 +2468,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
           setShowSpeedMenu(false);
           setShowQualityMenu(false);
         }
-      }, 4000);
+      }, 3000);
     }
   }, [isFullscreen, isPortraitFullscreen, isTheaterMode, isPlaying, isActivelyWatching]);
 
@@ -2356,6 +2483,11 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
         }
       }
       lastMousePosRef.current = { x: e.clientX, y: e.clientY };
+
+      const target = (e as any)?.target as HTMLElement | null;
+      if (target && !target.closest('[data-player-controls="true"]')) {
+        isHoveringControlsRef.current = false;
+      }
     }
 
     setShowControls(true);
@@ -3270,7 +3402,10 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
     playClick();
     setCurrentQualityIndex(levelIdx);
     if (hlsInstanceRef.current) {
+      hlsInstanceRef.current.autoLevelCapping = -1;
       hlsInstanceRef.current.currentLevel = levelIdx;
+      hlsInstanceRef.current.nextLevel = levelIdx;
+      hlsInstanceRef.current.loadLevel = levelIdx;
     }
     setShowQualityMenu(false);
     const label = levelIdx === -1
@@ -3582,6 +3717,9 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
         onMouseMove={(e) => handleMouseMove(e)}
         onMouseEnter={() => {
           isMouseOverPlayer.current = true;
+          isHoveringControlsRef.current = false;
+          setShowControls(true);
+          resetHideTimer();
         }}
         onMouseLeave={() => {
           isMouseOverPlayer.current = false;
@@ -3621,8 +3759,10 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
             ? 'transition-all duration-500'
             : 'transition-[border-color,box-shadow] duration-200'
         } ${
+          !showControls && !isPartyInteracting && !isMiniPlayer ? 'cursor-none' : 'cursor-default'
+        } ${
           isFullscreen
-            ? `fixed inset-0 z-[9999] rounded-none border-none w-screen h-screen w-[100dvw] h-[100dvh] aspect-auto ${!showControls && !isPartyInteracting ? 'cursor-none' : 'cursor-default'}`
+            ? 'fixed inset-0 z-[9999] rounded-none border-none w-screen h-screen w-[100dvw] h-[100dvh] aspect-auto'
             : isMiniPlayer
             ? `fixed z-[280] aspect-video rounded-2xl shadow-2xl border-2 ${
                 activeSnapCorner ? 'border-brand-gold shadow-glow-gold' : 'border-brand-gold/60 shadow-black/95'
@@ -3867,6 +4007,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
           {/* Top Server Indicator & Multi-Engine Selector for Embed Streams */}
           {!isMiniPlayer && (
             <div
+              data-player-controls="true"
               onMouseEnter={handleControlsMouseEnter}
               onMouseLeave={handleControlsMouseLeave}
               className={`absolute top-0 inset-x-0 z-40 flex items-center justify-between gap-2 pointer-events-none transition-all duration-300 pt-[max(env(safe-area-inset-top),0.625rem)] pl-[max(env(safe-area-inset-left),0.625rem)] pr-[max(env(safe-area-inset-right),0.625rem)] pb-3 bg-gradient-to-b from-black/90 via-black/50 to-transparent ${
@@ -3911,7 +4052,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                         S{currentEpisode.seasonNumber ?? 1}:E{currentEpisode.episodeNumber}
                       </span>
                       <span className="hidden xl:inline max-w-[120px] truncate text-slate-300 font-sans text-[10px]">
-                        • {currentEpisode.title}
+                        • {getLocalizedEpisodeTitle(currentEpisode, language)}
                       </span>
                     </button>
 
@@ -3924,7 +4065,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                           ? 'text-slate-200 hover:text-brand-gold hover:bg-white/15 cursor-pointer'
                           : 'text-slate-600 opacity-30 cursor-not-allowed'
                       }`}
-                      title={nextEpisode ? `${t('nextEpisode')}: S${nextEpisode.seasonNumber ?? 1}:E${nextEpisode.episodeNumber} - ${nextEpisode.title} (Shift + N)` : t('noNextEpisode')}
+                      title={nextEpisode ? `${t('nextEpisode')}: S${nextEpisode.seasonNumber ?? 1}:E${nextEpisode.episodeNumber} - ${getLocalizedEpisodeTitle(nextEpisode, language)} (Shift + N)` : t('noNextEpisode')}
                     >
                       <SkipForward className="w-3.5 h-3.5" />
                     </button>
@@ -3954,7 +4095,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                     const isLocked = Boolean(srv.isLocked || srv.status === 'locked');
                     const srvNumMatch = srv.name.match(/Server (\d+)/);
                     const srvNum = srvNumMatch ? srvNumMatch[1] : String(idx);
-                    let label = isLocked ? '🔒 S0' : isDirect ? '⚡ Direct' : `S${srvNum}`;
+                    let label = isLocked ? '🔒 S0 (Maintenance)' : isDirect ? '⚡ Direct' : `S${srvNum}`;
                     if (isIndo && (srvNum === '5' || srv.id.includes('vidlink') || srv.id.includes('videasy') || srv.name.toLowerCase().includes('vidlink') || srv.name.toLowerCase().includes('videasy') || srv.name.toLowerCase().includes('indonesia'))) {
                       label = '🇮🇩 S5 Indo';
                     } else if (isAnime && (srvNum === '6' || srv.id.includes('vcr') || srv.name.toLowerCase().includes('vcr'))) {
@@ -3971,10 +4112,10 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                             if (theaterToastTimeoutRef.current) clearTimeout(theaterToastTimeoutRef.current);
                             setTheaterToast(
                               language === 'en'
-                                ? 'Server 0 is temporarily locked for maintenance. Please use Server 2.'
-                                : 'Server 0 sedang dikunci untuk pemeliharaan. Silakan gunakan Server 2.'
+                                ? '🔒 Maintenance Notice: Server 0 (Direct HLS) is currently under maintenance. Please use Server 2, S5, or S6.'
+                                : '🔒 Pemberitahuan Maintenance: Server 0 (Direct HLS) sedang dalam pemeliharaan. Silakan gunakan Server 2, S5, atau S6.'
                             );
-                            theaterToastTimeoutRef.current = setTimeout(() => setTheaterToast(null), 2500);
+                            theaterToastTimeoutRef.current = setTimeout(() => setTheaterToast(null), 3200);
                             return;
                           }
                           playClick();
@@ -4233,6 +4374,105 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
             </div>
           )}
 
+          {/* Smart Scroll-Through Shield for Embed Streams (Prevents cross-origin iframe from locking page scroll) */}
+          {!isMiniPlayer && !isFullscreen && !isPortraitFullscreen && (
+            <>
+              {/* 1. Outer Video Canvas Scroll Shield (Top, Left, Right & Upper/Lower Canvas outside Center Play button & Bottom 76px Control Bar).
+                  Always catches mouse wheel / trackpad scroll immediately while letting single-click toggle play & open passthrough. */}
+              {!isCanvasPassthrough && (
+                <>
+                  {/* Top Canvas Zone (above center play button) */}
+                  <div
+                    className="absolute inset-x-0 top-0 h-[34%] z-20 bg-transparent pointer-events-auto"
+                    onMouseMove={(e) => {
+                      handleMouseMove(e);
+                      wakeEmbedControls();
+                    }}
+                    onPointerDown={(e) => {
+                      lastMousePosRef.current = { x: e.clientX, y: e.clientY };
+                      setShowControls(true);
+                      resetHideTimer();
+                      togglePlay();
+                      activateCanvasPassthrough();
+                    }}
+                    onDoubleClick={toggleFullscreen}
+                  />
+                  {/* Middle-Left Canvas Zone (left of center play button) */}
+                  <div
+                    className="absolute left-0 top-[34%] w-[38%] bottom-[76px] z-20 bg-transparent pointer-events-auto"
+                    onMouseMove={(e) => {
+                      handleMouseMove(e);
+                      wakeEmbedControls();
+                    }}
+                    onPointerDown={(e) => {
+                      lastMousePosRef.current = { x: e.clientX, y: e.clientY };
+                      setShowControls(true);
+                      resetHideTimer();
+                      togglePlay();
+                      activateCanvasPassthrough();
+                    }}
+                    onDoubleClick={toggleFullscreen}
+                  />
+                  {/* Middle-Right Canvas Zone (right of center play button) */}
+                  <div
+                    className="absolute right-0 top-[34%] w-[38%] bottom-[76px] z-20 bg-transparent pointer-events-auto"
+                    onMouseMove={(e) => {
+                      handleMouseMove(e);
+                      wakeEmbedControls();
+                    }}
+                    onPointerDown={(e) => {
+                      lastMousePosRef.current = { x: e.clientX, y: e.clientY };
+                      setShowControls(true);
+                      resetHideTimer();
+                      togglePlay();
+                      activateCanvasPassthrough();
+                    }}
+                    onDoubleClick={toggleFullscreen}
+                  />
+                  {/* Lower-Center Canvas Zone (between center play button and bottom 76px control bar) */}
+                  <div
+                    className="absolute left-[38%] right-[38%] top-[66%] bottom-[76px] z-20 bg-transparent pointer-events-auto"
+                    onMouseMove={(e) => {
+                      handleMouseMove(e);
+                      wakeEmbedControls();
+                    }}
+                    onPointerDown={(e) => {
+                      lastMousePosRef.current = { x: e.clientX, y: e.clientY };
+                      setShowControls(true);
+                      resetHideTimer();
+                      togglePlay();
+                      activateCanvasPassthrough();
+                    }}
+                    onDoubleClick={toggleFullscreen}
+                  />
+                </>
+              )}
+
+              {/* 2. Full-Surface Stationary & Active-Scroll Shield:
+                  Covers 100% of the iframe (including Center Play Zone & Bottom Control Bar) whenever the cursor rests still (>380ms)
+                  or while the page is actively scrolling, guaranteeing mouse-wheel / trackpad scroll works anywhere inside the player! */}
+              {(isPageScrolling || (!isEmbedControlActive && !isCanvasPassthrough)) && (
+                <div
+                  className="absolute inset-0 z-25 bg-transparent pointer-events-auto"
+                  onMouseMove={(e) => {
+                    handleMouseMove(e);
+                    if (!isPageScrolling) {
+                      wakeEmbedControls();
+                    }
+                  }}
+                  onPointerDown={(e) => {
+                    lastMousePosRef.current = { x: e.clientX, y: e.clientY };
+                    setShowControls(true);
+                    resetHideTimer();
+                    togglePlay();
+                    activateCanvasPassthrough();
+                  }}
+                  onDoubleClick={toggleFullscreen}
+                />
+              )}
+            </>
+          )}
+
           {/* Fullscreen & Theater Inactivity Wake-up Detection Overlay for Embed Streams */}
           <div
             className={`absolute inset-0 z-30 bg-transparent transition-colors ${
@@ -4240,11 +4480,15 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                 ? 'pointer-events-auto cursor-none'
                 : 'pointer-events-none'
             }`}
-            onMouseMove={(e) => handleMouseMove(e)}
+            onMouseMove={(e) => {
+              handleMouseMove(e);
+              wakeEmbedControls();
+            }}
             onPointerDown={(e) => {
               lastMousePosRef.current = { x: e.clientX, y: e.clientY };
               setShowControls(true);
               resetHideTimer();
+              activateCanvasPassthrough();
             }}
             onTouchStart={() => {
               setShowControls(true);
@@ -4260,7 +4504,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
             src={isSleeping ? 'about:blank' : videoSource}
             title={media.title}
             className={`border-0 z-0 absolute top-0 left-0 ${isMiniPlayer ? '' : 'w-full h-full'} ${
-              isResizing || isDraggingPlayer ? 'pointer-events-none' : ''
+              isResizing || isDraggingPlayer || isPageScrolling ? 'pointer-events-none' : ''
             }`}
             style={
               isMiniPlayer
@@ -4342,8 +4586,8 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                        || availableServers.find((s) => !s.isDirectHls && (s.id.includes('2embed') || s.name.toLowerCase().includes('2embed') || s.name.toLowerCase().includes('server 3')))
                        || availableServers.find((s) => !s.isDirectHls && s.id.includes('vidsrc'))
                        || availableServers.find((s) => !s.isDirectHls))
-                    : (availableServers.find((s) => !s.isDirectHls && s.id.includes('vidsrc'))
-                       || availableServers.find((s) => !s.isDirectHls && s.id.includes('autoembed'))
+                    : (availableServers.find((s) => !s.isDirectHls && s.id.includes('autoembed'))
+                       || availableServers.find((s) => !s.isDirectHls && s.id.includes('vidsrc'))
                        || availableServers.find((s) => !s.isDirectHls));
 
                   if (!fallbackServer) return null;
@@ -4480,7 +4724,9 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                 if (autoPlay) videoRef.current.play().catch(() => {});
               }
             }}
-            className="w-full h-full object-contain cursor-pointer bg-black"
+            className={`w-full h-full object-contain bg-black ${
+              !showControls && !isPartyInteracting ? 'cursor-none' : 'cursor-pointer'
+            }`}
           >
             {activeSubtitleTrack && (
               <track
@@ -4504,17 +4750,13 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
               className={`absolute flex justify-center items-center pointer-events-none z-30 transition-all duration-200 ${
                 isMiniPlayer
                   ? `left-1 right-1 ${showControls ? 'bottom-10' : 'bottom-2'}`
-                  : shouldShowBlackBars
-                    ? `left-4 right-4 sm:left-12 sm:right-12 ${showControls ? 'bottom-20 sm:bottom-24' : 'bottom-0 h-[13.5%]'}`
-                    : `left-4 right-4 sm:left-12 sm:right-12 ${showControls ? 'bottom-20 sm:bottom-24' : 'bottom-8 sm:bottom-12'}`
+                  : `left-4 right-4 sm:left-12 sm:right-12 ${showControls ? 'bottom-20 sm:bottom-24' : 'bottom-8 sm:bottom-12'}`
               }`}
             >
               <div className={`${
                 isMiniPlayer
                   ? 'bg-black/75 px-2 py-0.5 rounded-lg'
-                  : shouldShowBlackBars
-                    ? 'bg-transparent px-4 py-1'
-                    : getSubtitleContainerBgClass(subtitleStyle.bgStyle)
+                  : getSubtitleContainerBgClass(subtitleStyle.bgStyle)
               } pointer-events-none ${isMiniPlayer ? 'max-w-[95%]' : 'max-w-[92%] sm:max-w-[85%] 3xl:max-w-[80%]'} text-center`}>
                 <p
                   style={getSubtitleFontSizeStyle(subtitleStyle, false, isMiniPlayer, effectivePlayerWidth)}
@@ -4566,25 +4808,11 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
         </div>
       )}
 
-      {/* Cinematic Black Bars (Letterbox) — Top & Bottom pure solid black bars in fullscreen */}
-      {shouldShowBlackBars && (
-        <>
-          {/* Top solid black bar */}
-          <div
-            className="absolute inset-x-0 top-0 z-20 pointer-events-none transition-all duration-300 bg-black"
-            style={{ height: '13.5%', backgroundColor: '#000000' }}
-          />
-          {/* Bottom solid black bar */}
-          <div
-            className="absolute inset-x-0 bottom-0 z-20 pointer-events-none transition-all duration-300 bg-black"
-            style={{ height: '13.5%', backgroundColor: '#000000' }}
-          />
-        </>
-      )}
 
       {/* Top Bar Header Overlay (Only for native video player to avoid overlapping iframe embed) */}
       {!isEmbedStream && !isMiniPlayer && (
         <div
+          data-player-controls="true"
           onMouseEnter={handleControlsMouseEnter}
           onMouseLeave={handleControlsMouseLeave}
           onClick={(e) => e.stopPropagation()}
@@ -4610,7 +4838,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                 )}
               </span>
               <h3 className="text-white font-display font-medium text-xs sm:text-base tracking-wide drop-shadow truncate max-w-[130px] sm:max-w-md">
-                {currentEpisode ? `${media.title} — ${currentEpisode.title}` : media.title}
+                {currentEpisode ? `${media.title} — ${getLocalizedEpisodeTitle(currentEpisode, language)}` : media.title}
               </h3>
             </div>
           </div>
@@ -4641,7 +4869,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                     ? 'text-slate-200 hover:text-brand-gold hover:bg-white/15 cursor-pointer'
                     : 'text-slate-600 opacity-30 cursor-not-allowed'
                 }`}
-                title={nextEpisode ? `${t('nextEpisode')}: S${nextEpisode.seasonNumber ?? 1}:E${nextEpisode.episodeNumber} - ${nextEpisode.title} (Shift + N)` : t('noNextEpisode')}
+                title={nextEpisode ? `${t('nextEpisode')}: S${nextEpisode.seasonNumber ?? 1}:E${nextEpisode.episodeNumber} - ${getLocalizedEpisodeTitle(nextEpisode, language)} (Shift + N)` : t('noNextEpisode')}
               >
                 <SkipForward className="w-3.5 h-3.5" />
               </button>
@@ -4656,7 +4884,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
               const isLocked = Boolean(srv.isLocked || srv.status === 'locked');
               const srvNumMatch = srv.name.match(/Server (\d+)/);
               const srvNum = srvNumMatch ? srvNumMatch[1] : String(idx);
-              let label = isLocked ? '🔒 S0' : isDirect ? '⚡ Direct' : `S${srvNum}`;
+              let label = isLocked ? '🔒 S0 (Maintenance)' : isDirect ? '⚡ Direct' : `S${srvNum}`;
               if (isIndo && (srvNum === '5' || srv.id.includes('vidlink') || srv.id.includes('videasy') || srv.name.toLowerCase().includes('vidlink') || srv.name.toLowerCase().includes('videasy') || srv.name.toLowerCase().includes('indonesia'))) {
                 label = '🇮🇩 S5 Indo';
               } else if (isAnime && (srvNum === '6' || srv.id.includes('vcr') || srv.name.toLowerCase().includes('vcr'))) {
@@ -4673,10 +4901,10 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                       if (theaterToastTimeoutRef.current) clearTimeout(theaterToastTimeoutRef.current);
                       setTheaterToast(
                         language === 'en'
-                          ? 'Server 0 is temporarily locked for maintenance. Please use Server 2.'
-                          : 'Server 0 sedang dikunci untuk pemeliharaan. Silakan gunakan Server 2.'
+                          ? '🔒 Maintenance Notice: Server 0 (Direct HLS) is currently under maintenance. Please use Server 2, S5, or S6.'
+                          : '🔒 Pemberitahuan Maintenance: Server 0 (Direct HLS) sedang dalam pemeliharaan. Silakan gunakan Server 2, S5, atau S6.'
                       );
-                      theaterToastTimeoutRef.current = setTimeout(() => setTheaterToast(null), 2500);
+                      theaterToastTimeoutRef.current = setTimeout(() => setTheaterToast(null), 3200);
                       return;
                     }
                     playClick();
@@ -4838,7 +5066,13 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
               toggleFullscreen();
             }
           }}
-          className="absolute inset-0 z-20 cursor-pointer pointer-events-auto flex items-center justify-center select-none bg-black/0"
+          onMouseMove={(e) => handleMouseMove(e)}
+          onMouseEnter={() => {
+            isHoveringControlsRef.current = false;
+          }}
+          className={`absolute inset-0 z-20 pointer-events-auto flex items-center justify-center select-none bg-black/0 transition-all ${
+            !showControls && !isPartyInteracting ? 'cursor-none' : 'cursor-pointer'
+          }`}
         >
           {/* Center Grand Play Icon (For native HTML5 stream when paused) */}
           {!isPlaying && (
@@ -4980,6 +5214,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
       {/* Bottom Controls Bar (Only for native video player) */}
       {!isEmbedStream && !isMiniPlayer && (
         <div
+          data-player-controls="true"
           onMouseEnter={handleControlsMouseEnter}
           onMouseLeave={handleControlsMouseLeave}
           onClick={(e) => e.stopPropagation()}
@@ -5069,7 +5304,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                   }`}
                   title={
                     nextEpisode
-                      ? `${t('nextEpisode')}: S${nextEpisode.seasonNumber ?? 1}:E${nextEpisode.episodeNumber} - ${nextEpisode.title} (Shift + N)`
+                      ? `${t('nextEpisode')}: S${nextEpisode.seasonNumber ?? 1}:E${nextEpisode.episodeNumber} - ${getLocalizedEpisodeTitle(nextEpisode, language)} (Shift + N)`
                       : t('noNextEpisode')
                   }
                 >
@@ -5365,7 +5600,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                 <div className="relative w-24 h-16 sm:w-28 sm:h-18 md:w-32 md:h-20 rounded-xl overflow-hidden flex-shrink-0 bg-cinema-900 border border-white/10 shadow-md">
                   <img
                     src={nextEpisode.thumbnail}
-                    alt={nextEpisode.title}
+                    alt={getLocalizedEpisodeTitle(nextEpisode, language)}
                     className="w-full h-full object-cover"
                     loading="eager"
                     onError={() => setNextThumbError(true)}
@@ -5406,7 +5641,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
 
                 {/* Episode Title */}
                 <h4 className="text-sm sm:text-base md:text-lg font-bold text-white leading-snug line-clamp-2 mt-0.5">
-                  {nextEpisode.title}
+                  {getLocalizedEpisodeTitle(nextEpisode, language)}
                 </h4>
 
                 {/* Synopsis preview (hidden on small mobile, visible on sm+) */}
@@ -5514,6 +5749,9 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
         mediaTitle={media.title}
         season={currentEpisode?.seasonNumber || 1}
         episode={currentEpisode?.episodeNumber || 1}
+        imdbId={directStreamMeta?.imdbId || (media as any).imdb_id}
+        streamFileName={directStreamMeta?.fileName}
+        episodeTitle={(currentEpisode as any)?.titleEn || currentEpisode?.title}
         activeTrack={activeSubtitleTrack}
         onSelectTrack={(track) => {
           setActiveSubtitleTrack(track);

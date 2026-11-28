@@ -26,7 +26,7 @@ import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { useSound } from '../../context/SoundContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { getImdbUrl } from '../../services/imdb';
-import { getSeriesStatus, formatGenre, getMediaTitle, getMediaSynopsis, getDefaultServer, ensureDirectHlsServer, formatAudioTracks, formatSubtitles } from '../../utils/formatters';
+import { getSeriesStatus, formatGenre, getMediaTitle, getMediaSynopsis, getDefaultServer, ensureDirectHlsServer, formatAudioTracks, formatSubtitles, formatAgeRating } from '../../utils/formatters';
 import { getAbsoluteWatchUrl } from '../../utils/navigation';
 import {
   getAdjacentEpisodes,
@@ -378,7 +378,7 @@ export const DetailModal: React.FC<DetailModalProps> = ({
                   </span>
                 )}
                 <span className="text-xs text-slate-400 font-light tracking-wide">
-                  {media.year} • {formatDuration(media.duration)} • {language === 'en' ? `Rated ${media.ageRating}` : `Bimbingan ${media.ageRating}`}
+                  {media.year} • {formatDuration(media.duration)} • {formatAgeRating(media.ageRating, language)}
                 </span>
               </div>
 
@@ -547,6 +547,10 @@ export const DetailModal: React.FC<DetailModalProps> = ({
               ongoingSeason={media.ongoingSeason}
               nextEpisodeToAir={media.nextEpisodeToAir}
               nextEpisodeInfo={media.nextEpisodeInfo}
+              networks={media.networks}
+              originCountry={media.originCountry}
+              originalLanguage={media.originalLanguage}
+              tmdbId={media.tmdbId}
               onSelectEpisode={(ep) => handleSelectEpisode(ep, true)}
             />
           )}

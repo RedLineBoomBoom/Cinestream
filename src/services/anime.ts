@@ -114,45 +114,77 @@ export async function searchAnime(query: string): Promise<AnimeItem[]> {
 }
 
 /**
- * Fetch top trending anime
+ * Fetch top trending & popular anime (up to 28 unique titles so Top 10 Podium and Extended Catalog never duplicate)
  */
 export async function fetchTrendingAnime(): Promise<AnimeItem[]> {
+  const headers = {
+    Accept: 'application/vnd.api+json',
+    'Content-Type': 'application/vnd.api+json',
+  };
+
+  const mapKitsuItem = (item: any): AnimeItem => {
+    const attr = item.attributes || {};
+    const ratingPercent = parseFloat(attr.averageRating || '0');
+    const ratingOutOf10 = ratingPercent > 0 ? parseFloat((ratingPercent / 10).toFixed(1)) : 0;
+    const year = attr.startDate ? parseInt(attr.startDate.split('-')[0], 10) : 0;
+
+    return {
+      id: `kitsu-${item.id}`,
+      title: attr.canonicalTitle || attr.titles?.en || attr.titles?.en_jp || 'Anime Title',
+      englishTitle: attr.titles?.en,
+      romajiTitle: attr.titles?.en_jp,
+      japaneseTitle: attr.titles?.ja_jp,
+      synopsis: attr.synopsis || '',
+      rating: ratingOutOf10,
+      year: isNaN(year) ? 0 : year,
+      startDate: attr.startDate || undefined,
+      episodeCount: attr.episodeCount,
+      episodeLength: typeof attr.episodeLength === 'number' ? attr.episodeLength : 24,
+      type: (attr.showType || 'TV').toLowerCase() === 'movie' ? 'movie' : 'TV',
+      status: attr.status || '',
+      poster: attr.posterImage?.large || attr.posterImage?.medium || attr.posterImage?.original || '',
+      backdrop: attr.coverImage?.large || attr.coverImage?.original || attr.posterImage?.large || '',
+      youtubeTrailerId: attr.youtubeVideoId,
+    };
+  };
+
   try {
-    const res = await fetch(`${KITSU_BASE}/trending/anime?limit=12`, {
-      headers: {
-        Accept: 'application/vnd.api+json',
-        'Content-Type': 'application/vnd.api+json',
-      },
-    });
-    if (!res.ok) return [];
+    const [trendingRes, airingRes, popularRes] = await Promise.allSettled([
+      fetch(`${KITSU_BASE}/trending/anime?limit=20`, { headers }).then((r) => (r.ok ? r.json() : null)),
+      fetch(`${KITSU_BASE}/anime?filter[status]=current&sort=-userCount&page[limit]=20`, { headers }).then((r) =>
+        r.ok ? r.json() : null
+      ),
+      fetch(`${KITSU_BASE}/anime?sort=-userCount&page[limit]=20`, { headers }).then((r) => (r.ok ? r.json() : null)),
+    ]);
 
-    const data = await res.json();
-    if (!Array.isArray(data.data)) return [];
+    const rawList: any[] = [];
+    if (trendingRes.status === 'fulfilled' && Array.isArray(trendingRes.value?.data)) {
+      rawList.push(...trendingRes.value.data);
+    }
+    if (airingRes.status === 'fulfilled' && Array.isArray(airingRes.value?.data)) {
+      rawList.push(...airingRes.value.data);
+    }
+    if (popularRes.status === 'fulfilled' && Array.isArray(popularRes.value?.data)) {
+      rawList.push(...popularRes.value.data);
+    }
 
-    return data.data.map((item: any): AnimeItem => {
-      const attr = item.attributes || {};
-      const ratingPercent = parseFloat(attr.averageRating || '0');
-      const ratingOutOf10 = ratingPercent > 0 ? parseFloat((ratingPercent / 10).toFixed(1)) : 0;
-      const year = attr.startDate ? parseInt(attr.startDate.split('-')[0], 10) : 0;
+    const seenIds = new Set<string>();
+    const seenTitles = new Set<string>();
+    const results: AnimeItem[] = [];
 
-      return {
-        id: `kitsu-${item.id}`,
-        title: attr.canonicalTitle || attr.titles?.en || attr.titles?.en_jp || 'Anime Title',
-        englishTitle: attr.titles?.en,
-        romajiTitle: attr.titles?.en_jp,
-        japaneseTitle: attr.titles?.ja_jp,
-        synopsis: attr.synopsis || '',
-        rating: ratingOutOf10,
-        year: isNaN(year) ? 0 : year,
-        startDate: attr.startDate || undefined,
-        episodeCount: attr.episodeCount,
-        type: (attr.showType || 'TV').toLowerCase() === 'movie' ? 'movie' : 'TV',
-        status: attr.status || '',
-        poster: attr.posterImage?.large || attr.posterImage?.medium || attr.posterImage?.original || '',
-        backdrop: attr.coverImage?.large || attr.coverImage?.original || attr.posterImage?.large || '',
-        youtubeTrailerId: attr.youtubeVideoId,
-      };
-    });
+    for (const raw of rawList) {
+      if (!raw?.id) continue;
+      const mapped = mapKitsuItem(raw);
+      if (!mapped.poster || !mapped.poster.trim()) continue;
+      const normTitle = mapped.title.toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (seenIds.has(mapped.id) || (normTitle && seenTitles.has(normTitle))) continue;
+      seenIds.add(mapped.id);
+      if (normTitle) seenTitles.add(normTitle);
+      results.push(mapped);
+      if (results.length >= 33) break;
+    }
+
+    return results;
   } catch (err) {
     console.warn('Failed to fetch trending anime:', err);
     return [];

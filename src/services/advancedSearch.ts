@@ -9,7 +9,7 @@ import { createMovieServers, createTvServers } from '../data/mockCatalog';
 import { getTmdbApiKey, getTvShowDetailsFast, calculateSeriesStatusFromTmdb } from './tmdb';
 import { GENRE_NAME_TO_ID } from './curation';
 import { translateText } from './translator';
-import { isAirDateUnreleased } from '../utils/releaseTime';
+import { isAirDateUnreleased, extractAirTimeOptions } from '../utils/releaseTime';
 
 const BASE_URL = 'https://api.themoviedb.org/3';
 const IMAGE_BASE_W500 = 'https://image.tmdb.org/t/p/w500';
@@ -616,7 +616,8 @@ export async function searchAdvanced(
           const tvData = tvDetailsMap.get(item.id);
           if (tvData) {
             tvStatus = tvData.status || 'Ended';
-            const isNextEpFuture = Boolean(tvData.next_episode_to_air?.air_date && isAirDateUnreleased(tvData.next_episode_to_air.air_date));
+            const tvAirOpts = extractAirTimeOptions(tvData);
+            const isNextEpFuture = Boolean(tvData.next_episode_to_air?.air_date && isAirDateUnreleased(tvData.next_episode_to_air.air_date, tvAirOpts));
             nextEpisodeToAir = isNextEpFuture ? tvData.next_episode_to_air?.air_date : undefined;
             if (isNextEpFuture && tvData.next_episode_to_air?.air_date) {
               const nEp = tvData.next_episode_to_air;

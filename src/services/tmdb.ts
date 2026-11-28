@@ -2,8 +2,8 @@ import type { MediaItem, Season, Episode, CastMember, NextEpisodeAirInfo, MediaT
 import { createMovieServers, createTvServers } from '../data/mockCatalog';
 import { fetchImdbDetails, getImdbUrl } from './imdb';
 import { translateText } from './translator';
-import { formatSeasonRange, NON_LATIN_REGEX } from '../utils/formatters';
-import { isAirDateReleased, isAirDateUnreleased } from '../utils/releaseTime';
+import { formatSeasonRange, NON_LATIN_REGEX, normalizeSeasonMetadata } from '../utils/formatters';
+import { isAirDateReleased, isAirDateUnreleased, extractAirTimeOptions } from '../utils/releaseTime';
 
 const DEFAULT_TMDB_API_KEY = '4e44d9029b1270a757cddc766a1bcb63';
 
@@ -74,6 +74,7 @@ export interface TmdbSearchResult {
   backdropEn?: string;
   originCountry?: string[];
   originalLanguage?: string;
+  networks?: string[];
   rating: number;
   year: number;
   releaseDate?: string;
@@ -102,15 +103,35 @@ export interface TmdbSearchResult {
 }
 
 export function calculateSeriesStatusFromTmdb(tvData: any) {
-  const regularSeasons = (tvData.seasons || []).filter((s: any) => s.season_number > 0);
-  const totalSeasons = tvData.number_of_seasons || regularSeasons.length || 1;
+  const airOpts = extractAirTimeOptions(tvData);
+  const allRegularSeasons = (tvData.seasons || []).filter((s: any) => s.season_number > 0);
+  const activeRegularSeasons = allRegularSeasons.filter((s: any) => {
+    const epCount = Number(s.episode_count || 0);
+    if (epCount === 0 && (!s.air_date || isAirDateUnreleased(s.air_date, airOpts))) {
+      return false;
+    }
+    return true;
+  });
+  const regularSeasons = activeRegularSeasons.length > 0 ? activeRegularSeasons : allRegularSeasons;
+  const totalSeasons = regularSeasons.length || tvData.number_of_seasons || 1;
   const latestSeason = regularSeasons[regularSeasons.length - 1];
   const currentSeasonTotalEpisodes = latestSeason?.episode_count || tvData.number_of_episodes;
 
   const lastEp = tvData.last_episode_to_air;
+  const isLastEpActuallyUnreleased = Boolean(lastEp?.air_date && isAirDateUnreleased(lastEp.air_date, airOpts));
+  const attachedSeasonEps = latestSeason?.season_number
+    ? tvData[`season/${latestSeason.season_number}`]?.episodes
+    : undefined;
+
   let currentSeasonReleasedEpisodes = 0;
-  if (lastEp?.season_number === latestSeason?.season_number) {
-    currentSeasonReleasedEpisodes = lastEp?.episode_number || 0;
+  if (Array.isArray(attachedSeasonEps) && attachedSeasonEps.length > 0) {
+    currentSeasonReleasedEpisodes = attachedSeasonEps.filter((e: any) =>
+      Boolean(e.air_date && isAirDateReleased(e.air_date, airOpts))
+    ).length;
+  } else if (lastEp?.season_number === latestSeason?.season_number) {
+    currentSeasonReleasedEpisodes = isLastEpActuallyUnreleased
+      ? Math.max(0, (lastEp?.episode_number || 1) - 1)
+      : (lastEp?.episode_number || 0);
   } else if (lastEp && lastEp.season_number < (latestSeason?.season_number || 1)) {
     // If the last aired episode was from an earlier season, 0 episodes have aired yet in latest season!
     currentSeasonReleasedEpisodes = 0;
@@ -121,7 +142,7 @@ export function calculateSeriesStatusFromTmdb(tvData: any) {
 
   const nextEp = tvData.next_episode_to_air;
   // If next_episode_to_air has already reached its air time (today or past), it is officially released!
-  const isNextEpReleased = nextEp?.air_date ? isAirDateReleased(nextEp.air_date) : false;
+  const isNextEpReleased = nextEp?.air_date ? isAirDateReleased(nextEp.air_date, airOpts) : false;
   if (nextEp && nextEp.air_date && isNextEpReleased) {
     if (nextEp.season_number === latestSeason?.season_number) {
       currentSeasonReleasedEpisodes = Math.max(currentSeasonReleasedEpisodes, nextEp.episode_number || 0);
@@ -129,15 +150,20 @@ export function calculateSeriesStatusFromTmdb(tvData: any) {
   }
 
   const totalEpisodes = tvData.number_of_episodes;
+  const effectiveLastReleasedEpNum = isLastEpActuallyUnreleased
+    ? currentSeasonReleasedEpisodes
+    : (lastEp?.episode_number || 0);
   const releasedEpisodes = Math.max(
-    lastEp?.episode_number || 0,
+    effectiveLastReleasedEpNum,
     currentSeasonReleasedEpisodes,
     totalEpisodes && currentSeasonReleasedEpisodes >= currentSeasonTotalEpisodes ? totalEpisodes : 0
   );
 
   // A next episode is only truly upcoming if its air time has not yet passed!
-  const hasNextEp = Boolean(nextEp?.air_date && isAirDateUnreleased(nextEp.air_date));
-  const nextEpSeason = hasNextEp ? nextEp?.season_number : undefined;
+  const hasNextEp =
+    Boolean(nextEp?.air_date && isAirDateUnreleased(nextEp.air_date, airOpts)) ||
+    isLastEpActuallyUnreleased;
+  const nextEpSeason = hasNextEp ? (nextEp?.season_number ?? lastEp?.season_number) : undefined;
   const isEnded = tvData.status === 'Ended' || tvData.status === 'Canceled';
 
   const isLatestSeasonComplete =
@@ -416,7 +442,8 @@ export async function searchTMDB(query: string, page = 1, lang: 'id' | 'en' = 'i
 
             tvStatus = tvData.status;
             totalEpisodes = tvData.number_of_episodes;
-            const isNextEpFuture = Boolean(tvData.next_episode_to_air?.air_date && isAirDateUnreleased(tvData.next_episode_to_air.air_date));
+            const tvAirOpts = extractAirTimeOptions(tvData);
+            const isNextEpFuture = Boolean(tvData.next_episode_to_air?.air_date && isAirDateUnreleased(tvData.next_episode_to_air.air_date, tvAirOpts));
             nextEpisodeToAir = isNextEpFuture ? tvData.next_episode_to_air?.air_date : undefined;
             if (isNextEpFuture && tvData.next_episode_to_air?.air_date) {
               const nEp = tvData.next_episode_to_air;
@@ -591,27 +618,71 @@ export async function fetchTmdbTrending(
   const apiKey = getTmdbApiKey();
 
   try {
-    const enUrl = `${BASE_URL}/trending/all/${timeWindow}?api_key=${apiKey}&language=en-US`;
+    const enAllUrl = `${BASE_URL}/trending/all/${timeWindow}?api_key=${apiKey}&language=en-US`;
+    const enMovieDayUrl = `${BASE_URL}/trending/movie/${timeWindow}?api_key=${apiKey}&language=en-US`;
+    const enTvDayUrl = `${BASE_URL}/trending/tv/${timeWindow}?api_key=${apiKey}&language=en-US`;
+    const enMovieWeekUrl = `${BASE_URL}/trending/movie/week?api_key=${apiKey}&language=en-US`;
+    const enTvWeekUrl = `${BASE_URL}/trending/tv/week?api_key=${apiKey}&language=en-US`;
+    const enMovieCriticsUrl = `${BASE_URL}/discover/movie?api_key=${apiKey}&language=en-US&sort_by=popularity.desc&vote_average.gte=8.0&vote_count.gte=1500`;
+    const enTvCriticsUrl = `${BASE_URL}/discover/tv?api_key=${apiKey}&language=en-US&sort_by=popularity.desc&vote_average.gte=8.0&vote_count.gte=1000`;
     const idUrl =
       lang === 'id'
         ? `${BASE_URL}/trending/all/${timeWindow}?api_key=${apiKey}&language=id-ID`
         : null;
 
-    const [enRes, idRes] = await Promise.all([
-      fetch(enUrl).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    const [
+      enAllRes,
+      enMovieDayRes,
+      enTvDayRes,
+      enMovieWeekRes,
+      enTvWeekRes,
+      enMovieCriticsRes,
+      enTvCriticsRes,
+      idRes,
+    ] = await Promise.all([
+      fetch(enAllUrl).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      fetch(enMovieDayUrl).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      fetch(enTvDayUrl).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      fetch(enMovieWeekUrl).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      fetch(enTvWeekUrl).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      fetch(enMovieCriticsUrl).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      fetch(enTvCriticsUrl).then((r) => (r.ok ? r.json() : null)).catch(() => null),
       idUrl ? fetch(idUrl).then((r) => (r.ok ? r.json() : null)).catch(() => null) : Promise.resolve(null),
     ]);
 
-    const enResults: any[] = enRes?.results || [];
     const idResults: any[] = idRes?.results || [];
     const idMap = new Map<number, any>(idResults.map((it: any) => [it.id, it]));
 
-    const validItems = enResults.filter(
-      (item: any) => item.media_type === 'movie' || item.media_type === 'tv'
-    );
+    const combinedRaw: any[] = [
+      ...(enAllRes?.results || []),
+      ...(enMovieDayRes?.results || []).map((it: any) => ({ ...it, media_type: 'movie' })),
+      ...(enTvDayRes?.results || []).map((it: any) => ({ ...it, media_type: 'tv' })),
+      ...(enMovieWeekRes?.results || []).map((it: any) => ({ ...it, media_type: 'movie' })),
+      ...(enTvWeekRes?.results || []).map((it: any) => ({ ...it, media_type: 'tv' })),
+      ...(enMovieCriticsRes?.results || []).slice(0, 10).map((it: any) => ({ ...it, media_type: 'movie' })),
+      ...(enTvCriticsRes?.results || []).slice(0, 10).map((it: any) => ({ ...it, media_type: 'tv' })),
+    ];
+
+    const seenKeys = new Set<string>();
+    let movieCount = 0;
+    let tvCount = 0;
+    const validItems: any[] = [];
+
+    for (const item of combinedRaw) {
+      if (item?.media_type !== 'movie' && item?.media_type !== 'tv') continue;
+      if (!item?.poster_path) continue;
+      const key = `${item.media_type}-${item.id}`;
+      if (seenKeys.has(key)) continue;
+      if (item.media_type === 'movie' && movieCount >= 34) continue;
+      if (item.media_type === 'tv' && tvCount >= 34) continue;
+      seenKeys.add(key);
+      if (item.media_type === 'movie') movieCount++;
+      else tvCount++;
+      validItems.push(item);
+    }
 
     const mapped: TmdbSearchResult[] = await Promise.all(
-      validItems.map(async (enItem: any) => {
+      validItems.map(async (enItem: any, itemIdx: number) => {
         const isMovie = enItem.media_type === 'movie';
         const idItem = idMap.get(enItem.id);
         const dateStr = isMovie ? enItem.release_date : enItem.first_air_date;
@@ -636,12 +707,14 @@ export async function fetchTmdbTrending(
         } else {
           if (idOverview) {
             finalSynopsis = idOverview;
-          } else if (enOverview) {
+          } else if (enOverview && itemIdx < 8) {
             try {
               finalSynopsis = await translateText(enOverview, 'id');
             } catch {
               finalSynopsis = enOverview;
             }
+          } else if (enOverview) {
+            finalSynopsis = enOverview;
           } else {
             finalSynopsis = 'Sinopsis resmi belum tersedia untuk karya ini.';
           }
@@ -975,81 +1048,216 @@ export async function fetchFullMediaItem(
     // Seasons & Episodes for TV series
     let seasons: Season[] | undefined = undefined;
     if (!isMovie) {
-      seasons = [];
-      const rawSeasons = (data.seasons || []).filter((s: any) => s.season_number > 0);
-      
-      // If seasons found, let's load Season 1 episode details for full metadata
-      for (const s of rawSeasons) {
-        const sNum = s.season_number;
-        let episodes: Episode[] = [];
+      const seasonAirOpts = extractAirTimeOptions(data);
+      const allPositiveSeasons = (data.seasons || []).filter((s: any) => s && s.season_number > 0);
+      const filteredSeasons = allPositiveSeasons.filter((s: any) => {
+        const epCount = Number(s.episode_count || 0);
+        if (epCount === 0 && (!s.air_date || isAirDateUnreleased(s.air_date, seasonAirOpts))) {
+          return false;
+        }
+        return true;
+      });
+      const rawSeasons = filteredSeasons.length > 0 ? filteredSeasons : allPositiveSeasons;
 
+      const idSeasonTitleMap = new Map<number, string>();
+      if (Array.isArray(idData?.seasons)) {
+        for (const sId of idData.seasons) {
+          if (sId?.season_number > 0 && typeof sId.name === 'string') {
+            idSeasonTitleMap.set(sId.season_number, sId.name);
+          }
+        }
+      }
+
+      const normalizedSeasonMeta = normalizeSeasonMetadata(
+        rawSeasons.map((s: any) => ({
+          seasonNumber: Number(s.season_number),
+          rawTitleEn: s.name,
+          rawTitleId: idSeasonTitleMap.get(s.season_number),
+        }))
+      );
+      const seasonMetaMap = new Map(normalizedSeasonMeta.map((m) => [m.seasonNumber, m]));
+
+      // Universal Coordinate Translation:
+      // Check if series is released in offset Parts (e.g. Lupin, Money Heist, Sabrina)
+      let partMap: Map<string, { season: number; episode: number }> | null = null;
+      const hasOffsetParts = rawSeasons.some((s: any) => {
+        if (!s || s.season_number <= 0 || typeof s.name !== 'string') return false;
+        const m = s.name.trim().match(/^(?:part|bagian)\s*(\d+)/i);
+        return Boolean(m && parseInt(m[1], 10) > s.season_number);
+      });
+
+      if (hasOffsetParts) {
         try {
-          const seasonUrl = `${BASE_URL}/tv/${tmdbId}/season/${sNum}?api_key=${apiKey}&language=en-US`;
-          const sRes = await fetch(seasonUrl);
-          if (sRes.ok) {
-            const sData = await sRes.json();
-            if (sData.episodes && sData.episodes.length > 0) {
-              if (!episodeDuration) {
-                const epWithRuntime = sData.episodes.find((e: any) => typeof e.runtime === 'number' && e.runtime > 0);
-                if (epWithRuntime) {
-                  const h = Math.floor(epWithRuntime.runtime / 60);
-                  const m = epWithRuntime.runtime % 60;
-                  episodeDuration = `${h > 0 ? `${h}j ` : ''}${m}m / ep`;
+          const grpRes = await fetch(`${BASE_URL}/tv/${tmdbId}/episode_groups?api_key=${apiKey}`).catch(() => null);
+          if (grpRes && grpRes.ok) {
+            const grpJson = await grpRes.json();
+            const partGroups = (grpJson?.results || []).filter((g: any) => g && g.type === 4);
+            if (partGroups.length > 0) {
+              const totalEps = Number(data?.number_of_episodes || 0);
+              partGroups.sort((a: any, b: any) => {
+                const score = (g: any) =>
+                  (totalEps > 0 && Number(g.episode_count) === totalEps ? 100 : 0) +
+                  (g.network ? 50 : 0) +
+                  (/^parts$/i.test((g.name || '').trim()) ? 40 : 0) +
+                  (!/italian/i.test(g.name || '') ? 20 : 0);
+                return score(b) - score(a);
+              });
+              const detailRes = await fetch(
+                `${BASE_URL}/tv/episode_group/${partGroups[0].id}?api_key=${apiKey}`
+              ).catch(() => null);
+              if (detailRes && detailRes.ok) {
+                const detail = await detailRes.json();
+                partMap = new Map();
+                for (const grp of detail?.groups || []) {
+                  const partSeason = Number(grp?.order);
+                  if (!partSeason || !Array.isArray(grp?.episodes)) continue;
+                  const sorted = [...grp.episodes].sort((x: any, y: any) => Number(x.order ?? 0) - Number(y.order ?? 0));
+                  sorted.forEach((ep: any, idx: number) => {
+                    if (typeof ep?.season_number === 'number' && typeof ep?.episode_number === 'number') {
+                      partMap!.set(`${ep.season_number}:${ep.episode_number}`, {
+                        season: partSeason,
+                        episode: idx + 1,
+                      });
+                    }
+                  });
                 }
               }
-              episodes = sData.episodes.map((ep: any) => ({
-                id: `tmdb-tv-${tmdbId}-s${sNum}-e${ep.episode_number}`,
-                episodeNumber: ep.episode_number,
-                seasonNumber: sNum,
-                title: ep.name || `Episode ${ep.episode_number}`,
-                duration: ep.runtime ? `${ep.runtime} Menit` : '45 Menit',
-                thumbnail: ep.still_path
-                  ? `${IMAGE_BASE_W500}${ep.still_path}`
-                  : (data.backdrop_path ? `${IMAGE_BASE_W500}${data.backdrop_path}` : 'https://images.unsplash.com/photo-1536440136628-849c177e76a1?q=80&w=600&auto=format&fit=crop'),
-                synopsis: ep.overview || '',
-                airDate: ep.air_date,
-                videoUrl: `https://vidlink.pro/tv/${tmdbId}/${sNum}/${ep.episode_number}`,
-                servers: createTvServers(tmdbId, sNum, ep.episode_number),
-              }));
             }
           }
-        } catch {
-          // Fallback if season API fails
-        }
-
-        // Fallback synthetic episodes if detailed fetch is empty
-        if (episodes.length === 0) {
-          const epCount = s.episode_count || 10;
-          for (let e = 1; e <= epCount; e++) {
-            episodes.push({
-              id: `tmdb-tv-${tmdbId}-s${sNum}-e${e}`,
-              episodeNumber: e,
-              seasonNumber: sNum,
-              title: `Episode ${e}`,
-              duration: '45 Menit',
-              thumbnail: data.backdrop_path
-                ? `${IMAGE_BASE_W500}${data.backdrop_path}`
-                : 'https://images.unsplash.com/photo-1536440136628-849c177e76a1?q=80&w=600&auto=format&fit=crop',
-              synopsis: '',
-              videoUrl: `https://vidlink.pro/tv/${tmdbId}/${sNum}/${e}`,
-              servers: createTvServers(tmdbId, sNum, e),
-            });
-          }
-        }
-
-        seasons.push({
-          seasonNumber: sNum,
-          title: s.name || `Musim ke-${sNum}`,
-          episodes,
-        });
+        } catch {}
       }
+
+      // Fetch all seasons (English + Official Indonesian metadata) in parallel for 3x faster loading
+      seasons = await Promise.all(
+        rawSeasons.map(async (s: any) => {
+          const sNum = Number(s.season_number);
+          let episodes: Episode[] = [];
+
+          try {
+            const seasonUrlEn = `${BASE_URL}/tv/${tmdbId}/season/${sNum}?api_key=${apiKey}&language=en-US`;
+            const seasonUrlId = `${BASE_URL}/tv/${tmdbId}/season/${sNum}?api_key=${apiKey}&language=id-ID`;
+            const [sResEn, sResId] = await Promise.all([
+              fetch(seasonUrlEn),
+              fetch(seasonUrlId).catch(() => null),
+            ]);
+
+            const sDataId = sResId && sResId.ok ? await sResId.json().catch(() => null) : null;
+            const idEpMap = new Map<number, any>();
+            if (Array.isArray(sDataId?.episodes)) {
+              for (const epId of sDataId.episodes) {
+                if (typeof epId?.episode_number === 'number') {
+                  idEpMap.set(epId.episode_number, epId);
+                }
+              }
+            }
+
+            if (sResEn.ok) {
+              const sData = await sResEn.json();
+              if (Array.isArray(sData.episodes) && sData.episodes.length > 0) {
+                if (!episodeDuration) {
+                  const epWithRuntime = sData.episodes.find((e: any) => typeof e.runtime === 'number' && e.runtime > 0);
+                  if (epWithRuntime) {
+                    const h = Math.floor(epWithRuntime.runtime / 60);
+                    const m = epWithRuntime.runtime % 60;
+                    episodeDuration = `${h > 0 ? `${h}j ` : ''}${m}m / ep`;
+                  }
+                }
+                episodes = sData.episodes.map((ep: any) => {
+                  const epNum = Number(ep.episode_number);
+                  const epIdObj = idEpMap.get(epNum);
+
+                  const rawTitleEn = (ep.name || '').trim() || `Episode ${epNum}`;
+                  const rawTitleId = (epIdObj?.name || '').trim();
+                  const isGenericIdTitle = /^episode\s+\d+$/i.test(rawTitleId);
+                  const isGenericEnTitle = /^episode\s+\d+$/i.test(rawTitleEn);
+
+                  let resolvedTitleId = rawTitleEn
+                    .replace(/^Chapter\s+(\d+)\b/i, 'Bab $1')
+                    .replace(/^Part\s+(\d+)\b/i, 'Bagian $1');
+                  if (
+                    rawTitleId &&
+                    !NON_LATIN_REGEX.test(rawTitleId) &&
+                    (!isGenericIdTitle || isGenericEnTitle)
+                  ) {
+                    resolvedTitleId = rawTitleId;
+                  }
+
+                  const rawSynopsisEn = (ep.overview || '').trim();
+                  const rawSynopsisId = (epIdObj?.overview || '').trim();
+
+                  const partCoords = partMap?.get(`${sNum}:${epNum}`) || null;
+                  return {
+                    id: `tmdb-tv-${tmdbId}-s${sNum}-e${epNum}`,
+                    episodeNumber: epNum,
+                    seasonNumber: sNum,
+                    title: rawTitleEn,
+                    titleEn: rawTitleEn,
+                    titleId: resolvedTitleId,
+                    duration: ep.runtime ? `${ep.runtime} Menit` : '45 Menit',
+                    thumbnail: ep.still_path
+                      ? `${IMAGE_BASE_W500}${ep.still_path}`
+                      : (data.backdrop_path ? `${IMAGE_BASE_W500}${data.backdrop_path}` : 'https://images.unsplash.com/photo-1536440136628-849c177e76a1?q=80&w=600&auto=format&fit=crop'),
+                    synopsis: rawSynopsisEn || rawSynopsisId || '',
+                    synopsisEn: rawSynopsisEn || undefined,
+                    synopsisId: rawSynopsisId || undefined,
+                    airDate: ep.air_date,
+                    videoUrl: `https://vidlink.pro/tv/${tmdbId}/${sNum}/${epNum}`,
+                    servers: createTvServers(tmdbId, sNum, epNum, partCoords),
+                  };
+                });
+              }
+            }
+          } catch {
+            // Fallback if season API fails
+          }
+
+          // Fallback synthetic episodes only when season genuinely has a positive episode_count
+          if (episodes.length === 0 && Number(s.episode_count || 0) > 0) {
+            const epCount = Number(s.episode_count);
+            for (let e = 1; e <= epCount; e++) {
+              const partCoords = partMap?.get(`${sNum}:${e}`) || null;
+              episodes.push({
+                id: `tmdb-tv-${tmdbId}-s${sNum}-e${e}`,
+                episodeNumber: e,
+                seasonNumber: sNum,
+                title: `Episode ${e}`,
+                titleEn: `Episode ${e}`,
+                titleId: `Episode ${e}`,
+                duration: '45 Menit',
+                thumbnail: data.backdrop_path
+                  ? `${IMAGE_BASE_W500}${data.backdrop_path}`
+                  : 'https://images.unsplash.com/photo-1536440136628-849c177e76a1?q=80&w=600&auto=format&fit=crop',
+                synopsis: '',
+                airDate: s.air_date || undefined,
+                videoUrl: `https://vidlink.pro/tv/${tmdbId}/${sNum}/${e}`,
+                servers: createTvServers(tmdbId, sNum, e, partCoords),
+              });
+            }
+          }
+
+          const meta = seasonMetaMap.get(sNum);
+          return {
+            seasonNumber: sNum,
+            title: meta?.titleEn || `Season ${sNum}`,
+            titleEn: meta?.titleEn || `Season ${sNum}`,
+            titleId: meta?.titleId || `Musim ${sNum}`,
+            partLabel: meta?.partLabel,
+            episodes,
+          };
+        })
+      );
+
+      seasons = seasons.filter((s) => s.episodes.length > 0);
 
       // If no valid seasons were returned, provide Season 1 default
       if (seasons.length === 0) {
         const defEpisodes: Episode[] = Array.from({ length: 8 }).map((_, i) => ({
           id: `tmdb-tv-${tmdbId}-s1-e${i + 1}`,
           episodeNumber: i + 1,
+          seasonNumber: 1,
           title: `Episode ${i + 1}`,
+          titleEn: `Episode ${i + 1}`,
+          titleId: `Episode ${i + 1}`,
           duration: '45 Menit',
           thumbnail: data.backdrop_path
             ? `${IMAGE_BASE_W500}${data.backdrop_path}`
@@ -1061,10 +1269,15 @@ export async function fetchFullMediaItem(
 
         seasons.push({
           seasonNumber: 1,
-          title: 'Musim ke-1',
+          title: 'Season 1',
+          titleEn: 'Season 1',
+          titleId: 'Musim 1',
           episodes: defEpisodes,
         });
       }
+
+      const actualTotalEps = seasons.reduce((acc, s) => acc + s.episodes.length, 0) || data.number_of_episodes || 8;
+      duration = `${seasons.length} Musim (${actualTotalEps} Episode)`;
     }
 
     // Extract official transparent title logo
@@ -1196,9 +1409,10 @@ export async function fetchFullMediaItem(
     let seasonBreakdown: string | undefined = undefined;
 
     if (!isMovie) {
+      const detailAirOpts = extractAirTimeOptions(data);
       tvStatus = data.status;
       totalEpisodes = data.number_of_episodes;
-      const isNextEpFuture = Boolean(data.next_episode_to_air?.air_date && isAirDateUnreleased(data.next_episode_to_air.air_date));
+      const isNextEpFuture = Boolean(data.next_episode_to_air?.air_date && isAirDateUnreleased(data.next_episode_to_air.air_date, detailAirOpts));
       nextEpisodeToAir = isNextEpFuture ? data.next_episode_to_air?.air_date : undefined;
       if (isNextEpFuture && data.next_episode_to_air?.air_date) {
         const nEp = data.next_episode_to_air;
@@ -1229,14 +1443,14 @@ export async function fetchFullMediaItem(
       // Ground truth: If seasons contains actual episodes with future air dates, it is definitely on-going!
       if (seasons && seasons.length > 0) {
         const seasonWithFutureEps = seasons.find((s) =>
-          Array.isArray(s.episodes) && s.episodes.some((e) => Boolean(e.airDate && isAirDateUnreleased(e.airDate)))
+          Array.isArray(s.episodes) && s.episodes.some((e) => Boolean(e.airDate && isAirDateUnreleased(e.airDate, detailAirOpts)))
         );
         if (seasonWithFutureEps) {
           isOngoing = true;
           ongoingSeason = seasonWithFutureEps.seasonNumber;
           currentSeason = ongoingSeason;
           const eps = seasonWithFutureEps.episodes || [];
-          const relEpsInSeason = eps.filter((e) => Boolean(e.airDate && isAirDateReleased(e.airDate))).length;
+          const relEpsInSeason = eps.filter((e) => Boolean(e.airDate && isAirDateReleased(e.airDate, detailAirOpts))).length;
           currentSeasonReleasedEpisodes = relEpsInSeason;
           currentSeasonTotalEpisodes = eps.length;
           completedSeasons = seasons
@@ -1269,6 +1483,7 @@ export async function fetchFullMediaItem(
         : 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?q=80&w=1920&auto=format&fit=crop'),
       backdropId: backdropIdUrl,
       backdropEn: backdropEnUrl,
+      networks: Array.isArray(data.networks) ? data.networks.map((n: any) => n?.name).filter(Boolean) : undefined,
       originCountry: data.origin_country || (isIndonesian ? ['ID'] : undefined),
       originalLanguage: data.original_language || (isIndonesian ? 'id' : undefined),
       synopsis: idOverview || enOverview || imdbDetails?.plot || 'Sinopsis resmi sinema belum tersedia dalam bahasa ini.',

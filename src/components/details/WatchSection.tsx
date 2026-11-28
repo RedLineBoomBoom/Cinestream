@@ -60,7 +60,7 @@ import {
   type PortalReviewItem,
 } from '../../services/portalReviews';
 import { useAutoTranslateSynopsis, translateText } from '../../services/translator';
-import { getSeriesStatus, formatGenre, getMediaTitle, getDefaultServer, ensureDirectHlsServer, formatServerName, parseDurationToSeconds, formatAudioTracks, formatSubtitles, extractTmdbId } from '../../utils/formatters';
+import { getSeriesStatus, formatGenre, getMediaTitle, getDefaultServer, ensureDirectHlsServer, formatServerName, parseDurationToSeconds, formatAudioTracks, formatSubtitles, extractTmdbId, getLocalizedEpisodeTitle, formatAgeRating } from '../../utils/formatters';
 import { getAbsoluteWatchUrl, getMediaWatchUrl } from '../../utils/navigation';
 import {
   getAdjacentEpisodes,
@@ -270,6 +270,23 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
   const currentServers = React.useMemo(() => {
     return ensureDirectHlsServer(currentEpisode?.servers || activeMedia.servers, activeMedia, currentEpisode);
   }, [currentEpisode, activeMedia]);
+
+  // If the currently active server becomes locked (e.g. Server 0 locked for maintenance),
+  // automatically redirect playback to the default unlocked active server
+  useEffect(() => {
+    if (
+      activeServer &&
+      (activeServer.isLocked ||
+        activeServer.status === 'locked' ||
+        activeServer.isDirectHls ||
+        activeServer.id?.includes('direct-m3u8'))
+    ) {
+      const fallbackSrv = getDefaultServer(currentServers, activeMedia.servers, activeMedia, currentEpisode);
+      if (fallbackSrv && fallbackSrv.id !== activeServer.id) {
+        setActiveServer(fallbackSrv);
+      }
+    }
+  }, [activeServer, currentServers, activeMedia, currentEpisode]);
   const [copiedLink, setCopiedLink] = useState(false);
   const [isTheaterMode, setIsTheaterMode] = useState(false);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
@@ -1330,7 +1347,7 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
                       ? 'bg-white/10 hover:bg-white/20 text-white border border-white/15 hover:border-white/30 shadow-sm active:scale-95'
                       : 'bg-white/[0.02] text-slate-600 border border-white/5 cursor-not-allowed opacity-40'
                   }`}
-                  title={prevEpisode ? `${t('prevEpisode')}: S${prevEpisode.seasonNumber ?? 1}:E${prevEpisode.episodeNumber} - ${prevEpisode.title}` : t('noPrevEpisode')}
+                  title={prevEpisode ? `${t('prevEpisode')}: S${prevEpisode.seasonNumber ?? 1}:E${prevEpisode.episodeNumber} - ${getLocalizedEpisodeTitle(prevEpisode, language)}` : t('noPrevEpisode')}
                 >
                   <SkipBack className="w-4 h-4 text-slate-200 shrink-0" />
                   <div className="flex items-center gap-1.5 min-w-0 max-w-[140px] sm:max-w-[200px] md:max-w-[260px] truncate">
@@ -1339,7 +1356,7 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
                     </span>
                     {prevEpisode?.title && (
                       <span className="font-light text-slate-300 truncate hidden sm:inline">
-                        • {prevEpisode.title}
+                        • {getLocalizedEpisodeTitle(prevEpisode, language)}
                       </span>
                     )}
                   </div>
@@ -1382,7 +1399,7 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
                     S{currentEpisode.seasonNumber ?? 1}:E{currentEpisode.episodeNumber}
                   </span>
                   <span className="text-slate-300 font-light truncate max-w-[120px] sm:max-w-[200px] md:max-w-[280px]">
-                    • {currentEpisode.title}
+                    • {getLocalizedEpisodeTitle(currentEpisode, language)}
                   </span>
                 </div>
                 <ChevronRight className="w-3.5 h-3.5 text-brand-champagne/70 shrink-0 group-hover/badge:translate-x-0.5 transition-transform" />
@@ -1398,7 +1415,7 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
                     ? 'bg-gradient-to-r from-[#E50914] via-[#ee1d28] to-[#b80710] hover:brightness-110 text-white shadow-lg shadow-red-950/60 border border-red-500/40 active:scale-95'
                     : 'bg-white/[0.02] text-slate-600 border border-white/5 cursor-not-allowed opacity-40'
                 }`}
-                title={nextEpisode ? `${t('nextEpisode')}: S${nextEpisode.seasonNumber ?? 1}:E${nextEpisode.episodeNumber} - ${nextEpisode.title}` : t('noNextEpisode')}
+                title={nextEpisode ? `${t('nextEpisode')}: S${nextEpisode.seasonNumber ?? 1}:E${nextEpisode.episodeNumber} - ${getLocalizedEpisodeTitle(nextEpisode, language)}` : t('noNextEpisode')}
               >
                 <div className="flex items-center gap-1.5 min-w-0 max-w-[180px] sm:max-w-[260px] md:max-w-[340px] truncate">
                   <span className="shrink-0">
@@ -1406,7 +1423,7 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
                   </span>
                   {nextEpisode?.title && (
                     <span className="font-medium text-white/90 truncate">
-                      • {nextEpisode.title}
+                      • {getLocalizedEpisodeTitle(nextEpisode, language)}
                     </span>
                   )}
                 </div>
@@ -1628,7 +1645,7 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
                   <Clock className="w-3.5 h-3.5 text-slate-500" />
                   {formatDuration(media.duration)}
                   <span>•</span>
-                  <span>{language === 'en' ? `Rated ${media.ageRating}` : `Bimbingan ${media.ageRating}`}</span>
+                  <span>{formatAgeRating(media.ageRating, language)}</span>
                 </span>
               </div>
 
@@ -1763,6 +1780,10 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
                 ongoingSeason={activeMedia.ongoingSeason}
                 nextEpisodeToAir={activeMedia.nextEpisodeToAir}
                 nextEpisodeInfo={activeMedia.nextEpisodeInfo}
+                networks={activeMedia.networks}
+                originCountry={activeMedia.originCountry}
+                originalLanguage={activeMedia.originalLanguage}
+                tmdbId={activeMedia.tmdbId}
                 onSelectEpisode={(ep) => {
                   handleSelectEpisode(ep, true, true);
                 }}

@@ -1,6 +1,6 @@
-import type { MediaItem, Server, Episode, NextEpisodeAirInfo } from '../types/media';
+import type { MediaItem, Server, Episode, Season, NextEpisodeAirInfo } from '../types/media';
 import { createMovieServers, createTvServers } from '../data/mockCatalog';
-import { isAirDateReleased, isAirDateUnreleased } from './releaseTime';
+import { isAirDateReleased, isAirDateUnreleased, extractAirTimeOptions } from './releaseTime';
 
 export function formatTime(seconds: number): string {
   if (isNaN(seconds)) return "00:00";
@@ -157,6 +157,10 @@ export function getSeriesStatus(
     completedSeasons?: number[];
     ongoingSeason?: number;
     seasonBreakdown?: string;
+    networks?: Array<string | { name?: string }>;
+    originCountry?: string[];
+    originalLanguage?: string;
+    tmdbId?: number;
   } | null | undefined
 ): SeriesStatusInfo | null {
   if (!item) return null;
@@ -266,9 +270,11 @@ export function getSeriesStatus(
     };
   };
 
+  const airOpts = extractAirTimeOptions(item);
+
   const hasNextEpInFuture = Boolean(
-    (item.nextEpisodeToAir && isAirDateUnreleased(item.nextEpisodeToAir)) ||
-    (item.nextEpisodeInfo?.airDate && isAirDateUnreleased(item.nextEpisodeInfo.airDate))
+    (item.nextEpisodeToAir && isAirDateUnreleased(item.nextEpisodeToAir, airOpts)) ||
+    (item.nextEpisodeInfo?.airDate && isAirDateUnreleased(item.nextEpisodeInfo.airDate, airOpts))
   );
 
   // 0. Ground Truth Inspection: If seasons array with episodes is provided, check actual episode air dates!
@@ -276,13 +282,13 @@ export function getSeriesStatus(
     const regularSeasons = item.seasons.filter((s) => (s.seasonNumber || 0) > 0);
     // Find the season that contains future/unreleased episodes
     const seasonWithFutureEps = regularSeasons.find((s) =>
-      Array.isArray(s.episodes) && s.episodes.some((e) => Boolean(e.airDate && isAirDateUnreleased(e.airDate)))
+      Array.isArray(s.episodes) && s.episodes.some((e) => Boolean(e.airDate && isAirDateUnreleased(e.airDate, airOpts)))
     );
 
     if (seasonWithFutureEps) {
       const ongoingSNum = Number(seasonWithFutureEps.seasonNumber || derivedSeasonNumber || 1);
       const eps = seasonWithFutureEps.episodes || [];
-      const relEpsInSeason = eps.filter((e) => Boolean(e.airDate && isAirDateReleased(e.airDate))).length;
+      const relEpsInSeason = eps.filter((e) => Boolean(e.airDate && isAirDateReleased(e.airDate, airOpts))).length;
       const totEpsInSeason = eps.length || seasonWithFutureEps.episodeCount || 10;
       const progressText = relEpsInSeason > 0 && totEpsInSeason > 0 ? `Ep ${relEpsInSeason}/${totEpsInSeason}` : undefined;
       return buildResult(true, relEpsInSeason, totEpsInSeason, progressText, ongoingSNum);
@@ -427,7 +433,8 @@ export function formatServerName(name: string, lang: 'id' | 'en' = 'id'): string
       .replace(/\(Dub Original & Multi-Audio\)/gi, '(Original Dub & Multi-Audio)')
       .replace(/\(Audio Jepang\)/gi, '(Japanese Audio)')
       .replace(/\(Bebas Iklan Native\)/gi, '(Ad-Free Native)')
-      .replace(/\(Bebas Iklan\)/gi, '(Ad-Free)');
+      .replace(/\(Bebas Iklan\)/gi, '(Ad-Free)')
+      .replace(/\(Sedang Maintenance\)/gi, '(Under Maintenance)');
   }
 
   // Indonesian localization
@@ -453,7 +460,8 @@ export function formatServerName(name: string, lang: 'id' | 'en' = 'id'): string
     .replace(/\(Original Dub & Multi-Audio\)/gi, '(Dub Original & Multi-Audio)')
     .replace(/\(Japanese Audio\)/gi, '(Audio Jepang)')
     .replace(/\(Ad-Free Native\)/gi, '(Bebas Iklan Native)')
-    .replace(/\(Ad-Free\)/gi, '(Bebas Iklan)');
+    .replace(/\(Ad-Free\)/gi, '(Bebas Iklan)')
+    .replace(/\(Under Maintenance\)/gi, '(Sedang Maintenance)');
 }
 
 /**
@@ -787,26 +795,26 @@ export function ensureDirectHlsServer(
     server0 = {
       ...found,
       id: isTv ? `srv-direct-m3u8-s${sNum}e${epNum}` : 'srv-direct-m3u8',
-      name: 'Server 0 • Direct HLS (Bebas Iklan Native)',
+      name: 'Server 0 • Direct HLS (Sedang Maintenance)',
       url: effectiveTmdbId > 0 ? defaultDirectUrl : (found.url || defaultDirectUrl),
       isDirectHls: true,
       isEmbed: false,
-      status: 'online',
-      isLocked: false,
+      status: 'locked',
+      isLocked: true,
       quality: found.quality || '1080p FHD',
-      speed: '2 ms',
+      speed: 'Maintenance',
     };
   } else {
     server0 = {
       id: isTv ? `srv-direct-m3u8-s${sNum}e${epNum}` : 'srv-direct-m3u8',
-      name: 'Server 0 • Direct HLS (Bebas Iklan Native)',
-      speed: '2 ms',
+      name: 'Server 0 • Direct HLS (Sedang Maintenance)',
+      speed: 'Maintenance',
       quality: '1080p FHD',
       url: defaultDirectUrl,
-      status: 'online',
+      status: 'locked',
       isEmbed: false,
       isDirectHls: true,
-      isLocked: false,
+      isLocked: true,
     };
   }
 
@@ -1794,5 +1802,249 @@ export function deduplicateCatalog(items: MediaItem[]): MediaItem[] {
 
   return result;
 }
+
+export interface NormalizedSeasonMeta {
+  seasonNumber: number;
+  titleEn: string;
+  titleId: string;
+  partLabel?: string;
+}
+
+/**
+ * Normalizes TMDB season titles across English & Indonesian, resolving inconsistent
+ * split-part naming (e.g. Lupin / Money Heist where Season 1 = "Season 1" [Parts 1-2],
+ * Season 2 = "Part 3", Season 3 = "Part 4") into clear canonical labels:
+ *   EN: "Season 1 (Part 1–2)", "Season 2 (Part 3)", "Season 3 (Part 4)"
+ *   ID: "Musim 1 (Part 1–2)", "Musim 2 (Part 3)", "Musim 3 (Part 4)"
+ */
+export function normalizeSeasonMetadata(
+  rawList: Array<{ seasonNumber: number; rawTitleEn?: string; rawTitleId?: string }>
+): NormalizedSeasonMeta[] {
+  if (!rawList || rawList.length === 0) return [];
+
+  const parsed = rawList.map((item, idx) => {
+    const sNum = Number(item.seasonNumber || idx + 1);
+    const en = (item.rawTitleEn || '').trim();
+    const id = (item.rawTitleId || '').trim();
+
+    // Already normalized pattern: "Season 1 (Part 1–2)" or "Musim 2 (Part 3)"
+    const preNormalized = en.match(/^(?:season|musim)\s+\d+\s*\((part\s+[\d–-]+)\)(?:\s*[:\-–]\s*(.+))?$/i);
+    if (preNormalized) {
+      const pLabel = preNormalized[1].replace(/^part/i, 'Part');
+      const sub = preNormalized[2]?.trim();
+      return {
+        sNum,
+        en,
+        id,
+        isPreNormalized: true,
+        prePartLabel: pLabel,
+        preSub: sub,
+        explicitPart: null as number | null,
+        partSubtitle: undefined as string | undefined,
+        isGenericEn: false,
+      };
+    }
+
+    const partMatch = en.match(/^(?:part|bagian)\s*(\d+)(?:\s*[:\-–]\s*(.+))?$/i);
+    const explicitPart = partMatch ? parseInt(partMatch[1], 10) : null;
+    const partSubtitle = partMatch?.[2]?.trim();
+    const isGenericEn =
+      !en ||
+      /^(?:season|series|musim(?:\s+ke)?)\s*[-:]?\s*\d+$/i.test(en);
+
+    return {
+      sNum,
+      en,
+      id,
+      isPreNormalized: false,
+      prePartLabel: undefined as string | undefined,
+      preSub: undefined as string | undefined,
+      explicitPart,
+      partSubtitle,
+      isGenericEn,
+    };
+  });
+
+  return parsed.map((curr, idx) => {
+    const { sNum, en, id } = curr;
+
+    if (curr.isPreNormalized && curr.prePartLabel) {
+      const suffix = curr.preSub ? `: ${curr.preSub}` : '';
+      return {
+        seasonNumber: sNum,
+        titleEn: `Season ${sNum} (${curr.prePartLabel})${suffix}`,
+        titleId: `Musim ${sNum} (${curr.prePartLabel})${suffix}`,
+        partLabel: curr.prePartLabel,
+      };
+    }
+
+    // Look ahead for the next explicit Part number to detect multi-part combined seasons
+    let nextPartIdx = -1;
+    let nextPartNum: number | null = null;
+    for (let j = idx + 1; j < parsed.length; j++) {
+      if (parsed[j].explicitPart !== null) {
+        nextPartIdx = j;
+        nextPartNum = parsed[j].explicitPart;
+        break;
+      }
+    }
+
+    // Case 1: Current season has an explicit "Part N" label
+    if (curr.explicitPart !== null) {
+      let partLabel = `Part ${curr.explicitPart}`;
+      // If the immediately following season jumps parts (e.g. S2="Part 3", S3="Part 5" -> S2 covers Part 3–4)
+      if (nextPartIdx === idx + 1 && nextPartNum !== null && nextPartNum > curr.explicitPart + 1) {
+        partLabel = `Part ${curr.explicitPart}–${nextPartNum - 1}`;
+      }
+      const suffix = curr.partSubtitle ? `: ${curr.partSubtitle}` : '';
+      return {
+        seasonNumber: sNum,
+        titleEn: `Season ${sNum} (${partLabel})${suffix}`,
+        titleId: `Musim ${sNum} (${partLabel})${suffix}`,
+        partLabel,
+      };
+    }
+
+    // Case 2: Current season is generic ("Season 1"), followed later by an offset "Part N" (N > seasonNumber)
+    if (curr.isGenericEn && nextPartIdx > idx && nextPartNum !== null && nextPartNum > parsed[nextPartIdx].sNum) {
+      let prevPart = 0;
+      let blockStart = 0;
+      for (let k = idx - 1; k >= 0; k--) {
+        if (parsed[k].explicitPart !== null) {
+          prevPart = parsed[k].explicitPart!;
+          blockStart = k + 1;
+          break;
+        }
+      }
+      const blockLen = nextPartIdx - blockStart;
+      const totalPartsAvailable = nextPartNum - 1 - prevPart;
+
+      if (blockLen === 1 && totalPartsAvailable >= 2) {
+        const startP = prevPart + 1;
+        const endP = nextPartNum - 1;
+        const partLabel = `Part ${startP}–${endP}`;
+        return {
+          seasonNumber: sNum,
+          titleEn: `Season ${sNum} (${partLabel})`,
+          titleId: `Musim ${sNum} (${partLabel})`,
+          partLabel,
+        };
+      } else if (totalPartsAvailable === blockLen) {
+        const assignedPart = prevPart + (idx - blockStart) + 1;
+        const partLabel = `Part ${assignedPart}`;
+        return {
+          seasonNumber: sNum,
+          titleEn: `Season ${sNum} (${partLabel})`,
+          titleId: `Musim ${sNum} (${partLabel})`,
+          partLabel,
+        };
+      }
+    }
+
+    // Case 3: Standard generic season ("Season 1" / "Musim ke 1" / "Series 1")
+    if (curr.isGenericEn) {
+      return {
+        seasonNumber: sNum,
+        titleEn: `Season ${sNum}`,
+        titleId: `Musim ${sNum}`,
+      };
+    }
+
+    // Case 4: Custom titled season (e.g. "Mugen Train Arc", "Season 2: Awakening")
+    const stripSeasonPrefix = (val: string) =>
+      val.replace(/^(?:season|series|musim(?:\s+ke)?)\s*[-:]?\s*\d+\s*[:\-–]?\s*/i, '').trim();
+
+    const customEn = stripSeasonPrefix(en) || en;
+    const isGenericId = !id || /^(?:season|series|musim(?:\s+ke)?)\s*[-:]?\s*\d+$/i.test(id);
+    const customId = !isGenericId ? (stripSeasonPrefix(id) || id) : customEn;
+
+    return {
+      seasonNumber: sNum,
+      titleEn: `Season ${sNum}: ${customEn}`,
+      titleId: `Musim ${sNum}: ${customId}`,
+    };
+  });
+}
+
+/**
+ * Returns the localized display title for a Season, dynamically normalizing
+ * cached or legacy season arrays if localized fields are not yet populated.
+ */
+export function getLocalizedSeasonTitle(
+  season: Season,
+  allSeasons: Season[] | undefined,
+  lang: 'id' | 'en'
+): string {
+  if (lang === 'id' && season.titleId) return season.titleId;
+  if (lang === 'en' && season.titleEn) return season.titleEn;
+
+  const list = allSeasons && allSeasons.length > 0 ? allSeasons : [season];
+  const normalized = normalizeSeasonMetadata(
+    list.map((s, i) => ({
+      seasonNumber: Number(s.seasonNumber || (s as any).season_number || i + 1),
+      rawTitleEn: s.titleEn || s.title,
+      rawTitleId: s.titleId,
+    }))
+  );
+  const targetSNum = Number(season.seasonNumber || (season as any).season_number || 1);
+  const found = normalized.find((n) => n.seasonNumber === targetSNum) || normalized[0];
+  if (found) {
+    return lang === 'id' ? found.titleId : found.titleEn;
+  }
+  return lang === 'id' ? `Musim ${targetSNum}` : `Season ${targetSNum}`;
+}
+
+/**
+ * Returns the localized display title for an Episode (e.g. "Bab 1" in ID vs "Chapter 1" in EN)
+ */
+export function getLocalizedEpisodeTitle(
+  ep: Pick<Episode, 'episodeNumber' | 'title' | 'titleId' | 'titleEn'> | undefined,
+  lang: 'id' | 'en'
+): string {
+  if (!ep) return '';
+  if (lang === 'id') {
+    if (ep.titleId && ep.titleId.trim()) return ep.titleId.trim();
+    const raw = (ep.title || '').trim();
+    if (!raw) return `Episode ${ep.episodeNumber}`;
+    return raw
+      .replace(/^Chapter\s+(\d+)\b/i, 'Bab $1')
+      .replace(/^Part\s+(\d+)\b/i, 'Bagian $1');
+  }
+
+  if (ep.titleEn && ep.titleEn.trim()) return ep.titleEn.trim();
+  const raw = (ep.title || '').trim();
+  if (!raw) return `Episode ${ep.episodeNumber}`;
+  return raw
+    .replace(/^Bab\s+(\d+)\b/i, 'Chapter $1')
+    .replace(/^Bagian\s+(\d+)\b/i, 'Part $1');
+}
+
+/**
+ * Formats MPAA / TV Parental Guidelines / Indonesian age ratings idiomatically
+ */
+export function formatAgeRating(ageRating: string | undefined, lang: 'id' | 'en'): string {
+  const r = (ageRating || '13+').trim();
+  const u = r.toUpperCase();
+
+  if (lang === 'en') {
+    if (u === 'SU') return 'Rated G (All Ages)';
+    if (u === 'N/A' || u === 'NOT RATED' || u === 'UNRATED' || u === 'NR') return 'Not Rated';
+    return `Rated ${r}`;
+  }
+
+  // Indonesian UI
+  if (u === 'TV-MA' || u === 'NC-17' || u === 'R') return `Dewasa 18+ (${r})`;
+  if (u === '21+' || u === 'D21+') return 'Dewasa 21+';
+  if (u === '18+') return 'Dewasa 18+';
+  if (u === '17+' || u === 'D17+') return 'Dewasa 17+';
+  if (u === 'TV-14' || u === 'PG-13') return `Remaja 13+ (${r})`;
+  if (u === '13+' || u === 'R13+') return 'Remaja 13+';
+  if (u === 'TV-PG' || u === 'PG') return `Bimbingan Orang Tua (${r})`;
+  if (u === 'TV-G' || u === 'TV-Y' || u === 'TV-Y7' || u === 'G') return `Semua Umur (${r})`;
+  if (u === 'SU' || u === 'ALL') return 'Semua Umur (SU)';
+  if (u === 'N/A' || u === 'NOT RATED' || u === 'UNRATED' || u === 'NR') return 'Belum Ada Rating';
+  return `Rating ${r}`;
+}
+
 
 

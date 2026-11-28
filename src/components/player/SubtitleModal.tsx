@@ -18,6 +18,7 @@ import {
   downloadOpenSubtitleAsVtt,
   type OpenSubtitleItem,
 } from '../../services/opensubtitles';
+import { scoreSubtitleRelease } from '../../utils/subtitleSync';
 import {
   type SubtitleStyle,
   DEFAULT_SUBTITLE_STYLE,
@@ -47,6 +48,9 @@ interface SubtitleModalProps {
   mediaTitle?: string;
   season?: number;
   episode?: number;
+  imdbId?: string;
+  streamFileName?: string;
+  episodeTitle?: string;
   activeTrack: ActiveSubtitleTrack | null;
   onSelectTrack: (track: ActiveSubtitleTrack | null) => void;
   onUpdateDelay: (delay: number) => void;
@@ -62,6 +66,9 @@ export const SubtitleModal: React.FC<SubtitleModalProps> = ({
   mediaType = 'movie',
   season = 1,
   episode = 1,
+  imdbId,
+  streamFileName,
+  episodeTitle,
   activeTrack,
   onSelectTrack,
   onUpdateDelay,
@@ -82,6 +89,10 @@ export const SubtitleModal: React.FC<SubtitleModalProps> = ({
 
   const currentStyle = subtitleStyle || DEFAULT_SUBTITLE_STYLE;
 
+  useEffect(() => {
+    setSubtitleDelay(activeTrack?.delaySeconds || 0);
+  }, [activeTrack?.id, activeTrack?.delaySeconds]);
+
   // Load subtitles when popover opens
   useEffect(() => {
     if (!isOpen || !tmdbId) return;
@@ -95,6 +106,9 @@ export const SubtitleModal: React.FC<SubtitleModalProps> = ({
       type: mediaType,
       season,
       episode,
+      imdbId,
+      streamFileName,
+      episodeTitle,
       languages: ['id', 'en', 'ms', 'ar', 'es'],
     })
       .then((res) => {
@@ -116,62 +130,43 @@ export const SubtitleModal: React.FC<SubtitleModalProps> = ({
     return () => {
       isMounted = false;
     };
-  }, [isOpen, tmdbId, mediaType, season, episode]);
+  }, [isOpen, tmdbId, mediaType, season, episode, imdbId, streamFileName, episodeTitle]);
 
-/**
- * Calculates a match score for a subtitle based on stream quality (FHD/WEB-DL/BluRay)
- * and penalizes CAM/TS rips so the best synced subtitle is always ranked first.
- */
-function scoreSubtitle(sub: OpenSubtitleItem): number {
-  const text = (sub.release || '').toLowerCase();
-  let score = 100;
-
-  // Digital / WEB-DL / BluRay match (highest priority for our direct stream)
-  if (text.includes('web-dl') || text.includes('webrip') || text.includes('web.dl') || text.includes('web dl')) score += 100;
-  if (text.includes('bluray') || text.includes('bdrip') || text.includes('brrip')) score += 95;
-  if (text.includes('1080p')) score += 70;
-  if (text.includes('2160p') || text.includes('4k')) score += 65;
-  if (text.includes('720p')) score += 40;
-  if (text.includes('amzn') || text.includes('nf') || text.includes('dsnp') || text.includes('hmax') || text.includes('atvp')) score += 45;
-  if (text.includes('repack') || text.includes('proper')) score += 35;
-
-  // Heavy penalty for CAM / Telesync / Theater recordings (wrong FPS / desynced timing)
-  if (text.includes('cam') || text.includes('hdcam') || text.includes('camrip')) score -= 300;
-  if (text.includes('telesync') || text.includes('tsrip') || text.includes('tsr') || text.includes('hdts') || text.includes('hd-ts')) score -= 250;
-  if (text.includes('720p.hdc') || text.includes('1080p.hdc') || text.includes('.hdc.')) score -= 300;
-
-  // Community Rating bonus (0 - 10)
-  if (sub.rating && sub.rating > 0) {
-    score += sub.rating * 10;
+  /**
+   * Calculates a match score for a subtitle against the active video stream's release & FPS.
+   */
+  function scoreSubtitle(sub: OpenSubtitleItem): number {
+    if (typeof sub.matchScore === 'number') {
+      return sub.matchScore;
+    }
+    return scoreSubtitleRelease(sub, {
+      streamFileName,
+      isTv: mediaType !== 'movie',
+      season,
+      episode,
+      episodeTitle,
+    });
   }
 
-  // Popularity / Download count bonus
-  if (sub.downloads && sub.downloads > 0) {
-    score += Math.min(Math.log10(sub.downloads) * 15, 60);
+  /**
+   * Returns a friendly tag badge for the subtitle release
+   */
+  function getSubtitleQualityBadge(release: string, lang = 'id'): { label: string; isBest: boolean; isWarning: boolean } {
+    const text = release.toLowerCase();
+    if (text.includes('cam') || text.includes('hdcam') || text.includes('telesync') || text.includes('tsr') || text.includes('hdts') || text.includes('hdc')) {
+      return { label: lang === 'en' ? 'CAM/TS (Different Sync)' : 'CAM/TS (Sync Berbeda)', isBest: false, isWarning: true };
+    }
+    if (text.includes('web-dl') || text.includes('webrip') || text.includes('web.dl') || text.includes('1080p')) {
+      return { label: lang === 'en' ? '1080p WEB-DL (Best Match)' : '1080p WEB-DL (Paling Cocok)', isBest: true, isWarning: false };
+    }
+    if (text.includes('bluray') || text.includes('bdrip') || text.includes('brrip')) {
+      return { label: 'BluRay / Remux', isBest: true, isWarning: false };
+    }
+    if (text.includes('720p')) {
+      return { label: '720p Digital', isBest: false, isWarning: false };
+    }
+    return { label: lang === 'en' ? 'Standard Digital' : 'Standar Digital', isBest: false, isWarning: false };
   }
-
-  return score;
-}
-
-/**
- * Returns a friendly tag badge for the subtitle release
- */
-function getSubtitleQualityBadge(release: string, lang = 'id'): { label: string; isBest: boolean; isWarning: boolean } {
-  const text = release.toLowerCase();
-  if (text.includes('cam') || text.includes('hdcam') || text.includes('telesync') || text.includes('tsr') || text.includes('hdts') || text.includes('hdc')) {
-    return { label: lang === 'en' ? 'CAM/TS (Different Sync)' : 'CAM/TS (Sync Berbeda)', isBest: false, isWarning: true };
-  }
-  if (text.includes('web-dl') || text.includes('webrip') || text.includes('web.dl') || text.includes('1080p')) {
-    return { label: lang === 'en' ? '1080p WEB-DL (Best Match)' : '1080p WEB-DL (Paling Cocok)', isBest: true, isWarning: false };
-  }
-  if (text.includes('bluray') || text.includes('bdrip') || text.includes('brrip')) {
-    return { label: 'BluRay / Remux', isBest: true, isWarning: false };
-  }
-  if (text.includes('720p')) {
-    return { label: '720p Digital', isBest: false, isWarning: false };
-  }
-  return { label: lang === 'en' ? 'Standard Digital' : 'Standar Digital', isBest: false, isWarning: false };
-}
 
   // Group and sort subtitles by best quality and sync match
   const groupedLanguages = useMemo(() => {
@@ -220,9 +215,9 @@ function getSubtitleQualityBadge(release: string, lang = 'id'): { label: string;
       }
     }
 
-    // Sort items inside each language so #1 is ALWAYS the best quality match (1080p WEB-DL)
+    // Sort items inside each language so #1 is ALWAYS the best stream release + FPS match
     for (const group of map.values()) {
-      group.items.sort((a, b) => scoreSubtitle(b) - scoreSubtitle(a));
+      group.items.sort((a, b) => scoreSubtitle(b) - scoreSubtitle(a) || (b.downloads || 0) - (a.downloads || 0));
       group.bestItem = group.items[0];
     }
 
@@ -236,7 +231,7 @@ function getSubtitleQualityBadge(release: string, lang = 'id'): { label: string;
     });
 
     return list;
-  }, [subtitles, language]);
+  }, [subtitles, language, streamFileName, episodeTitle, mediaType, season, episode]);
 
   const handleDownloadAndApply = async (sub: OpenSubtitleItem, langLabel?: string) => {
     playClick();
@@ -244,18 +239,22 @@ function getSubtitleQualityBadge(release: string, lang = 'id'): { label: string;
     try {
       let res: { success: boolean; blobUrl?: string; error?: string };
       if (sub.downloadUrl) {
-        res = await downloadPublicSubtitleAsVtt(sub.downloadUrl);
+        res = await downloadPublicSubtitleAsVtt(sub.downloadUrl, {
+          referenceDownloadUrl: sub.referenceDownloadUrl,
+          language: sub.language,
+        });
       } else {
         res = await downloadOpenSubtitleAsVtt(sub.fileId);
       }
 
       if (res.success && res.blobUrl) {
+        setSubtitleDelay(0);
         onSelectTrack({
           id: `sub-${sub.fileId}`,
           label: langLabel || sub.languageName || 'Subtitle',
           language: sub.language,
           src: res.blobUrl,
-          delaySeconds: subtitleDelay,
+          delaySeconds: 0,
         });
         onClose(); // Automatically close menu on selection like standard embed players
       }
@@ -277,12 +276,13 @@ function getSubtitleQualityBadge(release: string, lang = 'id'): { label: string;
       if (content) {
         const blobUrl = createSubtitleBlobUrl(content);
         const fileName = file.name.replace(/\.(srt|vtt)$/i, '');
+        setSubtitleDelay(0);
         onSelectTrack({
           id: `custom-file-${Date.now()}`,
           label: `${fileName.slice(0, 24)}`,
           language: 'id',
           src: blobUrl,
-          delaySeconds: subtitleDelay,
+          delaySeconds: 0,
         });
         onClose();
       }

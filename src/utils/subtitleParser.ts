@@ -4,10 +4,46 @@ export interface SubtitleCue {
   text: string;
 }
 
+const MOJIBAKE_REPLACEMENTS: Array<[RegExp, string]> = [
+  [/â™ª/g, '♪'],
+  [/â™«/g, '♫'],
+  [/â€™/g, "'"],
+  [/â€˜/g, "'"],
+  [/â€œ/g, '"'],
+  [/â€\u009d|â€(?=[\s.,!?]|$)/g, '"'],
+  [/â€”/g, '—'],
+  [/â€“/g, '–'],
+  [/â€¦/g, '...'],
+  [/Â /g, ' '],
+];
+
+/**
+ * Cleans common double-encoded UTF-8 mojibake and strips ASS/SSA override tags ({\an8}, {\pos(...)})
+ */
+export function cleanSubtitleLine(raw: string): string {
+  let text = raw
+    .replace(/\{[^}]*\}/g, '')
+    .replace(/<[^>]+>/g, '');
+
+  for (const [pattern, replacement] of MOJIBAKE_REPLACEMENTS) {
+    text = text.replace(pattern, replacement);
+  }
+
+  return text.trim();
+}
+
 export function parseSubtitles(content: string): SubtitleCue[] {
   const cues: SubtitleCue[] = [];
-  const lines = content.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
-  const timeRegex = /(?:(\d{1,2}):)?(\d{2}):(\d{2})[,.](\d{3})\s*-->\s*(?:(\d{1,2}):)?(\d{2}):(\d{2})[,.](\d{3})/;
+  if (!content) return cues;
+
+  const lines = content
+    .replace(/^\uFEFF/, '')
+    .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '\n')
+    .split('\n');
+
+  const timeRegex =
+    /(?:(\d{1,2}):)?(\d{2}):(\d{2})[,.](\d{3})\s*-->\s*(?:(\d{1,2}):)?(\d{2}):(\d{2})[,.](\d{3})/;
 
   function parseSeconds(h?: string, m?: string, s?: string, ms?: string): number {
     const hours = h ? parseInt(h, 10) : 0;
@@ -41,7 +77,7 @@ export function parseSubtitles(content: string): SubtitleCue[] {
     }
 
     if (currentCue) {
-      const cleanLine = line.replace(/<[^>]+>/g, '').trim();
+      const cleanLine = cleanSubtitleLine(line);
       if (cleanLine) {
         currentCue.text = currentCue.text ? `${currentCue.text}\n${cleanLine}` : cleanLine;
       }

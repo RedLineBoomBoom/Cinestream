@@ -25,7 +25,8 @@ export const ContinueWatchingRow: React.FC<ContinueWatchingRowProps> = ({
     playClick();
     if (!sliderRef.current) return;
     const { scrollLeft, clientWidth } = sliderRef.current;
-    const scrollAmount = clientWidth * 0.75;
+    const isMobileViewport = typeof window !== 'undefined' && window.innerWidth < 640;
+    const scrollAmount = isMobileViewport ? clientWidth + 16 : clientWidth * 0.75;
     sliderRef.current.scrollTo({
       left: direction === 'left' ? scrollLeft - scrollAmount : scrollLeft + scrollAmount,
       behavior: 'smooth',
@@ -90,10 +91,10 @@ export const ContinueWatchingRow: React.FC<ContinueWatchingRowProps> = ({
         )}
       </div>
 
-      {/* Cards Highlight Carousel (Swipeable horizontal slider on mobile, responsive grid on desktop) */}
+      {/* Cards Highlight Carousel (Centered 1-by-1 swipeable slider on mobile, responsive grid on desktop) */}
       <div
         ref={sliderRef}
-        className="flex sm:grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 3xl:grid-cols-6 4xl:grid-cols-7 gap-3.5 sm:gap-5 overflow-x-auto sm:overflow-visible no-scrollbar scroll-smooth snap-x snap-mandatory -mx-4 px-4 sm:mx-0 sm:px-0 pb-3 sm:pb-0 pt-1"
+        className="flex sm:grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 3xl:grid-cols-6 4xl:grid-cols-7 gap-4 sm:gap-5 overflow-x-auto overflow-y-hidden sm:overflow-visible no-scrollbar scroll-smooth snap-x snap-mandatory pb-3 sm:pb-0 pt-1"
       >
         {inProgressItems.slice(0, 10).map((item) => {
           const itemKey = item.historyId || (item.episodeId ? `${item.mediaId}__ep_${item.episodeId}` : item.mediaId);
@@ -119,7 +120,7 @@ export const ContinueWatchingRow: React.FC<ContinueWatchingRowProps> = ({
             <div
               key={itemKey}
               onMouseEnter={playHover}
-              className="w-[82vw] max-w-[320px] xs:w-[76vw] sm:w-auto shrink-0 snap-start group relative flex flex-col rounded-xl sm:rounded-lg overflow-hidden bg-[#181818] border border-white/[0.08] hover:border-white/30 transition-all duration-300 sm:hover:scale-[1.03] shadow-lg sm:hover:shadow-2xl hover:shadow-black/95"
+              className="w-full sm:w-auto shrink-0 snap-center sm:snap-start group relative flex flex-col rounded-xl sm:rounded-lg overflow-hidden bg-[#181818] border border-white/[0.08] hover:border-white/30 transition-all duration-300 sm:hover:scale-[1.03] shadow-lg sm:hover:shadow-2xl hover:shadow-black/95"
             >
               {/* Thumbnail Container */}
               <div

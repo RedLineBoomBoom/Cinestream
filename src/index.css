@@ -28,10 +28,10 @@
     height: 6px;
   }
   ::-webkit-scrollbar-track {
-    background: #141414;
+    background: #07080c;
   }
   ::-webkit-scrollbar-thumb {
-    background: #2b2b2b;
+    background: #1e2233;
     border-radius: 9999px;
   }
   ::-webkit-scrollbar-thumb:hover {
@@ -41,10 +41,52 @@
 
 @layer utilities {
   .glass-panel {
-    background: rgba(24, 24, 24, 0.85);
-    backdrop-filter: blur(28px);
-    -webkit-backdrop-filter: blur(28px);
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.09) 0%, rgba(15, 18, 30, 0.48) 100%);
+    backdrop-filter: blur(24px) saturate(190%);
+    -webkit-backdrop-filter: blur(24px) saturate(190%);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: 0 20px 50px -12px rgba(0, 0, 0, 0.75), inset 0 1px 1px 0 rgba(255, 255, 255, 0.25);
+  }
+
+  .obsidian-dock {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.11) 0%, rgba(20, 24, 38, 0.44) 45%, rgba(10, 13, 22, 0.54) 100%);
+    backdrop-filter: blur(26px) saturate(200%);
+    -webkit-backdrop-filter: blur(26px) saturate(200%);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.8), inset 0 1px 1px 0 rgba(255, 255, 255, 0.3), inset 0 -1px 0 0 rgba(229, 9, 20, 0.25);
+  }
+
+  .obsidian-card {
+    background: linear-gradient(180deg, #111420 0%, #0a0c13 100%);
     border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 14px 34px -8px rgba(0, 0, 0, 0.82), inset 0 1px 0 0 rgba(255, 255, 255, 0.1);
+    transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .obsidian-card:hover {
+    border-color: rgba(229, 9, 20, 0.55);
+    box-shadow: 0 24px 52px -8px rgba(0, 0, 0, 0.95), 0 0 32px -6px rgba(229, 9, 20, 0.42), inset 0 1px 0 0 rgba(255, 180, 185, 0.28);
+  }
+
+  .gold-foil-badge {
+    background: linear-gradient(135deg, #ff333e 0%, #E50914 48%, #b80710 80%, #80040a 100%);
+    color: #ffffff;
+    box-shadow: 0 4px 18px -2px rgba(229, 9, 20, 0.55), inset 0 1px 0 0 rgba(255, 255, 255, 0.38);
+  }
+
+  .editorial-serif {
+    font-family: 'Playfair Display', Georgia, serif;
+  }
+
+  .rank-monument {
+    font-family: 'Bebas Neue', 'Impact', sans-serif;
+    line-height: 1.05;
+    padding: 0.08em 0.22em 0.05em 0.05em;
+    -webkit-text-stroke: 2px rgba(243, 229, 171, 0.78);
+    color: transparent;
+    background: linear-gradient(180deg, #fff6d6 0%, #e6c665 42%, rgba(159, 120, 30, 0.45) 82%, rgba(7, 8, 12, 0.1) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    filter: drop-shadow(0 10px 28px rgba(0, 0, 0, 0.95)) drop-shadow(0 0 18px rgba(212, 175, 55, 0.22));
   }
 
   /* Safe area padding utilities — for iPhone notch / Dynamic Island / home indicator */
@@ -97,11 +139,11 @@
   }
 
   .netflix-vignette {
-    background: linear-gradient(180deg, rgba(20,20,20,0) 0%, rgba(20,20,20,0.3) 30%, rgba(20,20,20,0.85) 75%, #141414 100%);
+    background: linear-gradient(180deg, rgba(7,8,12,0) 0%, rgba(7,8,12,0.35) 30%, rgba(7,8,12,0.88) 75%, #07080c 100%);
   }
 
   .netflix-side-vignette {
-    background: linear-gradient(90deg, #141414 0%, rgba(20,20,20,0.8) 35%, transparent 85%);
+    background: linear-gradient(90deg, #07080c 0%, rgba(7,8,12,0.82) 35%, transparent 85%);
   }
 
   /* Hide scrollbar for clean carousels while keeping scrollability */

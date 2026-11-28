@@ -279,7 +279,8 @@ export function streamResolverPlugin(): Plugin {
           const upstream = await fetch(targetUrl, {
             headers: {
               'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-              ...(referer ? { 'Referer': referer } : {})
+              ...(referer ? { 'Referer': referer } : {}),
+              ...(referer && referer.includes('vixsrc.to') ? { 'Origin': 'https://vixsrc.to' } : {})
             },
             signal: AbortSignal.timeout(15000)
           });
@@ -292,7 +293,7 @@ export function streamResolverPlugin(): Plugin {
             return;
           }
 
-          if (contentType.includes('mpegurl') || targetUrl.includes('.m3u8')) {
+          if (contentType.toLowerCase().includes('mpegurl') || targetUrl.includes('.m3u8') || targetUrl.includes('vixsrc.to/playlist/')) {
             const text = await upstream.text();
             if (!text.includes('#EXTM3U')) {
               res.statusCode = 502;
@@ -300,6 +301,7 @@ export function streamResolverPlugin(): Plugin {
               return;
             }
             const baseUrl = new URL(targetUrl);
+            const isVixsrc = baseUrl.hostname.endsWith('vixsrc.to');
             const lines = text.split('\n');
 
             // Rewrite playlist references to route through proxy
@@ -311,12 +313,14 @@ export function streamResolverPlugin(): Plugin {
                   if (trimmed.includes('URI="')) {
                     return line.replace(/URI="([^"]+)"/, (_match, uri) => {
                       const absolute = new URL(uri, baseUrl).toString();
+                      if (isVixsrc && !new URL(absolute).hostname.endsWith('vixsrc.to')) return `URI="${absolute}"`;
                       return `URI="/api/stream/proxy?url=${encodeURIComponent(absolute)}&referer=${encodeURIComponent(referer || '')}"`;
                     });
                   }
                   return line;
                 }
                 const absolute = new URL(trimmed, baseUrl).toString();
+                if (isVixsrc && !new URL(absolute).hostname.endsWith('vixsrc.to')) return absolute;
                 return `/api/stream/proxy?url=${encodeURIComponent(absolute)}&referer=${encodeURIComponent(referer || '')}`;
               })
               .join('\n');
@@ -325,7 +329,7 @@ export function streamResolverPlugin(): Plugin {
             res.setHeader('Cache-Control', 'no-cache');
             res.statusCode = upstream.status;
             res.end(rewritten);
-          } else if (contentType.includes('text') || targetUrl.includes('.vtt') || targetUrl.includes('.srt')) {
+          } else if (!targetUrl.includes('.key') && (contentType.includes('text') || targetUrl.includes('.vtt') || targetUrl.includes('.srt'))) {
             const text = await upstream.text();
             res.setHeader('Content-Type', 'text/vtt; charset=utf-8');
             res.setHeader('Cache-Control', 'public, max-age=86400');

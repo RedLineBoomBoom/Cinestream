@@ -12,19 +12,24 @@ export const Footer: React.FC<FooterProps> = ({ onOpenLegal }) => {
   const { t, language } = useLanguage();
 
   return (
-    <footer className="relative bg-[#0c0c0c] border-t border-white/[0.08] pt-16 pb-24 sm:pb-16 text-slate-400 text-xs mt-0">
+    <footer className="relative bg-[#050609] border-t border-white/[0.08] shadow-[inset_0_1px_0_rgba(229,9,20,0.2)] pt-16 pb-24 sm:pb-16 text-slate-400 text-xs mt-0">
       <div className="max-w-[1720px] 2xl:max-w-[1880px] 3xl:max-w-[2200px] 4xl:max-w-[2600px] mx-auto px-4 sm:px-8 lg:px-12 3xl:px-16 space-y-12">
         {/* Top Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-16">
           {/* Brand Info */}
           <div className="space-y-4">
             <div className="flex items-center gap-3">
-              <div className="w-7 h-7 rounded-md bg-[#E50914] flex items-center justify-center shadow-lg shadow-[#E50914]/20">
+              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#ff1f2c] via-[#E50914] to-[#8f040b] flex items-center justify-center shadow-[0_0_20px_rgba(229,9,20,0.45),inset_0_1px_0_rgba(255,255,255,0.3)] border border-white/15">
                 <Play className="w-3.5 h-3.5 text-white ml-0.5 fill-white" />
               </div>
-              <span className="font-display font-black text-white text-lg tracking-wider uppercase">
-                CINE<span className="text-[#E50914]">STREAM</span>
-              </span>
+              <div className="flex flex-col">
+                <span className="font-display font-black text-white text-lg tracking-wider uppercase leading-none">
+                  CINE<span className="text-[#E50914]">STREAM</span>
+                </span>
+                <span className="text-[8px] font-mono font-semibold tracking-[0.26em] text-[#ff4d57] uppercase mt-0.5">
+                  CRIMSON NOIR • 1080P NATIVE
+                </span>
+              </div>
             </div>
             <p className="text-xs text-slate-400 font-normal leading-relaxed max-w-md">
               {t('footerDesc')}

@@ -1,6 +1,6 @@
 import type { Episode, Season, NextEpisodeAirInfo } from '../types/media';
 import { getSeriesStatus } from './formatters';
-import { isAirDateReleased, isAirDateUnreleased } from './releaseTime';
+import { isAirDateReleased, isAirDateUnreleased, extractAirTimeOptions } from './releaseTime';
 
 /**
  * Resolves the true season number of an episode by checking:
@@ -352,6 +352,10 @@ export function isEpisodeUnreleased(
     currentSeason?: number;
     completedSeasons?: number[];
     ongoingSeason?: number;
+    networks?: Array<string | { name?: string }>;
+    originCountry?: string[];
+    originalLanguage?: string;
+    tmdbId?: number;
   } | null | undefined
 ): boolean {
   if (!ep || !media) return false;
@@ -359,9 +363,11 @@ export function isEpisodeUnreleased(
   const type = media.type || (media as any).mediaType;
   if (type === 'movie') return false;
 
+  const airOpts = extractAirTimeOptions(media);
+
   // 1. Explicit airDate on the episode: The absolute gold standard of truth!
   if (ep.airDate) {
-    return isAirDateUnreleased(ep.airDate);
+    return isAirDateUnreleased(ep.airDate, airOpts);
   }
 
   const sNum = resolveEpisodeSeasonNumber(ep, media.seasons);
@@ -387,7 +393,7 @@ export function isEpisodeUnreleased(
   // 2. Explicit nextEpisodeInfo match
   if (media.nextEpisodeInfo && media.nextEpisodeInfo.seasonNumber === sNum) {
     const isNextEpReleased = media.nextEpisodeInfo.airDate
-      ? isAirDateReleased(media.nextEpisodeInfo.airDate)
+      ? isAirDateReleased(media.nextEpisodeInfo.airDate, airOpts)
       : false;
     if (isNextEpReleased) {
       if (ep.episodeNumber <= media.nextEpisodeInfo.episodeNumber) {
@@ -405,7 +411,7 @@ export function isEpisodeUnreleased(
     media.nextEpisodeInfo &&
     media.nextEpisodeInfo.seasonNumber === sNum &&
     media.nextEpisodeInfo.airDate &&
-    isAirDateReleased(media.nextEpisodeInfo.airDate)
+    isAirDateReleased(media.nextEpisodeInfo.airDate, airOpts)
       ? media.nextEpisodeInfo.episodeNumber
       : 0;
 

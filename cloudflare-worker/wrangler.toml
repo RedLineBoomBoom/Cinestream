@@ -1,0 +1,8 @@
+name = "cinestream-proxy"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+workers_dev = true
+
+# Opsional: batasi hanya untuk domain Anda (kosongkan atau "*" untuk mengizinkan semua)
+# [vars]
+# ALLOWED_ORIGINS = "https://cinestream-nova.vercel.app,http://localhost:5173"
