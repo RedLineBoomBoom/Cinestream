@@ -105,7 +105,7 @@ export async function resolveBestServer(options: {
     if (srv.isDirectHls || id.includes('direct-m3u8')) {
       // Server 0: Real Native Direct HLS stream (ad-free, 1080p)
       baseScore += isIndo ? -120 : isAnime ? -40 : 85;
-    } else if (id.includes('vidlink') || id.includes('videasy') || id.includes('smashy') || id.includes('vidsrc-pro') || url.includes('vidlink') || url.includes('videasy') || url.includes('anyembed') || (srv.name && (srv.name.toLowerCase().includes('vidlink') || srv.name.toLowerCase().includes('videasy') || srv.name.toLowerCase().includes('server 5') || srv.name.toLowerCase().includes('indonesia')))) {
+    } else if (id.includes('vidlink') || id.includes('videasy') || id.includes('vidsrc-pro') || url.includes('vidlink') || url.includes('videasy') || (srv.name && (srv.name.toLowerCase().includes('vidlink') || srv.name.toLowerCase().includes('videasy') || srv.name.toLowerCase().includes('server 5') || srv.name.toLowerCase().includes('indonesia')))) {
       // Server 5: Server Indonesia (VidLink Sub Indo & Multi-Audio) - primary hub for Indonesian cinema & series
       baseScore += isIndo ? 95 : isAnime ? 45 : isAsian ? 45 : 40;
     } else if (id.includes('autoembed') || url.includes('autoembed')) {
@@ -116,10 +116,10 @@ export async function resolveBestServer(options: {
       baseScore += isIndo ? 35 : isAnime ? 65 : isAsian ? 55 : 35;
     } else if (id.includes('vidsrc') || url.includes('vidsrc')) {
       // VidSrc Prime has massive global library for Hollywood, local, and worldwide titles
-      baseScore += isIndo ? 55 : isAnime ? 25 : isAsian ? 45 : 75;
-    } else if (id.includes('vcr') || url.includes('vcr') || (srv.name && (srv.name.toLowerCase().includes('vcr') || srv.name.toLowerCase().includes('server 6')))) {
-      // Server 6: VCR Anime specialized for Japanese animation original dubbing & multi-audio
-      baseScore += isAnime ? 140 : isAsian ? 50 : 30;
+      baseScore += isIndo ? 55 : isAnime ? 60 : isAsian ? 45 : 75;
+    } else if (id.includes('vidora') || id.includes('anime') || url.includes('vidora.ac') || (srv.name && srv.name.toLowerCase().includes('server 6'))) {
+      // Server 6: Vidora Anime Hub specialized for Japanese animation original dub & multi-subs
+      baseScore += isAnime ? 160 : isAsian ? 65 : 45;
     } else if (id.includes('multiembed') || url.includes('multiembed')) {
       baseScore += isIndo ? 45 : 28;
     }
@@ -166,13 +166,13 @@ export async function resolveBestServer(options: {
     reason = lang === 'en' ? 'Direct HLS Native (Ad-Free High Speed)' : 'Direct HLS Native (Bebas Iklan & Buffer Kilat)';
   } else if (winner.server.id?.toLowerCase().includes('vidsrc-buzz') || winner.server.name?.toLowerCase().includes('server 0')) {
     reason = lang === 'en' ? 'VidBuzz Ultra (Fast Stream)' : 'VidBuzz Ultra (Streaming Cepat & Lancar)';
-  } else if (isIndo && (winner.server.id.includes('vidlink') || winner.server.id.includes('videasy') || winner.server.id.includes('smashy') || winner.server.url.includes('vidlink') || winner.server.url.includes('videasy') || winner.server.id.includes('vidsrc'))) {
+  } else if (isIndo && (winner.server.id.includes('vidlink') || winner.server.id.includes('videasy') || winner.server.url.includes('vidlink') || winner.server.url.includes('videasy') || winner.server.id.includes('vidsrc'))) {
     reason = lang === 'en' ? 'Verified Indonesian Cinema Primary Stream' : 'Jalur Andalan Sinema & Serial Indonesia';
-  } else if (isAnime && (winner.server.id.includes('vcr') || winner.server.name?.toLowerCase().includes('server 6') || winner.server.name?.toLowerCase().includes('vcr'))) {
-    reason = lang === 'en' ? 'VCR Anime (Original Japanese Dub & Sub)' : 'VCR Anime (Dub Original Jepang & Sub Indo)';
+  } else if (isAnime && (winner.server.id.includes('vidora') || winner.server.id.includes('anime') || winner.server.name?.toLowerCase().includes('server 6'))) {
+    reason = lang === 'en' ? 'Anime Hub (Original Japanese Audio & Subbed)' : 'Anime Hub (Audio Asli Jepang & Multi-Sub)';
   } else if (isAnime && winner.server.id.includes('2embed')) {
     reason = lang === 'en' ? 'Original Japanese Audio (Subbed)' : 'Prioritas Audio Asli Jepang (Sub)';
-  } else if (winner.server.id.includes('vidlink') || winner.server.id.includes('videasy') || winner.server.url.includes('vidlink') || winner.server.url.includes('videasy') || winner.server.id.includes('smashy')) {
+  } else if (winner.server.id.includes('vidlink') || winner.server.id.includes('videasy') || winner.server.url.includes('vidlink') || winner.server.url.includes('videasy')) {
     reason = lang === 'en' ? 'VidLink Ultra (Sub Indo & Multi-Audio)' : 'VidLink Ultra (Sub Indo & Multi-Audio)';
   } else if (isAsian && winner.server.id.includes('2embed')) {
     reason = lang === 'en' ? 'Optimized for Asian Drama & Cinema' : 'Optimal untuk Drama & Sinema Asia';

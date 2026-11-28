@@ -140,6 +140,11 @@ export const Navbar: React.FC<NavbarProps> = ({
       fullLabel: t('partyTitle'),
       count: liveRoomsCount,
     },
+    {
+      id: 'releases',
+      label: language === 'en' ? 'Releases' : 'Pembaruan',
+      fullLabel: language === 'en' ? 'Release History' : 'Riwayat Pembaruan',
+    },
   ];
 
   const primaryNavLinks = navLinks.slice(0, 4);

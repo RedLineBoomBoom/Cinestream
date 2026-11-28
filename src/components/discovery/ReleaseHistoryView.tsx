@@ -1,0 +1,375 @@
+import React from 'react';
+import { useLanguage } from '../../context/LanguageContext';
+
+interface ReleaseChangeItem {
+  titleId: string;
+  titleEn: string;
+  descId: string;
+  descEn: string;
+}
+
+interface ReleaseCategorySection {
+  category: 'NEW' | 'IMPROVED' | 'FIXED';
+  items: ReleaseChangeItem[];
+}
+
+interface ReleaseVersionEntry {
+  version: string;
+  isLatest?: boolean;
+  dateId: string;
+  dateEn: string;
+  sections: ReleaseCategorySection[];
+}
+
+const RELEASE_HISTORY_DATA: ReleaseVersionEntry[] = [
+  {
+    version: 'v1.6.3',
+    isLatest: true,
+    dateId: '28 November 2026',
+    dateEn: 'November 28, 2026',
+    sections: [
+      {
+        category: 'FIXED',
+        items: [
+          {
+            titleId: 'Scroll halaman di atas video player & Podium Top 10',
+            titleEn: 'Page scrolling over video player & Top 10 Podium',
+            descId:
+              'Menambahkan Smart Embed Scroll-Through Guard pada pemutar iframe pihak ketiga (S1–S6) serta penguncian overflow vertikal pada Podium Top 10 sehingga putaran scroll mouse maupun trackpad tidak lagi tertahan saat kursor berada di atas video atau kartu peringkat.',
+            descEn:
+              'Added a Smart Embed Scroll-Through Guard on third-party iframe players (S1–S6) and vertical overflow locking on the Top 10 Podium so mouse-wheel and trackpad scrolling never get trapped over the player or ranking cards.',
+          },
+          {
+            titleId: 'Penguncian pemeliharaan Server 0 & pengalihan otomatis',
+            titleEn: 'Server 0 maintenance lock & automatic failover',
+            descId:
+              'Server 0 (Direct HLS) dikunci sementara dengan pemberitahuan maintenance interaktif. Pemutaran secara otomatis dialihkan ke jalur server yang aktif (Server 2 untuk film/serial global, Server 5 untuk sinema Indonesia, dan Server 6 untuk Anime).',
+            descEn:
+              'Temporarily locked Server 0 (Direct HLS) with an interactive maintenance notice. Playback automatically routes to active servers (Server 2 for global titles, Server 5 for Indonesian cinema, and Server 6 for Anime).',
+          },
+          {
+            titleId: 'Proporsi thumbnail mobile & angka ranking dua digit',
+            titleEn: 'Mobile hero thumbnails & two-digit rank numerals',
+            descId:
+              'Memperbaiki ukuran mini thumbnail Hero Banner di perangkat mobile agar tidak mengembang memenuhi layar, serta memperluas ruang glif pada angka 3D sehingga angka 10 di Podium tidak pernah terpotong.',
+            descEn:
+              'Fixed mobile Hero Banner mini-thumbnail dimensions so images never expand to full resolution on small viewports, and widened 3D numeral glyph padding so rank 10 is never clipped.',
+          },
+        ],
+      },
+      {
+        category: 'NEW',
+        items: [
+          {
+            titleId: 'Arsitektur Grand Crimson & Obsidian Cinema',
+            titleEn: 'Grand Crimson & Obsidian Cinema architecture',
+            descId:
+              'Perombakan tampilan sinematik dengan kanvas Obsidian Noir (#07080c), aksen utama Crimson Red (#E50914), penanda peringkat 3D Metallic Gold, serta perpaduan tipografi Bebas Neue dan Playfair Display.',
+            descEn:
+              'Redesigned cinematic visual architecture featuring an Obsidian Noir (#07080c) canvas, signature Crimson Red (#E50914) accents, 3D Metallic Gold ranking monuments, and Bebas Neue + Playfair Display typography.',
+          },
+          {
+            titleId: 'Panggung 5 Mahakarya Pilihan Kritikus (★ 8.0+)',
+            titleEn: "Critics' Choice Masterpiece Vault (★ 8.0+)",
+            descId:
+              'Panggung kurasi interaktif 2-zona di beranda yang menampilkan 5 karya berating tertinggi (★ 8.0 ke atas) di luar daftar Podium Top 10 Dunia, memastikan 0% duplikasi judul antar bagian di halaman utama.',
+            descEn:
+              'A 2-zone interactive showcase on the homepage highlighting 5 highest-rated masterpieces (★ 8.0+) outside the Top 10 Global Podium, ensuring 0% duplicate overlap across homepage sections.',
+          },
+          {
+            titleId: 'Podium Top 10 Dunia dengan geser mouse & sentuh',
+            titleEn: 'Monumental Top 10 Global Podium with mouse drag',
+            descId:
+              'Deretan peringkat 1 hingga 10 terpopuler hari ini dengan angka 3D besar di samping poster yang mendukung klik-tahan-geser menggunakan mouse di PC maupun usapan layar sentuh di perangkat mobile.',
+            descEn:
+              'Daily Top 10 ranking rail with colossal 3D metallic numerals standing beside poster cards, supporting both click-and-drag mouse scrolling on desktop and touch swiping on mobile.',
+          },
+          {
+            titleId: 'Halaman Riwayat Pembaruan',
+            titleEn: 'Release History page',
+            descId:
+              'Tab khusus untuk melihat riwayat pembaruan, fitur baru, peningkatan desain, dan perbaikan bug yang telah dilakukan di setiap versi Cinestream.',
+            descEn:
+              'A dedicated changelog tab documenting every new feature, visual enhancement, and bug fix shipped across Cinestream releases.',
+          },
+        ],
+      },
+      {
+        category: 'IMPROVED',
+        items: [
+          {
+            titleId: 'Navbar kapsul mengambang yang simetris di tengah',
+            titleEn: 'Centered floating capsule Navbar',
+            descId:
+              'Menyederhanakan navigasi atas dengan menghapus tombol pencarian ganda di header dan memusatkan kapsul menu utama secara presisi di tengah layar tanpa saling bertumpuk.',
+            descEn:
+              'Streamlined the top navigation bar by removing redundant header search triggers and centering the glassmorphic navigation capsule cleanly without overlap.',
+          },
+          {
+            titleId: 'Carousel mobile selalu di tengah saat digeser satu per satu',
+            titleEn: 'Centered one-by-one mobile carousels',
+            descId:
+              'Kartu Lanjutkan Menonton dan Mahakarya Pilihan Kritikus pada perangkat mobile kini terkunci utuh tepat di tengah layar saat digeser satu per satu tanpa terlihat terpotong di tepi layar.',
+            descEn:
+              "Continue Watching and Critics' Choice cards on mobile devices now snap cleanly to the center one by one when swiped so adjacent cards never look awkwardly cut off at the screen edge.",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    version: 'v1.6.2',
+    dateId: '3 Oktober 2026',
+    dateEn: 'October 3, 2026',
+    sections: [
+      {
+        category: 'NEW',
+        items: [
+          {
+            titleId: 'Server 6 • VCR Anime sebagai server utama judul Anime',
+            titleEn: 'Server 6 • VCR Anime default for Anime titles',
+            descId:
+              'Seluruh judul anime kini otomatis menggunakan Server 6 (VCR Anime) sebagai jalur utama untuk menghadirkan audio asli bahasa Jepang (Dub Original) beserta dukungan multi-subtitle.',
+            descEn:
+              'All anime titles now automatically default to Server 6 (VCR Anime) to provide authentic original Japanese audio alongside multi-language subtitles.',
+          },
+          {
+            titleId: 'Normalisasi musim Split-Part & akurasi rilis H+1 WIB',
+            titleEn: 'Split-Part season normalization & H+1 WIB airing offset',
+            descId:
+              'Serial dengan pembagian part (seperti Lupin dan Money Heist) kini menampilkan label Musim & Part yang terstandarisasi serta perhitungan jam tayang Waktu Indonesia Barat (WIB) yang akurat.',
+            descEn:
+              'Series with split parts (such as Lupin and Money Heist) now display canonical Season & Part labels alongside accurate Western Indonesian Time (WIB) episode release gates.',
+          },
+        ],
+      },
+      {
+        category: 'IMPROVED',
+        items: [
+          {
+            titleId: 'Animasi ripple Play/Pause sinematik di tengah layar',
+            titleEn: 'Cinema-grade center Play/Pause aura ripple',
+            descId:
+              'Menambahkan indikator visual Play/Pause bergaya kaca dengan gelombang aura saat pengguna mengklik layar video untuk menjeda atau melanjutkan tayangan di PC.',
+            descEn:
+              'Added a glassmorphic center play/pause feedback badge with an outward radiating aura ripple when clicking the video surface on desktop browsers.',
+          },
+        ],
+      },
+      {
+        category: 'FIXED',
+        items: [
+          {
+            titleId: 'Layar penuh tetap bertahan saat berpindah episode',
+            titleEn: 'Persistent fullscreen across series episode changes',
+            descId:
+              'Berpindah ke episode berikutnya atau sebelumnya pada serial TV kini tetap mempertahankan mode layar penuh (fullscreen) tanpa keluar kembali ke tampilan halaman biasa.',
+            descEn:
+              'Switching to the next or previous episode in a TV series now retains fullscreen mode seamlessly without exiting back to the standard page view.',
+          },
+          {
+            titleId: 'Pembaruan Server 5 ke VidLink Pro berkecepatan tinggi',
+            titleEn: 'Server 5 upgraded to high-speed VidLink Pro',
+            descId:
+              'Mengganti endpoint lama pada Server 5 (Server Indonesia) ke VidLink Pro untuk pemuatan video yang lebih cepat dan sinkronisasi Subtitle Indonesia yang lebih stabil.',
+            descEn:
+              'Replaced legacy endpoints on Server 5 (Server Indonesia) with high-speed VidLink Pro for faster startup and more reliable Indonesian subtitles.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    version: 'v1.6.0',
+    dateId: '30 September 2026',
+    dateEn: 'September 30, 2026',
+    sections: [
+      {
+        category: 'NEW',
+        items: [
+          {
+            titleId: 'Penguat Suara Hardware hingga 300% & Kejernihan Dialog',
+            titleEn: 'Web Audio Hardware Booster up to 300% & Dialogue Clarity',
+            descId:
+              'Dilengkapi Web Audio API Dynamics Compressor dan penguat gain yang memungkinkan peningkatan volume hingga 300% serta mode Kejernihan Dialog untuk memperjelas suara percakapan aktor.',
+            descEn:
+              'Built-in Web Audio API dynamics compressor and gain booster enabling volume amplification up to 300% alongside a Dialogue Clarity mode for crisp vocal frequencies.',
+          },
+          {
+            titleId: 'Komentar mengambang Danmaku real-time di menit video',
+            titleEn: 'Real-time timed Danmaku floating comments',
+            descId:
+              'Penonton dapat mengirim dan melihat komentar mengambang yang tersinkronisasi tepat pada detik adegan video dengan pengaturan jalur otomatis agar teks tidak saling bertumpuk.',
+            descEn:
+              'Viewers can post and toggle timestamp-synchronized floating comments across the video canvas with anti-collision lane scheduling.',
+          },
+          {
+            titleId: 'Pengatur Waktu Tidur (Sleep Timer) & jeda akhir episode',
+            titleEn: 'Sleep Timer & End-of-Episode auto-pause',
+            descId:
+              'Fitur pengatur waktu tidur (15 menit, 30 menit, 45 menit, 60 menit, atau otomatis di akhir episode) yang menjeda pemutaran video dengan lembut saat waktu habis.',
+            descEn:
+              'Dedicated Sleep Timer (15m, 30m, 45m, 60m, or End of Episode) that automatically pauses playback so you can rest without losing your place.',
+          },
+        ],
+      },
+      {
+        category: 'IMPROVED',
+        items: [
+          {
+            titleId: 'Deteksi akurat resolusi layar lebar Cinemascope 1080p & 4K',
+            titleEn: 'Cinemascope widescreen 1080p & 4K resolution mapping',
+            descId:
+              'Memetakan dimensi video layar lebar bioskop (seperti 1920×800, 1920×804, dan 3840×1600) secara akurat sebagai 1080p FHD dan 4K UHD di dalam menu pemilih kualitas.',
+            descEn:
+              'Accurately maps widescreen cropped cinema dimensions (such as 1920×800, 1920×804, and 3840×1600) to 1080p FHD and 4K UHD in the video quality menu.',
+          },
+          {
+            titleId: 'Kontrol sentuh mobile & ketuk dua kali untuk layar penuh',
+            titleEn: 'Mobile touch controls & double-tap fullscreen',
+            descId:
+              'Ketuk dua kali (double-tap) pada layar video di perangkat mobile untuk masuk atau keluar dari mode layar penuh, sementara satu ketukan menampilkan kontrol tanpa menjeda video secara tidak sengaja.',
+            descEn:
+              'Double-tapping the player on mobile devices toggles fullscreen mode, while a single tap cleanly reveals or hides controls without accidentally pausing playback.',
+          },
+        ],
+      },
+      {
+        category: 'FIXED',
+        items: [
+          {
+            titleId: 'Pergantian bahasa antarmuka & subtitle instan tanpa reload',
+            titleEn: 'Instant bilingual UI & subtitle switching without reload',
+            descId:
+              'Mengganti bahasa antara Indonesia (ID) dan Inggris (EN) kini langsung menerjemahkan genre, label server, sinopsis, serta preferensi subtitle secara instan tanpa memuat ulang halaman.',
+            descEn:
+              'Switching between Indonesian (ID) and English (EN) immediately translates genres, server badges, synopses, and subtitle preferences without reloading the page.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    version: 'v1.5.0',
+    dateId: '18 September 2026',
+    dateEn: 'September 18, 2026',
+    sections: [
+      {
+        category: 'NEW',
+        items: [
+          {
+            titleId: 'Rekomendasi pintar "Karena Anda Menonton"',
+            titleEn: 'Because You Watched personalized recommendations',
+            descId:
+              'Deretan rekomendasi otomatis di beranda yang menyarankan film dan serial berdasarkan riwayat tontonan Anda, lengkap dengan skor kecocokan dan alasan rekomendasi.',
+            descEn:
+              'A personalized row on the homepage suggesting movies and series based on your watch history, complete with match percentage scores and recommendation rationales.',
+          },
+          {
+            titleId: 'Lobi Watch Party publik/privat & sinkronisasi real-time',
+            titleEn: 'Watch Party lobby & real-time playback synchronization',
+            descId:
+              'Tonton film dan serial bersama teman secara real-time dengan sinkronisasi putar, jeda, lompatan menit video, obrolan langsung, serta reaksi emoji mengambang.',
+            descEn:
+              'Watch movies and series together with friends in real time with synchronized play, pause, seek, live chat, and floating emoji reactions.',
+          },
+          {
+            titleId: 'Mini Player 16:9 mengambang yang dapat digeser & diubah ukurannya',
+            titleEn: 'Draggable & resizable 16:9 floating Mini Player',
+            descId:
+              'Pemutar video otomatis mengecil menjadi Mini Player di sudut layar saat halaman di-scroll ke bawah, mendukung geser bebas, snap magnetik ke 4 sudut, dan pengubahan ukuran rasio 16:9.',
+            descEn:
+              'Automatically docks into a floating corner Mini Player when scrolling down the page, supporting free drag, magnetic 4-corner snapping, and 16:9 aspect-ratio resizing.',
+          },
+          {
+            titleId: 'Aplikasi Android APK & dukungan Progressive Web App (PWA)',
+            titleEn: 'Native Android APK & Progressive Web App (PWA) support',
+            descId:
+              'Halaman unduhan khusus aplikasi Android (.apk) serta dukungan instalasi Web App dengan pendeteksi pembaruan otomatis di latar belakang.',
+            descEn:
+              'Dedicated download hub for the native Android APK alongside installable Progressive Web App support with automatic background update detection.',
+          },
+        ],
+      },
+    ],
+  },
+];
+
+const CATEGORY_LABELS: Record<ReleaseCategorySection['category'], { id: string; en: string }> = {
+  FIXED: { id: 'DIPERBAIKI', en: 'FIXED' },
+  NEW: { id: 'BARU', en: 'NEW' },
+  IMPROVED: { id: 'DITINGKATKAN', en: 'IMPROVED' },
+};
+
+export const ReleaseHistoryView: React.FC = () => {
+  const { language } = useLanguage();
+
+  return (
+    <div className="min-h-screen pt-28 sm:pt-36 pb-24 px-5 sm:px-8">
+      <div className="max-w-[780px] mx-auto">
+        {/* Top Title Aligned with the Right Content Column (Matching Editorial Release History Layout) */}
+        <div className="grid grid-cols-1 md:grid-cols-[160px_1fr] gap-4 md:gap-10 mb-12 sm:mb-16">
+          <div className="hidden md:block" />
+          <div>
+            <h1 className="text-3xl sm:text-4xl font-sans font-extrabold text-white tracking-tight">
+              {language === 'en' ? 'Release History' : 'Riwayat Pembaruan'}
+            </h1>
+          </div>
+        </div>
+
+        {/* Chronological Version Entries */}
+        <div className="space-y-16 sm:space-y-20">
+          {RELEASE_HISTORY_DATA.map((release) => (
+            <section
+              key={release.version}
+              className="grid grid-cols-1 md:grid-cols-[160px_1fr] gap-4 md:gap-10"
+            >
+              {/* Left Column: Version Number + Latest Tag + Date */}
+              <div className="md:pt-0.5">
+                <div className="flex items-baseline gap-2">
+                  <span className="text-[13.5px] sm:text-sm font-bold text-white tracking-tight">
+                    {release.version}
+                  </span>
+                  {release.isLatest && (
+                    <span className="text-xs font-medium text-slate-400">
+                      {language === 'en' ? 'Latest' : 'Terbaru'}
+                    </span>
+                  )}
+                </div>
+                <div className="text-xs text-slate-500 mt-1.5 font-normal">
+                  {language === 'en' ? release.dateEn : release.dateId}
+                </div>
+              </div>
+
+              {/* Right Column: Categorized Changes (FIXED / NEW / IMPROVED) */}
+              <div className="space-y-9">
+                {release.sections.map((section) => (
+                  <div key={`${release.version}-${section.category}`} className="space-y-4">
+                    <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">
+                      {language === 'en'
+                        ? CATEGORY_LABELS[section.category].en
+                        : CATEGORY_LABELS[section.category].id}
+                    </div>
+
+                    <div className="space-y-6">
+                      {section.items.map((item, idx) => (
+                        <div key={idx} className="space-y-1.5">
+                          <h3 className="text-sm sm:text-[15px] font-bold text-white tracking-tight leading-snug">
+                            {language === 'en' ? item.titleEn : item.titleId}
+                          </h3>
+                          <p className="text-xs sm:text-[13.5px] text-slate-400 font-normal leading-relaxed">
+                            {language === 'en' ? item.descEn : item.descId}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};

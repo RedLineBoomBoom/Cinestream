@@ -119,7 +119,7 @@ const STREAM_SERVERS: ServerStatusItem[] = [
   { id: '2embed', name: 'Server 3 • 2Embed Cinema', url: 'https://www.2embed.cc', type: 'embed', status: 'checking' },
   { id: 'multiembed', name: 'Server 4 • MultiStream Pro', url: 'https://multiembed.mov', type: 'embed', status: 'checking' },
   { id: 'vidlink', name: 'Server 5 • Server Indonesia (VidLink Sub Indo)', url: 'https://vidlink.pro', type: 'embed', status: 'checking' },
-  { id: 'vcr', name: 'Server 6 • VCR Anime (Dub Original)', url: 'https://streamsrcs.2embed.cc/vcr?tmdb=550', type: 'embed', status: 'checking' },
+  { id: 'vidora', name: 'Server 6 • Anime Hub (Dub Asli Jepang)', url: 'https://vidora.ac/movie/533535', type: 'embed', status: 'checking' },
 ];
 
 function getIssueBadge(type: string, lang: string) {
@@ -530,10 +530,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       setTestServer('vidsrc');
     } else if (cleanServer.includes('multiembed') || cleanServer.includes('multistream') || cleanServerName.includes('multistream')) {
       setTestServer('multiembed');
-    } else if (cleanServer.includes('vidlink') || cleanServer.includes('videasy') || cleanServer.includes('anyembed') || cleanServer.includes('smashy') || cleanServerName.includes('vidlink') || cleanServerName.includes('videasy') || cleanServerName.includes('anyembed')) {
+    } else if (cleanServer.includes('vidlink') || cleanServer.includes('videasy') || cleanServerName.includes('vidlink') || cleanServerName.includes('videasy')) {
       setTestServer('vidlink');
-    } else if (cleanServer.includes('vcr') || cleanServerName.includes('vcr') || cleanServerName.includes('server 6') || cleanServerName.includes('server 7')) {
-      setTestServer('vcr');
     } else {
       setTestServer('direct-hls');
     }
@@ -634,7 +632,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [testMediaType, setTestMediaType] = useState<'movie' | 'tv'>('movie');
   const [testSeason, setTestSeason] = useState('1');
   const [testEpisode, setTestEpisode] = useState('1');
-  const [testServer, setTestServer] = useState<'direct-hls' | 'vidsrc' | 'autoembed' | '2embed' | 'multiembed' | 'vidlink' | 'videasy' | 'anyembed' | 'vcr'>('direct-hls');
+  const [testServer, setTestServer] = useState<'direct-hls' | 'vidsrc' | 'autoembed' | '2embed' | 'multiembed' | 'vidlink' | 'videasy' | 'vidora'>('direct-hls');
   const [testEmbedUrl, setTestEmbedUrl] = useState('');
   const [testerTmdbMedia, setTesterTmdbMedia] = useState<MediaItem | null>(null);
 
@@ -850,14 +848,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       url = testMediaType === 'movie'
         ? `https://multiembed.mov/?video_id=${cleanId}&tmdb=1`
         : `https://multiembed.mov/?video_id=${cleanId}&tmdb=1&s=${testSeason}&e=${testEpisode}`;
-    } else if (testServer === 'vidlink' || testServer === 'videasy' || testServer === 'anyembed') {
+    } else if (testServer === 'vidlink' || testServer === 'videasy') {
       url = testMediaType === 'movie'
         ? `https://vidlink.pro/movie/${cleanId}?primaryColor=e50914`
         : `https://vidlink.pro/tv/${cleanId}/${testSeason}/${testEpisode}?primaryColor=e50914`;
-    } else if (testServer === 'vcr') {
+    } else if (testServer === 'vidora') {
       url = testMediaType === 'movie'
-        ? `https://streamsrcs.2embed.cc/vcr?tmdb=${cleanId}`
-        : `https://streamsrcs.2embed.cc/vcr-tv?tmdb=${cleanId}&s=${testSeason}&e=${testEpisode}`;
+        ? `https://vidora.ac/movie/${cleanId}`
+        : `https://vidora.ac/tv/${cleanId}/${testSeason}/${testEpisode}`;
     }
     setTestEmbedUrl(url);
   }, [testTmdbId, testMediaType, testSeason, testEpisode, testServer]);
@@ -1065,11 +1063,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     } else if (testServer === 'multiembed') {
       const s = testerServers.find((srv) => srv.id.includes('multiembed'));
       if (s) return s;
-    } else if (testServer === 'vidlink' || testServer === 'videasy' || testServer === 'anyembed') {
-      const s = testerServers.find((srv) => srv.id.includes('vidlink') || srv.id.includes('videasy') || srv.id.includes('anyembed') || srv.id.includes('smashy'));
+    } else if (testServer === 'vidlink' || testServer === 'videasy') {
+      const s = testerServers.find((srv) => srv.id.includes('vidlink') || srv.id.includes('videasy'));
       if (s) return s;
-    } else if (testServer === 'vcr') {
-      const s = testerServers.find((srv) => srv.id.includes('vcr') || srv.name?.toLowerCase().includes('server 6') || srv.name?.toLowerCase().includes('server 7'));
+    } else if (testServer === 'vidora') {
+      const s = testerServers.find((srv) => srv.id.includes('vidora') || srv.id.includes('anime') || srv.name?.toLowerCase().includes('server 6'));
       if (s) return s;
     }
     return testerServers[0];
@@ -1087,10 +1085,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       setTestServer('2embed');
     } else if (srv.id.includes('multiembed')) {
       setTestServer('multiembed');
-    } else if (srv.id.includes('vidlink') || srv.id.includes('videasy') || srv.id.includes('anyembed') || srv.id.includes('smashy')) {
+    } else if (srv.id.includes('vidlink') || srv.id.includes('videasy') || srv.name?.toLowerCase().includes('indonesia')) {
       setTestServer('vidlink');
-    } else if (srv.id.includes('vcr') || srv.name?.toLowerCase().includes('server 6') || srv.name?.toLowerCase().includes('server 7')) {
-      setTestServer('vcr');
+    } else if (srv.id.includes('vidora') || srv.id.includes('anime') || srv.name?.toLowerCase().includes('server 6')) {
+      setTestServer('vidora');
     }
   }, []);
 
@@ -3674,7 +3672,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     <option value="2embed">Server 3 • 2Embed Cinema</option>
                     <option value="multiembed">Server 4 • MultiStream Pro</option>
                     <option value="vidlink">Server 5 • Server Indonesia (VidLink Sub Indo)</option>
-                    <option value="vcr">Server 6 • VCR Anime (Dub Original)</option>
+                    <option value="vidora">Server 6 • Anime Hub (Dub Asli Jepang & Multi-Audio)</option>
                   </select>
                 </div>
               </div>
@@ -3693,7 +3691,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     { id: '2embed', label: 'S3 • 2Embed' },
                     { id: 'multiembed', label: 'S4 • MultiStream' },
                     { id: 'vidlink', label: 'S5 • Indo (VidLink)' },
-                    { id: 'vcr', label: 'S6 • VCR Anime' },
+                    { id: 'vidora', label: 'S6 • Anime Hub' },
                   ].map((s) => (
                     <button
                       key={s.id}

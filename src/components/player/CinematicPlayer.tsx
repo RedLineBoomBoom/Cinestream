@@ -96,6 +96,18 @@ interface CinematicPlayerProps {
 
 export function appendSubtitleParams(rawUrl: string, lang: 'id' | 'en', autoPlay = false): string {
   if (!rawUrl || !rawUrl.startsWith('http')) return rawUrl;
+  // VidSrc supports clean routing and native sub_lang / autoplay flags;
+  // pass clean targeted params and prevent query noise.
+  if (rawUrl.includes('vidsrc.sh') || rawUrl.includes('vidsrc.to')) {
+    try {
+      const parsed = new URL(rawUrl);
+      parsed.searchParams.set('sub_lang', lang);
+      if (autoPlay) parsed.searchParams.set('autoplay', '1');
+      return parsed.toString();
+    } catch {
+      return rawUrl;
+    }
+  }
   try {
     const parsed = new URL(rawUrl);
     const isId = lang === 'id';
@@ -478,7 +490,6 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
         videoSource.includes('vidsrc') ||
         videoSource.includes('vidlink') ||
         videoSource.includes('2embed') ||
-        videoSource.includes('smashystream') ||
         videoSource.includes('player.'))));
 
   const initialDuration = (() => {
@@ -1218,7 +1229,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
            || availableServers.find((s) => !s.isDirectHls && s.id.includes('vidsrc'))
            || availableServers.find((s) => !s.isDirectHls))
         : isAnime
-        ? (availableServers.find((s) => !s.isDirectHls && (s.id.includes('vcr') || s.name.toLowerCase().includes('vcr') || s.name.toLowerCase().includes('server 6') || s.name.toLowerCase().includes('server 7')))
+        ? (availableServers.find((s) => !s.isDirectHls && (s.id.includes('vidora') || s.name.toLowerCase().includes('server 6') || s.name.toLowerCase().includes('anime')))
            || availableServers.find((s) => !s.isDirectHls && (s.id.includes('2embed') || s.name.toLowerCase().includes('2embed') || s.name.toLowerCase().includes('server 3')))
            || availableServers.find((s) => !s.isDirectHls && s.id.includes('vidsrc'))
            || availableServers.find((s) => !s.isDirectHls))
@@ -2351,7 +2362,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
   isSubtitleOpenRef.current = isSubtitleModalOpen;
 
   // Smart Embed Scroll-Through Guard State:
-  // Cross-origin iframes (VidSrc, AutoEmbed, VCR, VidLink, 2Embed) trap wheel/trackpad scroll events
+  // Cross-origin iframes (VidSrc, AutoEmbed, 2Embed, VidLink, MultiStream) trap wheel/trackpad scroll events
   // when pointer-events: auto is active across the whole iframe.
   const [isPageScrolling, setIsPageScrolling] = useState(false);
   const [isEmbedControlActive, setIsEmbedControlActive] = useState(false);
@@ -4098,7 +4109,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                     let label = isLocked ? '🔒 S0 (Maintenance)' : isDirect ? '⚡ Direct' : `S${srvNum}`;
                     if (isIndo && (srvNum === '5' || srv.id.includes('vidlink') || srv.id.includes('videasy') || srv.name.toLowerCase().includes('vidlink') || srv.name.toLowerCase().includes('videasy') || srv.name.toLowerCase().includes('indonesia'))) {
                       label = '🇮🇩 S5 Indo';
-                    } else if (isAnime && (srvNum === '6' || srv.id.includes('vcr') || srv.name.toLowerCase().includes('vcr'))) {
+                    } else if (isAnime && (srvNum === '6' || srv.id.includes('vidora') || srv.name.toLowerCase().includes('server 6'))) {
                       label = '🇯🇵 S6 Anime';
                     }
                     const localizedName = formatServerName(srv.name, language);
@@ -4154,7 +4165,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                 </div>
 
                 {/* Server 5 PC Browser Quick Tip */}
-                {((activeServer?.id?.includes('vidlink') || activeServer?.id?.includes('videasy') || activeServer?.id?.includes('smashy') || activeServer?.name?.includes('Server 5') || activeServer?.name?.includes('VidLink') || activeServer?.name?.includes('Videasy') || activeServer?.name?.includes('AnyEmbed'))) && (
+                {((activeServer?.id?.includes('vidlink') || activeServer?.id?.includes('videasy') || activeServer?.name?.includes('Server 5') || activeServer?.name?.includes('VidLink') || activeServer?.name?.includes('Videasy'))) && (
                   <div
                     className="hidden xl:flex items-center gap-1.5 bg-cyan-950/80 border border-cyan-500/40 text-cyan-200 text-[10px] px-2.5 py-1 rounded-full backdrop-blur-md shadow-md cursor-help flex-shrink-0"
                     title={
@@ -4582,7 +4593,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                        || availableServers.find((s) => !s.isDirectHls && s.id.includes('vidsrc'))
                        || availableServers.find((s) => !s.isDirectHls))
                     : isAnime
-                    ? (availableServers.find((s) => !s.isDirectHls && (s.id.includes('vcr') || s.name.toLowerCase().includes('vcr') || s.name.toLowerCase().includes('server 6') || s.name.toLowerCase().includes('server 7')))
+                    ? (availableServers.find((s) => !s.isDirectHls && (s.id.includes('vidora') || s.name.toLowerCase().includes('server 6') || s.name.toLowerCase().includes('anime')))
                        || availableServers.find((s) => !s.isDirectHls && (s.id.includes('2embed') || s.name.toLowerCase().includes('2embed') || s.name.toLowerCase().includes('server 3')))
                        || availableServers.find((s) => !s.isDirectHls && s.id.includes('vidsrc'))
                        || availableServers.find((s) => !s.isDirectHls))
@@ -4594,7 +4605,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                   const label = isIndo
                     ? (language === 'en' ? 'Switch to Server 5 (VidLink Ultra)' : 'Beralih ke Server 5 (VidLink: Sub Indo)')
                     : isAnime
-                    ? (language === 'en' ? 'Switch to Server 6 (VCR Anime: Original Dub)' : 'Beralih ke Server 6 (VCR Anime: Dub Original)')
+                    ? (language === 'en' ? 'Switch to Server 6 (Anime Hub: Original Dub)' : 'Beralih ke Server 6 (Anime Hub: Dub Original)')
                     : (language === 'en' ? 'Switch to Server 1 (VidSrc)' : 'Beralih ke Server 1 (VidSrc)');
 
                   return (
@@ -4887,7 +4898,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
               let label = isLocked ? '🔒 S0 (Maintenance)' : isDirect ? '⚡ Direct' : `S${srvNum}`;
               if (isIndo && (srvNum === '5' || srv.id.includes('vidlink') || srv.id.includes('videasy') || srv.name.toLowerCase().includes('vidlink') || srv.name.toLowerCase().includes('videasy') || srv.name.toLowerCase().includes('indonesia'))) {
                 label = '🇮🇩 S5 Indo';
-              } else if (isAnime && (srvNum === '6' || srv.id.includes('vcr') || srv.name.toLowerCase().includes('vcr'))) {
+              } else if (isAnime && (srvNum === '6' || srv.id.includes('vidora') || srv.name.toLowerCase().includes('server 6'))) {
                 label = '🇯🇵 S6 Anime';
               }
               const localizedName = formatServerName(srv.name, language);

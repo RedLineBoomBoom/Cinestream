@@ -6,9 +6,10 @@ import { APP_VERSION, checkForAppUpdate } from '../../utils/pwaUpdate';
 
 interface FooterProps {
   onOpenLegal?: (tab: 'privacy' | 'terms') => void;
+  onSelectTab?: (tab: string) => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({ onOpenLegal }) => {
+export const Footer: React.FC<FooterProps> = ({ onOpenLegal, onSelectTab }) => {
   const { t, language } = useLanguage();
 
   return (
@@ -85,7 +86,29 @@ export const Footer: React.FC<FooterProps> = ({ onOpenLegal }) => {
               </a>
 
               <a
+                href="/releases"
+                onClick={(e) => {
+                  if (onSelectTab && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.button !== 1) {
+                    e.preventDefault();
+                    onSelectTab('releases');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.04] hover:bg-[#E50914]/15 hover:border-[#E50914]/50 hover:text-white text-slate-300 border border-white/[0.08] transition-all duration-200 text-[11px] font-medium group no-underline cursor-pointer"
+              >
+                <FileText className="w-3 h-3 text-[#ff4d57] group-hover:scale-110 transition-transform" />
+                <span>{language === 'en' ? 'Release History' : 'Riwayat Pembaruan'}</span>
+              </a>
+
+              <a
                 href="/app"
+                onClick={(e) => {
+                  if (onSelectTab && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.button !== 1) {
+                    e.preventDefault();
+                    onSelectTab('app');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }
+                }}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-950/30 hover:bg-[#E50914]/20 hover:border-[#E50914]/50 hover:text-white text-red-200 border border-red-500/30 transition-all duration-200 text-[11px] font-medium group no-underline cursor-pointer"
               >
                 <Smartphone className="w-3 h-3 text-[#E50914] group-hover:scale-110 transition-transform" />

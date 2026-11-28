@@ -30,6 +30,7 @@ import { WatchPartyLobbyView } from './components/party/WatchPartyLobbyView';
 import { PartySyncToast } from './components/party/PartySyncToast';
 import { AiringScheduleView } from './components/discovery/AiringScheduleView';
 import { AppDownloadView } from './components/discovery/AppDownloadView';
+import { ReleaseHistoryView } from './components/discovery/ReleaseHistoryView';
 import { PublicProfileModal } from './components/profile/PublicProfileModal';
 import { CinestreamIntro } from './components/layout/CinestreamIntro';
 import { PwaInstallPrompt } from './components/layout/PwaInstallPrompt';
@@ -1376,6 +1377,11 @@ const MainContent: React.FC = () => {
             onBackToHome={() => handleSelectTab('home')}
           />
         )}
+
+        {/* VIEW 11: RELEASE HISTORY / CHANGELOG PAGE */}
+        {activeTab === 'releases' && (
+          <ReleaseHistoryView />
+        )}
           </>
         )}
 
@@ -1425,7 +1431,7 @@ const MainContent: React.FC = () => {
 
       {/* Footer */}
       <div className={`transition-all duration-500 ${isTheaterMode ? 'opacity-20 blur-sm pointer-events-none' : 'opacity-100 blur-none'}`}>
-        <Footer onOpenLegal={handleOpenLegal} />
+        <Footer onOpenLegal={handleOpenLegal} onSelectTab={handleSelectTab} />
       </div>
 
       {/* Mobile Bottom Nav */}

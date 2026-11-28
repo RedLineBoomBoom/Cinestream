@@ -915,7 +915,8 @@ export async function fetchFullMediaItem(
 ): Promise<MediaItem | null> {
   const apiKey = getTmdbApiKey();
   const endpoint = type === 'movie' ? `/movie/${tmdbId}` : `/tv/${tmdbId}`;
-  const url = `${BASE_URL}${endpoint}?api_key=${apiKey}&language=en-US&append_to_response=credits,videos,external_ids,images&include_image_language=id,en,null&include_video_language=en,id,null`;
+  const creditsAppend = type === 'tv' ? 'credits,aggregate_credits' : 'credits';
+  const url = `${BASE_URL}${endpoint}?api_key=${apiKey}&language=en-US&append_to_response=${creditsAppend},videos,external_ids,images&include_image_language=id,en,null&include_video_language=en,id,null`;
 
   try {
     let res = await fetch(url);
@@ -1001,14 +1002,37 @@ export async function fetchFullMediaItem(
       }
     }
 
-    // Cast members
-    const cast: CastMember[] = (data.credits?.cast || []).slice(0, 6).map((c: any) => ({
-      name: c.name,
-      role: c.character || 'Pemeran',
+    // Cast members (supports both standard credits.cast and TV/Anime aggregate_credits.cast, plus IMDb fallback)
+    const rawTmdbCast =
+      data.credits?.cast && data.credits.cast.length > 0
+        ? data.credits.cast
+        : data.aggregate_credits?.cast && data.aggregate_credits.cast.length > 0
+        ? data.aggregate_credits.cast
+        : [];
+
+    let cast: CastMember[] = rawTmdbCast.slice(0, 12).map((c: any) => ({
+      name: c.name || c.original_name || 'Pemeran',
+      role:
+        c.character ||
+        (Array.isArray(c.roles) && c.roles.length > 0 ? c.roles[0].character : '') ||
+        'Pemeran Utama',
       avatar: c.profile_path
         ? `${IMAGE_BASE_W500}${c.profile_path}`
-        : 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?q=80&w=120&auto=format&fit=crop',
+        : `https://ui-avatars.com/api/?name=${encodeURIComponent(c.name || 'Actor')}&background=1f1215&color=ff4d57&bold=true&size=240`,
     }));
+
+    if (cast.length === 0 && imdbDetails?.actors && typeof imdbDetails.actors === 'string' && imdbDetails.actors !== 'N/A') {
+      cast = imdbDetails.actors
+        .split(',')
+        .map((n: string) => n.trim())
+        .filter(Boolean)
+        .slice(0, 8)
+        .map((actorName: string) => ({
+          name: actorName,
+          role: 'Pemeran Utama',
+          avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(actorName)}&background=1f1215&color=ff4d57&bold=true&size=240`,
+        }));
+    }
 
     // Country
     const country = (data.production_countries && data.production_countries.length > 0)

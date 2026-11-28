@@ -819,7 +819,7 @@ export function ensureDirectHlsServer(
   }
 
   // Combine into working list starting with Server 0
-  const combined: Server[] = [server0, ...list];
+  let combined: Server[] = [server0, ...list];
 
   // Helper to ensure canonical fleet (Server 0 through Server 6) are all present
   if (combined.length <= 1 && effectiveTmdbId > 0) {
@@ -840,11 +840,36 @@ export function ensureDirectHlsServer(
     }
   }
 
+  // 1b. Sanitize deprecated / broken Server 6 URLs (anyembed, smashy, nontongo, vidcore, streamsrcs)
+  //     to the dedicated Vidora Anime Hub 1080p Original Japanese Audio endpoint
+  for (const s of combined) {
+    if (
+      s.url &&
+      (s.url.includes('anyembed.xyz') ||
+        s.url.includes('smashystream') ||
+        s.url.includes('streamsrcs.2embed.cc/vcr') ||
+        s.url.includes('vidcore.net') ||
+        s.url.includes('vidcore.io') ||
+        s.url.includes('nontongo.win') ||
+        s.url.includes('vidsrc.sh') ||
+        (s.id && (s.id.includes('vcr') || s.id.includes('smashy') || s.id.includes('vidsrc-anime'))) ||
+        (s.name && (s.name.includes('VCR Anime') || s.name.includes('SmashyStream') || s.name.includes('VidSrc Anime'))))
+    ) {
+      s.id = isTv ? `srv-vidora-anime-s${sNum}e${epNum}` : 'srv-vidora-anime';
+      s.name = 'Server 6 • Anime Hub (Dub Asli Jepang & Multi-Audio)';
+      s.speed = '6 ms';
+      s.quality = '1080p FHD (Audio Asli Jepang)';
+      s.url = isTv
+        ? `https://vidora.ac/tv/${effectiveTmdbId}/${sNum}/${epNum}`
+        : `https://vidora.ac/movie/${effectiveTmdbId}`;
+    }
+  }
+
   // 2. Guarantee Server 5 (Server Indonesia / VidLink) is present
   const hasServer5 = combined.some((s) => {
     const id = (s.id || '').toLowerCase();
     const name = (s.name || '').toLowerCase();
-    return id.includes('vidlink') || id.includes('videasy') || id.includes('smashy') || name.includes('server 5') || name.includes('vidlink') || name.includes('videasy') || name.includes('indonesia');
+    return id.includes('vidlink') || id.includes('videasy') || name.includes('server 5') || name.includes('vidlink') || name.includes('videasy') || name.includes('indonesia');
   });
   if (!hasServer5 && effectiveTmdbId > 0) {
     const server5: Server = isTv
@@ -869,29 +894,29 @@ export function ensureDirectHlsServer(
     combined.push(server5);
   }
 
-  // 2. Guarantee Server 6 (VCR Anime) is present
+  // 3. Guarantee Server 6 (Vidora Anime Hub) is present
   const hasServer6 = combined.some((s) => {
     const id = (s.id || '').toLowerCase();
     const name = (s.name || '').toLowerCase();
-    return id.includes('vcr') || name.includes('vcr') || name.includes('server 6');
+    return id.includes('vidora') || id.includes('anime') || name.includes('server 6');
   });
   if (!hasServer6 && effectiveTmdbId > 0) {
     const server6: Server = isTv
       ? {
-          id: `srv-vcr-s${sNum}e${epNum}`,
-          name: 'Server 6 • VCR Anime (Dub Original & Multi-Audio)',
-          speed: '7 ms',
-          quality: '1080p FHD (Audio Jepang)',
-          url: `https://streamsrcs.2embed.cc/vcr-tv?tmdb=${effectiveTmdbId}&s=${sNum}&e=${epNum}`,
+          id: `srv-vidora-anime-s${sNum}e${epNum}`,
+          name: 'Server 6 • Anime Hub (Dub Asli Jepang & Multi-Audio)',
+          speed: '6 ms',
+          quality: '1080p FHD (Audio Asli Jepang)',
+          url: `https://vidora.ac/tv/${effectiveTmdbId}/${sNum}/${epNum}`,
           status: 'online',
           isEmbed: true,
         }
       : {
-          id: 'srv-vcr',
-          name: 'Server 6 • VCR Anime (Dub Original & Multi-Audio)',
-          speed: '7 ms',
-          quality: '1080p FHD (Audio Jepang)',
-          url: `https://streamsrcs.2embed.cc/vcr?tmdb=${effectiveTmdbId}`,
+          id: 'srv-vidora-anime',
+          name: 'Server 6 • Anime Hub (Dub Asli Jepang & Multi-Audio)',
+          speed: '6 ms',
+          quality: '1080p FHD (Audio Asli Jepang)',
+          url: `https://vidora.ac/movie/${effectiveTmdbId}`,
           status: 'online',
           isEmbed: true,
         };
@@ -902,7 +927,7 @@ export function ensureDirectHlsServer(
   const s5 = combined.find((s) => {
     const id = (s.id || '').toLowerCase();
     const name = (s.name || '').toLowerCase();
-    return id.includes('vidlink') || id.includes('videasy') || id.includes('smashy') || name.includes('server 5') || name.includes('vidlink') || name.includes('videasy');
+    return id.includes('vidlink') || id.includes('videasy') || name.includes('server 5') || name.includes('vidlink') || name.includes('videasy');
   });
   if (s5 && !s5.name.toLowerCase().includes('indonesia')) {
     s5.name = isTv
@@ -910,14 +935,16 @@ export function ensureDirectHlsServer(
       : 'Server 5 • Server Indonesia (VidLink Sub Indo & Multi-Audio)';
   }
 
-  // Standardize Server 6 label to VCR Anime
+  // Standardize Server 6 label to Anime Hub
   const s6 = combined.find((s) => {
     const id = (s.id || '').toLowerCase();
     const name = (s.name || '').toLowerCase();
-    return id.includes('vcr') || name.includes('vcr') || name.includes('server 6');
+    return id.includes('vidora') || id.includes('anime') || name.includes('server 6');
   });
-  if (s6 && !s6.name.includes('Server 6')) {
-    s6.name = 'Server 6 • VCR Anime (Dub Original & Multi-Audio)';
+  if (s6 && (!s6.name.includes('Server 6') || !s6.name.includes('Anime Hub'))) {
+    s6.name = 'Server 6 • Anime Hub (Dub Asli Jepang & Multi-Audio)';
+    s6.speed = '6 ms';
+    s6.quality = '1080p FHD (Audio Asli Jepang)';
   }
 
   // Canonical Server Ordering (Server 0, 1, 2, 3, 4, 5, 6)
@@ -925,12 +952,12 @@ export function ensureDirectHlsServer(
     if (s.isDirectHls || (s.id && s.id.includes('direct-m3u8')) || (s.name && s.name.toLowerCase().includes('server 0'))) return 0;
     const numMatch = (s.name || '').match(/Server (\d+)/i) || (s.id || '').match(/server[-_]?(\d+)/i);
     if (numMatch) return parseInt(numMatch[1], 10);
-    if ((s.id || '').includes('vidsrc') && !(s.id || '').includes('vcr')) return 1;
+    if ((s.id || '').includes('vidsrc') && !(s.id || '').includes('vcr') && !(s.id || '').includes('vidsrc-anime')) return 1;
     if ((s.id || '').includes('autoembed')) return 2;
     if ((s.id || '').includes('2embed')) return 3;
     if ((s.id || '').includes('multiembed')) return 4;
-    if ((s.id || '').includes('vidlink') || (s.id || '').includes('videasy') || (s.id || '').includes('smashy') || (s.name || '').toLowerCase().includes('indonesia')) return 5;
-    if ((s.id || '').includes('vcr')) return 6;
+    if ((s.id || '').includes('vidlink') || (s.id || '').includes('videasy') || (s.name || '').toLowerCase().includes('indonesia') || (s.name || '').toLowerCase().includes('server 5')) return 5;
+    if ((s.id || '').includes('vidora') || (s.id || '').includes('anime') || (s.name || '').toLowerCase().includes('server 6')) return 6;
     return 99;
   };
 
@@ -1034,22 +1061,29 @@ export function getDefaultServer(
   }
 
   // 2. KHUSUS Anime:
-  // DEFAULT UTAMA: Server 6 • VCR Anime (Dub Original Jepang & Multi-Audio)
-  // Alasan: Server 0 Direct HLS tidak menggunakan dub original Jepang, sedangkan Server 6 menyajikan audio asli Jepang
+  // DEFAULT UTAMA: Server 6 • Anime Hub (Dub Asli Jepang & Multi-Audio)
+  // Alasan: Dioptimalkan secara khusus untuk anime dengan audio asli Jepang dan multi-sub
   if (isAnimeMedia(media)) {
-    const serverVcr = list.find((s) => {
+    const serverS6Anime = list.find((s) => {
       const id = (s.id || '').toLowerCase();
       const name = (s.name || '').toLowerCase();
-      return (id.includes('vcr') || name.includes('vcr') || name.includes('server 6') || name.includes('server-6')) && isUnlocked(s);
+      return (id.includes('vidora') || id.includes('anime') || id.includes('server 6') || name.includes('server 6') || name.includes('server-6')) && isUnlocked(s);
     });
-    if (serverVcr) return serverVcr;
+    if (serverS6Anime) return serverS6Anime;
 
-    const serverAnime = list.find((s) => {
+    const serverS3Anime = list.find((s) => {
       const id = (s.id || '').toLowerCase();
       const name = (s.name || '').toLowerCase();
-      return (id.includes('2embed') || name.includes('2embed') || name.includes('anime') || name.includes('asia') || name.includes('server 3')) && isUnlocked(s);
+      return (id.includes('2embed') || name.includes('2embed') || name.includes('asia') || name.includes('server 3')) && isUnlocked(s);
     });
-    if (serverAnime) return serverAnime;
+    if (serverS3Anime) return serverS3Anime;
+
+    const server1 = list.find((s) => {
+      const id = (s.id || '').toLowerCase();
+      const name = (s.name || '').toLowerCase();
+      return (id.includes('vidsrc') || name.includes('server 1') || name.includes('server-1')) && isUnlocked(s);
+    });
+    if (server1) return server1;
 
     const server2 = list.find((s) => {
       const id = (s.id || '').toLowerCase();
@@ -1190,20 +1224,14 @@ export function getServerBadgeInfo(
         color: 'text-cyan-300 bg-cyan-500/10 border-cyan-500/20',
       };
     }
-    if (id.includes('vcr') || name.includes('vcr') || name.includes('server 6')) {
-      return {
-        label: lang === 'en' ? '🎌 VCR Anime' : '🎌 VCR Anime',
-        color: 'text-rose-300 bg-rose-500/15 border-rose-500/30 font-semibold',
-      };
-    }
   }
 
   // 2. ANIME CINEMA: SPECIALIZED AUDIO AND DUBBING BADGES
   if (isAnime) {
-    if (id.includes('vcr') || name.includes('vcr') || name.includes('server 6')) {
+    if (id.includes('vidora') || id.includes('anime') || name.includes('server 6')) {
       return {
-        label: lang === 'en' ? '🇯🇵 Server 6 • VCR Anime (Default • Original Dub)' : '🇯🇵 Server 6 • VCR Anime (Default • Dub Original)',
-        color: 'text-rose-300 bg-rose-500/25 border-rose-500/50 font-bold shadow-sm ring-1 ring-rose-500/40',
+        label: lang === 'en' ? '🇯🇵 Server 6 • Anime Hub (Default • Original Dub)' : '🇯🇵 Server 6 • Anime Hub (Default • Dub Original)',
+        color: 'text-amber-300 bg-amber-500/25 border-amber-500/50 font-bold shadow-sm ring-1 ring-amber-500/40',
       };
     }
     if (id.includes('2embed') || name.includes('2embed')) {
@@ -1218,7 +1246,7 @@ export function getServerBadgeInfo(
         color: 'text-slate-400 bg-slate-500/10 border-slate-500/20',
       };
     }
-    if (id.includes('vidlink') || id.includes('videasy') || id.includes('vidsrc-pro') || id.includes('smashy') || name.includes('vidlink') || name.includes('videasy') || name.includes('server 5') || name.includes('indonesia')) {
+    if (id.includes('vidlink') || id.includes('videasy') || id.includes('vidsrc-pro') || name.includes('vidlink') || name.includes('videasy') || name.includes('server 5') || name.includes('indonesia')) {
       return {
         label: lang === 'en' ? '⚡ Fast Multi-Sub' : '⚡ Multi-Sub Cepat',
         color: 'text-cyan-300 bg-cyan-500/15 border-cyan-500/30 font-semibold',
@@ -1232,7 +1260,7 @@ export function getServerBadgeInfo(
     }
     if (id.includes('vidsrc') || name.includes('vidsrc')) {
       return {
-        label: lang === 'en' ? '🔥 Ultra Stable (Dub Eng)' : '🔥 Ultra Stabil (Dub Eng)',
+        label: lang === 'en' ? '🔥 Ultra Stable' : '🔥 Ultra Stabil',
         color: 'text-amber-300 bg-amber-500/10 border-amber-500/20',
       };
     }
@@ -1253,7 +1281,7 @@ export function getServerBadgeInfo(
     };
   }
 
-  if (id.includes('vidlink') || id.includes('videasy') || id.includes('vidsrc-pro') || id.includes('smashy') || name.includes('vidlink') || name.includes('videasy') || name.includes('server 5') || name.includes('indonesia')) {
+  if (id.includes('vidlink') || id.includes('videasy') || id.includes('vidsrc-pro') || name.includes('vidlink') || name.includes('videasy') || name.includes('server 5') || name.includes('indonesia')) {
     return {
       label: lang === 'en' ? '🇮🇩 Server Indonesia (Sub Indo)' : '🇮🇩 Server Indonesia (Sub Indo)',
       color: 'text-emerald-300 bg-emerald-500/15 border-emerald-500/30 font-semibold',
@@ -1281,10 +1309,10 @@ export function getServerBadgeInfo(
     };
   }
 
-  if (id.includes('vcr') || name.includes('vcr') || name.includes('server 6')) {
+  if (id.includes('vidora') || id.includes('anime') || name.includes('server 6')) {
     return {
-      label: lang === 'en' ? '🎌 VCR Anime' : '🎌 VCR Anime',
-      color: 'text-rose-300 bg-rose-500/15 border-rose-500/30 font-semibold',
+      label: lang === 'en' ? '🇯🇵 Anime Hub (Original JP Dub)' : '🇯🇵 Anime Hub (Dub Asli Jepang)',
+      color: 'text-amber-300 bg-amber-500/15 border-amber-500/30 font-semibold',
     };
   }
 

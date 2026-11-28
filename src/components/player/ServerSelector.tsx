@@ -41,7 +41,7 @@ export const ServerSelector: React.FC<ServerSelectorProps> = ({
   const isIndo = isIndonesianMedia(media);
   const isAnime = isAnimeMedia(media);
 
-  // Guarantee that Server 0 (Direct HLS), Server 5 (Server Indonesia), and Server 6 (VCR Anime) are ALWAYS present
+  // Guarantee that Server 0 (Direct HLS), Server 5 (Server Indonesia), and Server 6 (Anime Hub) are ALWAYS present
   const effectiveServers = useMemo(() => {
     return ensureDirectHlsServer(servers, media, currentEpisode);
   }, [servers, media, currentEpisode]);

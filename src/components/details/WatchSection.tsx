@@ -53,6 +53,7 @@ import {
   fetchFullMediaItem,
   fetchTrailerForMedia,
   fetchLogoForMedia,
+  searchTMDB,
 } from '../../services/tmdb';
 import {
   fetchAllPortalReviews,
@@ -87,7 +88,7 @@ interface WatchSectionProps {
 }
 
 export const WatchSection: React.FC<WatchSectionProps> = ({
-  media,
+  media: propMedia,
   resumeTime,
   resumeEpisodeId,
   onBack,
@@ -102,37 +103,108 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
   onOpenVpnNotice,
 }) => {
   const { isInWatchlist, toggleWatchlist, historyItems, toggleCompleted, recordWatch, continueWatching } = useWatchlist();
+  const [activeMedia, setActiveMedia] = useState<MediaItem>(propMedia);
+  const [isHydratingCast, setIsHydratingCast] = useState<boolean>(false);
+  const media = activeMedia;
+
   const isCompleted = Boolean(historyItems.find((h) => h.mediaId === media.id)?.completed);
   const { playClick, playHover, playSuccess } = useSound();
   const { t, language } = useLanguage();
   const { status: partyStatus, isHost, changeMedia } = useWatchParty();
   const displayTitle = getMediaTitle(media, language);
 
-  const [activeMedia, setActiveMedia] = useState<MediaItem>(media);
-
   useEffect(() => {
-    setActiveMedia(media);
-  }, [media]);
+    setActiveMedia(propMedia);
+  }, [propMedia]);
 
-  // If TV series has missing/empty seasons or episodes, asynchronously load full details
+  // If movie, series, or anime has missing/empty cast, generic director, or dummy 1-episode seasons,
+  // asynchronously hydrate full details (cast, director, country, runtime, seasons/episodes) from TMDB
   useEffect(() => {
     let isMounted = true;
-    const effectiveTmdbId = activeMedia.tmdbId || extractTmdbId(activeMedia) || (activeMedia.id && !isNaN(Number(activeMedia.id)) ? Number(activeMedia.id) : undefined);
-    if (
-      activeMedia.type !== 'movie' &&
-      effectiveTmdbId &&
-      (!activeMedia.seasons || !activeMedia.seasons.some((s) => s.episodes && s.episodes.length > 0))
-    ) {
-      fetchFullMediaItem(effectiveTmdbId, 'tv').then((full) => {
-        if (isMounted && full) {
-          setActiveMedia(full);
+    const effectiveTmdbId =
+      propMedia.tmdbId ||
+      extractTmdbId(propMedia) ||
+      (propMedia.id && !isNaN(Number(propMedia.id)) ? Number(propMedia.id) : undefined);
+
+    const needsCastOrCredits =
+      !propMedia.cast ||
+      propMedia.cast.length === 0 ||
+      !propMedia.director ||
+      propMedia.director === 'Kreator Sinematik' ||
+      propMedia.director === 'Various' ||
+      propMedia.director === 'Studio Produksi';
+
+    const needsSeriesEpisodes =
+      propMedia.type !== 'movie' &&
+      (!propMedia.seasons ||
+        !propMedia.seasons.some((s) => s.episodes && s.episodes.length > 0) ||
+        (propMedia.seasons.length === 1 &&
+          propMedia.seasons[0].episodes?.length === 1 &&
+          propMedia.seasons[0].episodes[0].title === 'Episode 1'));
+
+    if (needsCastOrCredits || needsSeriesEpisodes) {
+      if (needsCastOrCredits) setIsHydratingCast(true);
+      const tmdbMediaType = propMedia.type === 'movie' ? 'movie' : 'tv';
+
+      const applyFullMedia = (full: MediaItem) => {
+        if (!isMounted || !full) return;
+        setActiveMedia((prev) => ({
+          ...prev,
+          ...full,
+          id: prev.id || full.id,
+          cast: full.cast && full.cast.length > 0 ? full.cast : prev.cast,
+          director: full.director && full.director !== 'Kreator Sinematik' ? full.director : prev.director,
+          country: full.country && full.country !== 'Internasional' ? full.country : prev.country,
+          seasons:
+            full.seasons && full.seasons.some((s) => s.episodes && s.episodes.length > 0)
+              ? full.seasons
+              : prev.seasons,
+        }));
+      };
+
+      const hydrateByTitleFallback = async () => {
+        if (!propMedia.title) return;
+        try {
+          const results = await searchTMDB(propMedia.title, 1, 'en');
+          const match =
+            results.find((r) => (propMedia.type === 'movie' ? r.mediaType === 'movie' : r.mediaType === 'tv')) ||
+            results[0];
+          if (match?.id) {
+            const fullByTitle = await fetchFullMediaItem(match.id, match.mediaType);
+            if (fullByTitle) applyFullMedia(fullByTitle);
+          }
+        } catch {
+          // ignore
         }
-      });
+      };
+
+      if (effectiveTmdbId && !String(propMedia.id || '').startsWith('anime-')) {
+        fetchFullMediaItem(effectiveTmdbId, tmdbMediaType)
+          .then(async (full) => {
+            if (full && full.cast && full.cast.length > 0) {
+              applyFullMedia(full);
+            } else {
+              if (full) applyFullMedia(full);
+              await hydrateByTitleFallback();
+            }
+          })
+          .catch(() => hydrateByTitleFallback())
+          .finally(() => {
+            if (isMounted) setIsHydratingCast(false);
+          });
+      } else {
+        hydrateByTitleFallback().finally(() => {
+          if (isMounted) setIsHydratingCast(false);
+        });
+      }
+    } else {
+      setIsHydratingCast(false);
     }
+
     return () => {
       isMounted = false;
     };
-  }, [activeMedia.id, activeMedia.type, activeMedia.tmdbId]);
+  }, [propMedia.id, propMedia.type, propMedia.tmdbId]);
 
   // Helper to find an episode across seasons by id or season/episode numbers
   const findEpisode = (seasons: Season[] | undefined, epId?: string, sNum?: number, epNum?: number): Episode | undefined => {
@@ -1990,37 +2062,76 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
                     {language === 'en' ? 'Click cast to view filmography' : 'Klik pemeran untuk lihat filmografi'}
                   </span>
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5">
-                  {media.cast.map((c) => (
-                    <button
-                      key={c.name}
-                      onClick={() => handleOpenCuration({ type: 'cast', name: c.name, avatar: c.avatar, role: c.role })}
-                      onMouseEnter={playHover}
-                      className="group flex flex-col items-center text-center p-3 rounded-2xl bg-white/[0.02] border border-white/[0.05] hover:border-brand-gold/50 hover:bg-white/[0.04] hover:shadow-glow-gold/15 hover:-translate-y-0.5 transition-all duration-300 cursor-pointer"
-                      title={language === 'en' ? `Explore filmography of ${c.name}` : `Lihat filmografi ${c.name}`}
-                    >
-                      <div className="relative mb-2.5">
-                        <img
-                          src={c.avatar}
-                          alt={c.name}
-                          className="w-14 h-14 rounded-full object-cover border border-white/10 group-hover:border-brand-gold/70 shadow-md group-hover:scale-105 transition-all duration-300"
-                        />
-                        <div className="absolute inset-0 rounded-full bg-brand-gold/15 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                          <Film className="w-4 h-4 text-brand-gold drop-shadow" />
-                        </div>
+                {(() => {
+                  const effectiveCast =
+                    media.cast && media.cast.length > 0
+                      ? media.cast
+                      : imdbData?.actors && imdbData.actors !== 'N/A'
+                      ? imdbData.actors
+                          .split(',')
+                          .map((n) => n.trim())
+                          .filter(Boolean)
+                          .map((actorName) => ({
+                            name: actorName,
+                            role: language === 'en' ? 'Main Cast' : 'Pemeran Utama',
+                            avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(actorName)}&background=1f1215&color=ff4d57&bold=true&size=240`,
+                          }))
+                      : [];
+
+                  if (isHydratingCast && effectiveCast.length === 0) {
+                    return (
+                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5">
+                        {[...Array(6)].map((_, idx) => (
+                          <div
+                            key={idx}
+                            className="flex flex-col items-center text-center p-3 rounded-2xl bg-white/[0.02] border border-white/[0.05] animate-pulse"
+                          >
+                            <div className="w-14 h-14 rounded-full bg-white/10 mb-2.5" />
+                            <div className="h-3 w-20 bg-white/10 rounded mb-1.5" />
+                            <div className="h-2.5 w-14 bg-white/[0.06] rounded" />
+                          </div>
+                        ))}
                       </div>
-                      <div className="font-medium text-xs text-white group-hover:text-brand-champagne truncate w-full transition-colors">
-                        {c.name}
-                      </div>
-                      <div className="text-[11px] text-slate-400 truncate w-full font-light mt-0.5">
-                        {c.role}
-                      </div>
-                      <span className="text-[9px] font-mono text-brand-gold/80 opacity-0 group-hover:opacity-100 transition-opacity mt-1">
-                        {language === 'en' ? 'Filmography ↗' : 'Filmografi ↗'}
-                      </span>
-                    </button>
-                  ))}
-                </div>
+                    );
+                  }
+
+                  return (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5">
+                      {effectiveCast.map((c) => (
+                        <button
+                          key={c.name}
+                          onClick={() => handleOpenCuration({ type: 'cast', name: c.name, avatar: c.avatar, role: c.role })}
+                          onMouseEnter={playHover}
+                          className="group flex flex-col items-center text-center p-3 rounded-2xl bg-white/[0.02] border border-white/[0.05] hover:border-[#E50914]/50 hover:bg-white/[0.04] hover:shadow-glow-red/15 hover:-translate-y-0.5 transition-all duration-300 cursor-pointer"
+                          title={language === 'en' ? `Explore filmography of ${c.name}` : `Lihat filmografi ${c.name}`}
+                        >
+                          <div className="relative mb-2.5">
+                            <img
+                              src={c.avatar}
+                              alt={c.name}
+                              onError={(e) => {
+                                (e.currentTarget as HTMLImageElement).src = `https://ui-avatars.com/api/?name=${encodeURIComponent(c.name || 'Actor')}&background=1f1215&color=ff4d57&bold=true&size=240`;
+                              }}
+                              className="w-14 h-14 rounded-full object-cover border border-white/10 group-hover:border-[#E50914]/70 shadow-md group-hover:scale-105 transition-all duration-300"
+                            />
+                            <div className="absolute inset-0 rounded-full bg-[#E50914]/15 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                              <Film className="w-4 h-4 text-[#ff4d57] drop-shadow" />
+                            </div>
+                          </div>
+                          <div className="font-medium text-xs text-white group-hover:text-[#ff4d57] truncate w-full transition-colors">
+                            {c.name}
+                          </div>
+                          <div className="text-[11px] text-slate-400 truncate w-full font-light mt-0.5">
+                            {c.role}
+                          </div>
+                          <span className="text-[9px] font-mono text-[#ff4d57]/80 opacity-0 group-hover:opacity-100 transition-opacity mt-1">
+                            {language === 'en' ? 'Filmography ↗' : 'Filmografi ↗'}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  );
+                })()}
               </div>
             </div>
           )}
