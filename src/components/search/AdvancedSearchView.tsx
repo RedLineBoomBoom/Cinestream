@@ -148,6 +148,22 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
         }),
       },
       {
+        id: 'preset-anime-ecchi',
+        labelId: '🔞 Anime Ecchi',
+        labelEn: '🔞 Anime Ecchi',
+        icon: 'Sparkles',
+        apply: () => ({
+          mediaType: 'anime-ecchi',
+          countries: ['JP'],
+          sortBy: 'popularity',
+          genres: [],
+          quality: 'all',
+          seriesStatus: 'all',
+          year: 'all',
+          minRating: 0,
+        }),
+      },
+      {
         id: 'preset-kdrama',
         labelId: '🇰🇷 K-Drama Pilihan',
         labelEn: '🇰🇷 Curated K-Drama',
@@ -561,6 +577,7 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
                   { id: 'movie', label: language === 'en' ? 'Movie' : 'Film' },
                   { id: 'series', label: language === 'en' ? 'Series' : 'Serial' },
                   { id: 'anime', label: 'Anime' },
+                  { id: 'anime-ecchi', label: '🔞 Anime Ecchi' },
                   { id: 'drama', label: 'Drama' },
                 ].map((tItem) => {
                   const active = mediaType === tItem.id;
@@ -817,10 +834,14 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#E50914]/15 border border-[#E50914]/30 text-xs text-red-200">
                   <span>
                     {language === 'en' ? 'Type' : 'Tipe'}:{' '}
-                    {mediaType === 'movie'
+                    {mediaType === 'anime-ecchi'
+                      ? '🔞 Anime Ecchi'
+                      : mediaType === 'movie'
                       ? language === 'en' ? 'Movie' : 'Film'
                       : mediaType === 'series'
                       ? language === 'en' ? 'Series' : 'Serial'
+                      : mediaType === 'anime'
+                      ? 'Anime'
                       : mediaType.toUpperCase()}
                   </span>
                   <X

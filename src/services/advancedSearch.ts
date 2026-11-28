@@ -19,7 +19,7 @@ const IMAGE_BASE_ORIGINAL = 'https://image.tmdb.org/t/p/original';
 const NON_LATIN_REGEX = /[^\u0000-\u024F\u1E00-\u1EFF\s\d\p{P}\p{S}\u200B-\u200F\uFEFF]/u;
 
 export type SortOption = 'popularity' | 'release_date' | 'rating' | 'title' | 'latest';
-export type MediaTypeFilter = 'all' | 'movie' | 'series' | 'anime' | 'drama';
+export type MediaTypeFilter = 'all' | 'movie' | 'series' | 'anime' | 'anime-ecchi' | 'drama';
 export type SeriesStatusFilter = 'all' | 'ongoing' | 'completed';
 
 export interface AdvancedFilterCriteria {
@@ -60,6 +60,7 @@ export const ADVANCED_GENRES: FilterGenreItem[] = [
   { id: 'crime', tmdbId: 80, nameId: 'Kriminal', nameEn: 'Crime', icon: '🕵️' },
   { id: 'documentary', tmdbId: 99, nameId: 'Dokumenter', nameEn: 'Documentary', icon: '📽️' },
   { id: 'drama', tmdbId: 18, nameId: 'Drama', nameEn: 'Drama', icon: '🎭' },
+  { id: 'ecchi', tmdbId: 195669, nameId: 'Ecchi (Anime 18+)', nameEn: 'Ecchi (Anime 18+)', icon: '🔞' },
   { id: 'family', tmdbId: 10751, nameId: 'Keluarga', nameEn: 'Family', icon: '👨‍👩‍👧‍👦' },
   { id: 'fantasy', tmdbId: 14, nameId: 'Fantasi', nameEn: 'Fantasy', icon: '🧙' },
   { id: 'history', tmdbId: 36, nameId: 'Sejarah', nameEn: 'History', icon: '🏛️' },
@@ -191,6 +192,14 @@ function filterLocalCatalog(items: MediaItem[], criteria: AdvancedFilterCriteria
       if (criteria.mediaType === 'movie' && item.type !== 'movie') return false;
       if (criteria.mediaType === 'series' && item.type !== 'series') return false;
       if (criteria.mediaType === 'anime' && item.type !== 'anime') return false;
+      if (criteria.mediaType === 'anime-ecchi') {
+        if (item.type !== 'anime') return false;
+        const genres = (item.genres || []).map((g) => g.toLowerCase());
+        const isEcchi =
+          genres.some((g) => g.includes('ecchi') || g.includes('etchi')) ||
+          (item.synopsis || '').toLowerCase().includes('ecchi');
+        if (!isEcchi) return false;
+      }
       if (criteria.mediaType === 'drama' && item.type !== 'drama') return false;
     }
 
@@ -309,18 +318,33 @@ export async function searchAdvanced(
     latest: 'first_air_date.desc',
   };
 
+  // Check if Ecchi filter is explicitly requested (via dedicated tab or genre tag)
+  const isEcchiRequested =
+    criteria.mediaType === 'anime-ecchi' ||
+    criteria.genres.some((g) => g.toLowerCase().includes('ecchi') || g.toLowerCase().includes('etchi'));
+
   // Convert selected genre names to TMDB genre IDs
   const genreIds: number[] = [];
   for (const gName of criteria.genres) {
+    if (gName.toLowerCase().includes('ecchi') || gName.toLowerCase().includes('etchi')) {
+      continue;
+    }
     const found = ADVANCED_GENRES.find(
       (ag) => ag.nameEn.toLowerCase() === gName.toLowerCase() || ag.nameId.toLowerCase() === gName.toLowerCase()
     );
     if (found) {
-      genreIds.push(found.tmdbId);
+      if (found.id !== 'ecchi') {
+        genreIds.push(found.tmdbId);
+      }
     } else {
       const resolved = GENRE_NAME_TO_ID[gName.toLowerCase()];
       if (resolved) genreIds.push(resolved);
     }
+  }
+
+  // When Ecchi is requested, ensure Animation (16) is present
+  if (isEcchiRequested && !genreIds.includes(16)) {
+    genreIds.unshift(16);
   }
 
   const withGenres = genreIds.length > 0 ? genreIds.join(',') : undefined;
@@ -366,11 +390,14 @@ export async function searchAdvanced(
 
   // Determine what to query: movie, tv, or both
   const shouldQueryMovie =
-    criteria.mediaType === 'all' || criteria.mediaType === 'movie';
+    criteria.mediaType === 'all' ||
+    criteria.mediaType === 'movie' ||
+    criteria.mediaType === 'anime-ecchi';
   const shouldQueryTv =
     criteria.mediaType === 'all' ||
     criteria.mediaType === 'series' ||
     criteria.mediaType === 'anime' ||
+    criteria.mediaType === 'anime-ecchi' ||
     criteria.mediaType === 'drama';
 
   const fetchedItems: MediaItem[] = [];
@@ -408,8 +435,12 @@ export async function searchAdvanced(
       // TMDB Discover Movie
       if (shouldQueryMovie) {
         let movieUrl = `${BASE_URL}/discover/movie?api_key=${apiKey}&language=${tmdbLang}&sort_by=${tmdbSortMap[criteria.sortBy]}&page=${page}&include_image_language=${lang},null,en`;
-        if (withGenres) movieUrl += `&with_genres=${withGenres}`;
-        if (withCountries) movieUrl += `&with_origin_country=${withCountries}`;
+        if (isEcchiRequested) {
+          movieUrl += `&with_genres=${withGenres || '16'}&with_original_language=ja&with_keywords=195669|285672`;
+        } else {
+          if (withGenres) movieUrl += `&with_genres=${withGenres}`;
+          if (withCountries) movieUrl += `&with_origin_country=${withCountries}`;
+        }
         if (movieYearParam) movieUrl += movieYearParam;
         if (ratingParam) movieUrl += ratingParam;
         promises.push(
@@ -440,13 +471,17 @@ export async function searchAdvanced(
       // TMDB Discover TV
       if (shouldQueryTv) {
         let tvUrl = `${BASE_URL}/discover/tv?api_key=${apiKey}&language=${tmdbLang}&sort_by=${tmdbTvSortMap[criteria.sortBy]}&page=${page}&include_image_language=${lang},null,en`;
-        if (criteria.mediaType === 'anime') {
+        if (isEcchiRequested) {
+          tvUrl += `&with_genres=${withGenres || '16'}&with_original_language=ja&with_keywords=195669|285672`;
+        } else if (criteria.mediaType === 'anime') {
           tvUrl += `&with_genres=16&with_original_language=ja`;
         } else if (criteria.mediaType === 'drama') {
           tvUrl += `&with_origin_country=KR|JP|CN|TH`;
         }
-        if (withGenres && criteria.mediaType !== 'anime') tvUrl += `&with_genres=${withGenres}`;
-        if (withCountries && criteria.mediaType !== 'drama') tvUrl += `&with_origin_country=${withCountries}`;
+        if (!isEcchiRequested) {
+          if (withGenres && criteria.mediaType !== 'anime') tvUrl += `&with_genres=${withGenres}`;
+          if (withCountries && criteria.mediaType !== 'drama') tvUrl += `&with_origin_country=${withCountries}`;
+        }
         if (tvYearParam) tvUrl += tvYearParam;
         if (ratingParam) tvUrl += ratingParam;
         if (tvStatusParam) tvUrl += tvStatusParam;
@@ -589,10 +624,18 @@ export async function searchAdvanced(
 
         // Detect type
         let detectedType: MediaItem['type'] = isTv ? 'series' : 'movie';
-        if (item.original_language === 'ja' && (genres.includes('Animation') || item.genre_ids?.includes(16))) {
+        if (
+          isEcchiRequested ||
+          (item.original_language === 'ja' && (genres.includes('Animation') || item.genre_ids?.includes(16)))
+        ) {
           detectedType = 'anime';
         } else if (isTv && ['ko', 'ja', 'zh', 'th'].includes(item.original_language)) {
           detectedType = 'drama';
+        }
+
+        // Prominently attach Ecchi genre badge to the item
+        if (isEcchiRequested && !genres.some((g) => g.toLowerCase() === 'ecchi')) {
+          genres.unshift('Ecchi');
         }
 
         // Apply quality tag
