@@ -32,6 +32,14 @@ const RELEASE_HISTORY_DATA: ReleaseVersionEntry[] = [
         category: 'FIXED',
         items: [
           {
+            titleId: 'Sinkronisasi subtitle Bahasa Indonesia & anti-reset Server 2',
+            titleEn: 'Indonesian subtitle sync & anti-reset guard on Server 2',
+            descId:
+              'Memperbaiki format kode subtitle menjadi standar ISO 3 huruf (ind), mencegah timer menimpa pilihan bahasa pengguna, serta menyimpan preferensi subtitle secara persisten.',
+            descEn:
+              'Fixed subtitle language formatting to standard 3-letter ISO (ind), prevented synchronization timers from overwriting user selections, and persisted subtitle preferences across sessions.',
+          },
+          {
             titleId: 'Scroll halaman di atas video player & Podium Top 10',
             titleEn: 'Page scrolling over video player & Top 10 Podium',
             descId:
@@ -60,6 +68,14 @@ const RELEASE_HISTORY_DATA: ReleaseVersionEntry[] = [
       {
         category: 'NEW',
         items: [
+          {
+            titleId: 'Server 6 • Vidora Anime Hub (Audio Asli Jepang)',
+            titleEn: 'Server 6 • Vidora Anime Hub (Original Japanese Audio)',
+            descId:
+              'Server streaming khusus anime dengan prioritas audio original Jepang dan subtitle multi-bahasa lengkap tanpa dubbing asing yang tidak diinginkan.',
+            descEn:
+              'Dedicated anime streaming server prioritizing original Japanese voice tracks and rich multi-language subtitles without unwanted audio dubs.',
+          },
           {
             titleId: 'Arsitektur Grand Crimson & Obsidian Cinema',
             titleEn: 'Grand Crimson & Obsidian Cinema architecture',

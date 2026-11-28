@@ -1,8 +1,8 @@
 {
-  "version": "1.6.2",
-  "buildTime": 1795889396033,
-  "releaseDate": "2026-11-28T18:09:56.033Z",
-  "apkUrl": "/Cinestream-v1.6.2.apk",
+  "version": "1.6.3",
+  "buildTime": 1795890952655,
+  "releaseDate": "2026-11-28T18:35:52.655Z",
+  "apkUrl": "/Cinestream-v1.6.3.apk",
   "canonicalApkUrl": "/Cinestream.apk",
   "features": [
     "Universal Server 0 Direct HLS across all routes",

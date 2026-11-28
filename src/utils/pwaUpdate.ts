@@ -5,7 +5,7 @@
 
 import { Capacitor } from '@capacitor/core';
 
-export const APP_VERSION = '1.6.2';
+export const APP_VERSION = '1.6.3';
 export const UPDATE_AVAILABLE_EVENT = 'cinestream:sw-update-available';
 
 type UpdateCallback = (available: boolean, version?: string) => void;

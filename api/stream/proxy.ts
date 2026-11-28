@@ -168,7 +168,7 @@ export default async function handler(req: any, res: any) {
 
     const buildUpstreamHeaders = (ref: string) => {
       const h: Record<string, string> = {
-        'User-Agent': targetUrl.includes('opensubtitles.org') ? 'Cinestream v1.6.2' : USER_AGENT,
+        'User-Agent': targetUrl.includes('opensubtitles.org') ? 'Cinestream v1.6.3' : USER_AGENT,
         Referer: ref,
       };
       if (ref.includes('vixsrc.to')) {
