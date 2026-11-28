@@ -96,6 +96,19 @@ interface CinematicPlayerProps {
 
 export function appendSubtitleParams(rawUrl: string, lang: 'id' | 'en', autoPlay = false): string {
   if (!rawUrl || !rawUrl.startsWith('http')) return rawUrl;
+
+  // AutoEmbed strictly requires a clean path (/embed/movie/{id} or /embed/tv/{id}/{s}/{e}).
+  // Query parameters cause its backend va_src.php to reject the request with HTTP 400 "bad path".
+  // AutoEmbed communicates subtitle selection entirely via postMessage STORAGE_INIT / STORAGE_SET.
+  if (rawUrl.includes('autoembed.co') || rawUrl.includes('nextgencloudfabric.com')) {
+    try {
+      const parsed = new URL(rawUrl);
+      return parsed.origin + parsed.pathname;
+    } catch {
+      return rawUrl;
+    }
+  }
+
   // VidSrc supports clean routing and native sub_lang / autoplay flags;
   // pass clean targeted params and prevent query noise.
   if (rawUrl.includes('vidsrc.sh') || rawUrl.includes('vidsrc.to')) {
@@ -2271,18 +2284,41 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
     return () => window.removeEventListener('message', handleMessage);
   }, [media.id, currentEpisode?.id, handleEpisodeEnded, initialDuration, updateProgress]);
 
+  // Tracks user's active subtitle language preference for iframe embeds (AutoEmbed, NextGenCloudFabric, etc.)
+  const embedSubLangRef = useRef<string>(
+    typeof window !== 'undefined'
+      ? (localStorage.getItem('cinestream_embed_sub_lang') || (language === 'id' ? 'ind' : 'eng'))
+      : (language === 'id' ? 'ind' : 'eng')
+  );
+  const hasUserSelectedSubRef = useRef<boolean>(false);
+
+  // Reset explicit user override flag when changing media/episode/source so new player can auto-sync preferred sub
+  useEffect(() => {
+    hasUserSelectedSubRef.current = false;
+  }, [media.id, currentEpisode?.id, videoSource]);
+
   // Staged multi-protocol postMessage subtitle synchronization for embedded players
   useEffect(() => {
-    const targetTitle = language === 'id' ? 'Indonesian' : 'English';
-    const targetCode = language === 'id' ? 'id' : 'en';
+    const isId = language === 'id';
+    const targetTitle = isId ? 'Indonesian' : 'English';
+    const targetCode = isId ? 'id' : 'en';
+    const targetIso3 = isId ? 'ind' : 'eng';
+
+    // Prioritize saved user choice if available; fallback to current UI language ISO code
+    const currentIso3 = embedSubLangRef.current || targetIso3;
 
     const dispatchSubSync = () => {
       if (!iframeRef.current?.contentWindow) return;
+      // If user has actively chosen a subtitle track during playback, do not overwrite with app defaults
+      if (hasUserSelectedSubRef.current) return;
       const targetWin = iframeRef.current.contentWindow;
 
       const syncEvents = [
-        { type: 'STORAGE_SET', key: 'subtitleLang', value: targetTitle },
-        { type: 'STORAGE_INIT', data: { subtitleLang: targetTitle } },
+        // AutoEmbed (NextGenCloudFabric) ISO 639-2 protocol ('ind' for Indonesian, 'eng' for English)
+        { type: 'STORAGE_SET', key: 'subtitleLang', value: currentIso3 },
+        { type: 'STORAGE_INIT', data: { subtitleLang: currentIso3 } },
+
+        // Generic embed players using full titles or 2-letter codes
         { type: 'SET_SUBTITLE', lang: targetTitle, code: targetCode },
         { type: 'SET_SUBTITLE_LANG', lang: targetTitle, code: targetCode },
         { type: 'CHANGE_SUBTITLE', language: targetTitle, code: targetCode },
@@ -2318,19 +2354,34 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
     };
   }, [language, videoSource, isMiniPlayer]);
 
-  // Handle incoming storage handshake requests from iframe players
+  // Handle incoming storage handshake requests and user changes from iframe players
   useEffect(() => {
     const handleIncomingMessage = (e: MessageEvent) => {
       if (!e.data || typeof e.data !== 'object') return;
-      const targetTitle = language === 'id' ? 'Indonesian' : 'English';
+
+      // When the user changes subtitle track inside AutoEmbed or any embed player,
+      // preserve their preference and remember it so timers don't overwrite it
+      if (e.data.type === 'STORAGE_SET' && e.data.key === 'subtitleLang' && e.data.value) {
+        const selectedLang = String(e.data.value);
+        embedSubLangRef.current = selectedLang;
+        hasUserSelectedSubRef.current = true;
+        try {
+          localStorage.setItem('cinestream_embed_sub_lang', selectedLang);
+        } catch {}
+        return;
+      }
 
       if (e.data.type === 'STORAGE_GET_ALL' || e.data.type === 'PLAYER_READY' || e.data.event === 'ready') {
+        const isId = language === 'id';
+        const defaultIso3 = isId ? 'ind' : 'eng';
+        const activeIso3 = embedSubLangRef.current || defaultIso3;
+
         try {
           iframeRef.current?.contentWindow?.postMessage(
             {
               type: 'STORAGE_INIT',
               data: {
-                subtitleLang: targetTitle,
+                subtitleLang: activeIso3,
                 subSize: isMiniPlayer ? 'small' : 'medium',
                 captionSize: isMiniPlayer ? 'small' : 'medium',
               },
@@ -2341,7 +2392,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
             {
               type: 'STORAGE_SET',
               key: 'subtitleLang',
-              value: targetTitle,
+              value: activeIso3,
             },
             '*'
           );
@@ -4187,13 +4238,13 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                     className="hidden xl:flex items-center gap-1.5 bg-amber-950/80 border border-amber-500/40 text-amber-200 text-[10px] px-2.5 py-1 rounded-full backdrop-blur-md shadow-md cursor-help flex-shrink-0"
                     title={
                       language === 'en'
-                        ? 'Tip: Server 2 is an external fast mirror without custom subtitle selection. Use Server 0 or Server 5 for full Sub Indo support.'
-                        : 'Tips: Server 2 adalah mirror cepat tanpa pilihan subtitle kustom. Gunakan Server 0 atau Server 5 untuk Sub Indo lengkap.'
+                        ? 'Tip: Server 2 supports multi-language subtitles via the player CC button. Quality is automatically optimized by CDN.'
+                        : 'Tips: Server 2 mendukung subtitle multi-bahasa via tombol CC di dalam player. Kualitas dioptimalkan otomatis oleh CDN.'
                     }
                   >
                     <span>💡</span>
                     <span className="font-semibold text-amber-300">
-                      {language === 'en' ? 'Fast Mirror • Use S0/S5 for Sub Indo' : 'Mirror Cepat • Gunakan S0/S5 untuk Sub Indo'}
+                      {language === 'en' ? 'AutoEmbed • Sub Indo via Player CC' : 'AutoEmbed • Sub Indo via CC Player'}
                     </span>
                   </div>
                 )}
