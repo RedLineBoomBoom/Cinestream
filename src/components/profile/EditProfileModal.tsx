@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import {
   X,
@@ -16,12 +16,16 @@ import {
   Loader2,
   Calendar,
   Sparkles,
+  Globe,
+  Copy,
+  ShieldCheck,
 } from 'lucide-react';
 import { useUserProfile } from '../../context/UserProfileContext';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useSound } from '../../context/SoundContext';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
+import { isAdminUser } from '../../utils/admin';
 
 interface EditProfileModalProps {
   isOpen: boolean;
@@ -34,8 +38,11 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
   const { profile, activePalette, updateAccountDetails, checkUsernameCooldown } = useUserProfile();
   const { user, openAuthModal } = useAuth();
   const { language } = useLanguage();
-  const { playClick, playSuccess } = useSound();
+  const { playClick, playSuccess, playHover } = useSound();
 
+  const isAdmin = isAdminUser(user, profile as any);
+
+  const [activeTab, setActiveTab] = useState<'profile' | 'security'>('profile');
   const [name, setName] = useState(profile.name || '');
   const [username, setUsername] = useState(profile.username || '');
   const [newPassword, setNewPassword] = useState('');
@@ -46,10 +53,17 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [copiedUrl, setCopiedUrl] = useState(false);
 
   // Calculate username cooldown
   const cooldown = checkUsernameCooldown(profile.usernameLastChangedAt);
   const isUsernameLocked = !cooldown.allowed;
+
+  // Detect OAuth Google Provider
+  const isGoogleUser = Boolean(
+    user?.app_metadata?.provider === 'google' ||
+    (user?.app_metadata?.providers && Array.isArray(user.app_metadata.providers) && user.app_metadata.providers.includes('google'))
+  );
 
   // Sync state whenever modal opens or profile changes
   useEffect(() => {
@@ -63,7 +77,40 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
     }
   }, [isOpen, profile]);
 
+  // Real-time password strength calculation
+  const passwordStrength = useMemo(() => {
+    if (!newPassword) return { score: 0, label: '', color: 'bg-white/10' };
+    let score = 0;
+    if (newPassword.length >= 6) score += 1;
+    if (newPassword.length >= 9) score += 1;
+    if (/[A-Z]/.test(newPassword) && /[a-z]/.test(newPassword)) score += 1;
+    if (/[0-9]/.test(newPassword) && /[^A-Za-z0-9]/.test(newPassword)) score += 1;
+
+    switch (score) {
+      case 1:
+        return { score: 1, label: language === 'en' ? 'Weak' : 'Lemah', color: 'bg-red-500' };
+      case 2:
+        return { score: 2, label: language === 'en' ? 'Moderate' : 'Sedang', color: 'bg-amber-500' };
+      case 3:
+        return { score: 3, label: language === 'en' ? 'Good' : 'Kuat', color: 'bg-blue-500' };
+      case 4:
+        return { score: 4, label: language === 'en' ? 'Very Strong' : 'Sangat Kuat', color: 'bg-emerald-500' };
+      default:
+        return { score: 0, label: language === 'en' ? 'Too Short' : 'Terlalu Pendek', color: 'bg-slate-600' };
+    }
+  }, [newPassword, language]);
+
   if (!isOpen) return null;
+
+  const cleanHandle = (username || 'user').trim().toLowerCase().replace(/^@/, '');
+  const publicProfileUrl = `${typeof window !== 'undefined' ? window.location.origin : 'https://cinestream-nova.vercel.app'}/@${cleanHandle}`;
+
+  const handleCopyPublicUrl = () => {
+    playClick();
+    navigator.clipboard.writeText(publicProfileUrl);
+    setCopiedUrl(true);
+    setTimeout(() => setCopiedUrl(false), 2000);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -101,8 +148,8 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
         const nextDate = cooldown.nextAvailableDate ? cooldown.nextAvailableDate.toLocaleDateString() : '';
         setErrorMessage(
           language === 'en'
-            ? `Username can only be changed once per month (30 days). Try again in ${cooldown.daysRemaining} days${nextDate ? ` (${nextDate})` : ''}.`
-            : `Username hanya dapat diubah 1x per satu bulan (30 hari). Anda dapat mengubahnya kembali dalam ${cooldown.daysRemaining} hari${nextDate ? ` (${nextDate})` : ''}.`
+            ? `Username can only be changed once per month (30 days). Next available in ${cooldown.daysRemaining} days (${nextDate}).`
+            : `Username hanya dapat diubah 1x per satu bulan (30 hari). Anda dapat mengubahnya kembali dalam ${cooldown.daysRemaining} hari (${nextDate}).`
         );
         return;
       }
@@ -132,8 +179,8 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
         playSuccess();
         setSuccessMessage(
           newPassword
-            ? (language === 'en' ? 'Profile and password updated successfully!' : 'Profil dan kata sandi berhasil diperbarui!')
-            : (language === 'en' ? 'Profile updated successfully!' : 'Profil berhasil diperbarui!')
+            ? (language === 'en' ? 'Profile and credentials updated successfully!' : 'Profil dan kata sandi berhasil diperbarui!')
+            : (language === 'en' ? 'Profile identity updated successfully!' : 'Identitas profil berhasil diperbarui!')
         );
         setNewPassword('');
         setConfirmPassword('');
@@ -150,7 +197,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
 
   const modalContent = (
     <div
-      className="fixed inset-0 z-[10005] flex items-center justify-center p-3 xs:p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200 select-none"
+      className="fixed inset-0 z-[10005] flex items-center justify-center p-3 sm:p-5 bg-black/85 backdrop-blur-xl animate-in fade-in duration-200 select-none"
       onClick={(e) => {
         if (e.target === e.currentTarget && !isSaving) {
           playClick();
@@ -158,242 +205,67 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
         }
       }}
     >
+      {/* Executive Obsidian Card */}
       <div
-        className="relative w-full max-w-[480px] max-h-[92vh] rounded-3xl bg-[#121212] border border-white/15 shadow-2xl shadow-black/95 text-slate-100 flex flex-col overflow-hidden animate-in zoom-in-95 duration-200 select-text"
+        className="relative w-full max-w-[540px] max-h-[92vh] rounded-[28px] bg-gradient-to-b from-[#131318] via-[#0E0E12] to-[#0A0A0D] border border-white/15 shadow-[0_25px_70px_rgba(0,0,0,0.85)] text-slate-100 flex flex-col overflow-hidden animate-in zoom-in-95 duration-200 select-text ring-1 ring-white/10"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header with Palette Gradient Banner */}
-        <div className={`relative h-24 bg-gradient-to-r ${activePalette.gradient} p-4 flex items-start justify-between shrink-0 overflow-hidden`}>
-          <div className="absolute inset-0 bg-black/25" />
-          <div className="absolute -right-6 -top-6 w-32 h-32 rounded-full bg-white/10 blur-xl pointer-events-none" />
+        {/* Subtle Ambient Crimson Glow */}
+        <div className="absolute top-0 right-1/4 w-72 h-36 bg-red-600/15 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-10 left-10 w-48 h-48 bg-violet-600/10 rounded-full blur-3xl pointer-events-none" />
 
-          <div className="relative z-10 flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-black/40 backdrop-blur-md border border-white/20 flex items-center justify-center text-white">
-              <User className="w-4 h-4 text-white" />
-            </div>
-            <div>
-              <h2 className="text-sm font-bold text-white tracking-wide">
-                {language === 'en' ? 'Edit Profile & Security' : 'Edit Profil & Keamanan Akun'}
-              </h2>
-              <p className="text-[11px] text-white/80 font-mono">
-                {language === 'en' ? 'Full name, custom @username & password' : 'Nama lengkap, username kustom & kata sandi'}
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => {
-              playClick();
-              onClose();
-            }}
-            disabled={isSaving}
-            className="relative z-10 p-1.5 rounded-full bg-black/40 hover:bg-black/60 text-white/80 hover:text-white transition-all cursor-pointer border border-white/10 shadow-sm disabled:opacity-50"
-            title={language === 'en' ? 'Close' : 'Tutup'}
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-5 overflow-y-auto no-scrollbar space-y-5">
-          {/* Status alerts */}
-          {errorMessage && (
-            <div className="p-3.5 rounded-xl bg-red-950/40 border border-red-500/40 text-red-200 text-xs flex items-start gap-2.5 animate-in fade-in">
-              <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
-              <div className="leading-relaxed font-medium">{errorMessage}</div>
-            </div>
-          )}
-
-          {successMessage && (
-            <div className="p-3.5 rounded-xl bg-emerald-950/40 border border-emerald-500/40 text-emerald-200 text-xs flex items-start gap-2.5 animate-in fade-in">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-              <div className="leading-relaxed font-medium">{successMessage}</div>
-            </div>
-          )}
-
-          {/* Section 1: Full Name */}
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-200 flex items-center justify-between">
-              <span>{language === 'en' ? 'Full Name / Display Name' : 'Nama Lengkap / Nama Tampilan'}</span>
-              <span className="text-[10px] font-normal text-slate-400">{name.length}/50</span>
-            </label>
-            <div className="relative">
-              <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                maxLength={50}
-                placeholder={language === 'en' ? 'e.g. John Doe' : 'Contoh: Renaldy Maulana'}
-                className="w-full bg-white/[0.05] border border-white/10 rounded-xl pl-10 pr-3.5 py-2.5 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-[#E50914] transition-colors"
-                required
-              />
-            </div>
-            <p className="text-[10px] text-slate-400">
-              {language === 'en'
-                ? 'Your display name shown on reviews, watch parties, and public activity.'
-                : 'Nama yang muncul di kartu profil, ulasan, dan watch party Anda.'}
-            </p>
-          </div>
-
-          {/* Section 2: Custom Username (1x per month restriction) */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
-                <AtSign className="w-3.5 h-3.5 text-amber-400" />
-                <span>{language === 'en' ? 'Custom Username' : 'Username Kustom (@username)'}</span>
-              </label>
-
-              {/* Cooldown Status Badge */}
-              {isUsernameLocked ? (
-                <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-950/60 border border-amber-500/40 text-amber-300 text-[10px] font-mono font-semibold">
-                  <Lock className="w-3 h-3 text-amber-400" />
-                  <span>{cooldown.daysRemaining} {language === 'en' ? 'days left' : 'hari lagi'}</span>
+        {/* --- LUXURY HEADER --- */}
+        <div className="relative z-10 px-6 pt-6 pb-4 border-b border-white/[0.08] bg-white/[0.01] shrink-0">
+          <div className="flex items-center justify-between gap-4">
+            {/* Live Profile Visual + Identity */}
+            <div className="flex items-center gap-3.5 min-w-0">
+              {/* Elevated Dual-Ring Avatar Badge */}
+              <div
+                className={`w-13 h-13 rounded-2xl bg-gradient-to-br ${activePalette.gradient} p-0.5 ring-2 ring-white/15 shadow-xl shadow-black/60 flex items-center justify-center shrink-0 select-none`}
+              >
+                <div className="w-full h-full rounded-[14px] bg-black/30 backdrop-blur-sm flex items-center justify-center text-white">
+                  {profile.avatarType === 'monogram' ? (
+                    <span className="font-display font-black text-lg tracking-wider drop-shadow-md">
+                      {profile.initials || 'CS'}
+                    </span>
+                  ) : (
+                    <span className="text-2xl filter drop-shadow-md">
+                      {profile.emoji || '🍿'}
+                    </span>
+                  )}
                 </div>
-              ) : (
-                <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-950/60 border border-emerald-500/40 text-emerald-300 text-[10px] font-mono font-semibold">
-                  <Unlock className="w-3 h-3 text-emerald-400" />
-                  <span>{language === 'en' ? 'Available' : 'Dapat Diubah'}</span>
-                </div>
-              )}
-            </div>
-
-            <div className="relative">
-              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-mono text-xs font-bold">
-                @
-              </span>
-              <input
-                type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
-                maxLength={20}
-                disabled={isUsernameLocked}
-                placeholder="username_kustom"
-                className={`w-full bg-white/[0.05] border rounded-xl pl-8 pr-3.5 py-2.5 text-xs font-mono transition-colors ${
-                  isUsernameLocked
-                    ? 'border-white/5 text-slate-400 bg-white/[0.02] cursor-not-allowed'
-                    : 'border-white/10 text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-500'
-                }`}
-              />
-            </div>
-
-            {/* Cooldown info box */}
-            <div className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.07] text-[11px] leading-relaxed">
-              {isUsernameLocked ? (
-                <div className="flex items-start gap-2 text-amber-300/90">
-                  <Calendar className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
-                  <p>
-                    {language === 'en'
-                      ? `Username has already been updated. To prevent abuse, usernames can only be changed once every 30 days. You can change it again on ${cooldown.nextAvailableDate?.toLocaleDateString()} (${cooldown.daysRemaining} days remaining).`
-                      : `Username sudah pernah diubah. Sesuai kebijakan, username hanya dapat diubah 1x per satu bulan (30 hari). Anda dapat menggantinya kembali pada ${cooldown.nextAvailableDate?.toLocaleDateString()} (${cooldown.daysRemaining} hari lagi).`}
-                  </p>
-                </div>
-              ) : (
-                <div className="flex items-start gap-2 text-slate-300">
-                  <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
-                  <p>
-                    {language === 'en'
-                      ? 'Custom username format: 3-20 characters (a-z, 0-9, _). Note: You can only change your username once per month (every 30 days).'
-                      : 'Format username: 3-20 karakter (huruf kecil a-z, angka 0-9, garis bawah _). Perhatian: Username hanya dapat diubah 1x per satu bulan.'}
-                  </p>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Section 3: Password & Security */}
-          <div className="pt-2 border-t border-white/10 space-y-3">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
-                <KeyRound className="w-3.5 h-3.5 text-red-400" />
-                <span>{language === 'en' ? 'Account Password' : 'Kata Sandi Akun'}</span>
-              </label>
-
-              {user?.email && (
-                <span className="text-[10px] font-mono text-emerald-400 truncate max-w-[180px]">
-                  {user.email}
-                </span>
-              )}
-            </div>
-
-            {user ? (
-              <div className="space-y-2.5">
-                {/* New Password */}
-                <div className="relative">
-                  <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type={showNewPassword ? 'text' : 'password'}
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder={language === 'en' ? 'New password (min 6 chars, leave empty to keep)' : 'Kata sandi baru (min 6 karakter, kosongkan jika tidak ingin diubah)'}
-                    className="w-full bg-white/[0.05] border border-white/10 rounded-xl pl-10 pr-10 py-2.5 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-[#E50914] transition-colors"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowNewPassword(!showNewPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition-colors cursor-pointer"
-                  >
-                    {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-
-                {/* Confirm Password */}
-                {newPassword.length > 0 && (
-                  <div className="relative animate-in fade-in duration-200">
-                    <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                    <input
-                      type={showConfirmPassword ? 'text' : 'password'}
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      placeholder={language === 'en' ? 'Confirm new password' : 'Ulangi kata sandi baru'}
-                      className="w-full bg-white/[0.05] border border-white/10 rounded-xl pl-10 pr-10 py-2.5 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-[#E50914] transition-colors"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition-colors cursor-pointer"
-                    >
-                      {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
-                  </div>
-                )}
-
-                <p className="text-[10px] text-slate-400 leading-relaxed">
-                  {language === 'en'
-                    ? 'Leave password fields empty if you only want to update your name or custom username. If you logged in with Google, you can set a password here to enable email/password login as well.'
-                    : 'Biarkan kolom kata sandi kosong jika hanya ingin mengubah nama atau username. Jika Anda login dengan Google, mengatur kata sandi di sini memungkinkan Anda juga bisa login menggunakan email & kata sandi.'}
-                </p>
               </div>
-            ) : (
-              /* Guest Notice */
-              <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/10 space-y-2">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-300">
-                  <Shield className="w-4 h-4 text-amber-400" />
-                  <span>{language === 'en' ? 'Guest Profile (Local Only)' : 'Profil Tamu (Tersimpan Lokal)'}</span>
-                </div>
-                <p className="text-[11px] text-slate-400 leading-relaxed">
-                  {language === 'en'
-                    ? 'Sign in or register an account to protect your profile with a cloud password and sync your data across devices.'
-                    : 'Masuk atau daftarkan akun untuk mengaktifkan proteksi kata sandi dan mencadangkan data profil Anda ke cloud.'}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    playClick();
-                    onClose();
-                    openAuthModal('signin');
-                  }}
-                  className="py-1.5 px-3 rounded-lg bg-[#E50914] hover:bg-red-600 text-white text-xs font-bold transition-all cursor-pointer"
-                >
-                  {language === 'en' ? 'Sign In / Register' : 'Masuk / Daftar Akun'}
-                </button>
-              </div>
-            )}
-          </div>
 
-          {/* Action Buttons */}
-          <div className="pt-3 border-t border-white/10 flex items-center justify-end gap-2.5">
+              {/* Title & Live Status */}
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 mb-0.5">
+                  <span className="text-[10px] font-mono font-bold uppercase tracking-[0.15em] text-red-500 bg-red-500/10 px-2 py-0.5 rounded-full border border-red-500/20">
+                    Account Suite
+                  </span>
+                  {isAdmin ? (
+                    <span className="flex items-center gap-1 text-[10px] font-mono font-bold uppercase text-amber-300 bg-amber-500/15 px-2 py-0.5 rounded-full border border-amber-500/30">
+                      <Shield className="w-3 h-3 text-amber-400" />
+                      Admin
+                    </span>
+                  ) : user ? (
+                    <span className="flex items-center gap-1 text-[10px] font-mono font-bold uppercase text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
+                      <ShieldCheck className="w-3 h-3 text-emerald-400" />
+                      Verified
+                    </span>
+                  ) : (
+                    <span className="text-[10px] font-mono text-slate-400 bg-white/5 px-2 py-0.5 rounded-full border border-white/10">
+                      Guest
+                    </span>
+                  )}
+                </div>
+
+                <h2 className="text-base sm:text-lg font-bold text-white tracking-wide truncate max-w-[280px]">
+                  {language === 'en' ? 'Edit Profile & Security' : 'Edit Profil & Keamanan Akun'}
+                </h2>
+              </div>
+            </div>
+
+            {/* Close Button */}
             <button
               type="button"
               onClick={() => {
@@ -401,30 +273,407 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
                 onClose();
               }}
               disabled={isSaving}
-              className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-semibold transition-all cursor-pointer disabled:opacity-50"
+              className="p-2 rounded-full bg-white/[0.05] hover:bg-white/[0.12] text-slate-400 hover:text-white transition-all cursor-pointer border border-white/10 shrink-0 shadow-sm disabled:opacity-50"
+              title={language === 'en' ? 'Close' : 'Tutup'}
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* Luxury Segmented Tab Switcher */}
+          <div className="grid grid-cols-2 gap-1.5 p-1 mt-4 rounded-xl bg-white/[0.04] border border-white/[0.08] text-xs font-semibold">
+            <button
+              type="button"
+              onClick={() => {
+                playClick();
+                setActiveTab('profile');
+              }}
+              className={`flex items-center justify-center gap-2 py-2 rounded-lg transition-all cursor-pointer ${
+                activeTab === 'profile'
+                  ? 'bg-gradient-to-r from-red-600/30 via-red-600/20 to-transparent text-white font-bold border border-red-500/30 shadow-md shadow-red-950/40'
+                  : 'text-slate-400 hover:text-white hover:bg-white/[0.04]'
+              }`}
+            >
+              <User className="w-3.5 h-3.5 text-red-400" />
+              <span>{language === 'en' ? 'Public Identity' : 'Identitas Profil'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                playClick();
+                setActiveTab('security');
+              }}
+              className={`flex items-center justify-center gap-2 py-2 rounded-lg transition-all cursor-pointer ${
+                activeTab === 'security'
+                  ? 'bg-gradient-to-r from-red-600/30 via-red-600/20 to-transparent text-white font-bold border border-red-500/30 shadow-md shadow-red-950/40'
+                  : 'text-slate-400 hover:text-white hover:bg-white/[0.04]'
+              }`}
+            >
+              <KeyRound className="w-3.5 h-3.5 text-amber-400" />
+              <span>{language === 'en' ? 'Security & Password' : 'Keamanan & Sandi'}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* --- FORM CONTENT BODY --- */}
+        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto no-scrollbar p-6 space-y-5">
+          {/* Status Alerts */}
+          {errorMessage && (
+            <div className="p-4 rounded-2xl bg-red-950/50 border border-red-500/50 text-red-200 text-xs flex items-start gap-3 animate-in fade-in shadow-lg shadow-red-950/30">
+              <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+              <div className="leading-relaxed font-medium">{errorMessage}</div>
+            </div>
+          )}
+
+          {successMessage && (
+            <div className="p-4 rounded-2xl bg-emerald-950/50 border border-emerald-500/50 text-emerald-200 text-xs flex items-start gap-3 animate-in fade-in shadow-lg shadow-emerald-950/30">
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+              <div className="leading-relaxed font-medium">{successMessage}</div>
+            </div>
+          )}
+
+          {/* TAB 1: PUBLIC IDENTITY */}
+          {activeTab === 'profile' && (
+            <div className="space-y-5 animate-in fade-in duration-200">
+              {/* Field 1: Full Name / Display Name */}
+              <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-white/15 transition-all space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="text-[11px] font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+                    <User className="w-3.5 h-3.5 text-red-400" />
+                    <span>{language === 'en' ? 'Display Name' : 'Nama Tampilan Publik'}</span>
+                  </label>
+                  <span className="text-[10px] font-mono text-slate-500">
+                    {name.length}/50
+                  </span>
+                </div>
+
+                <div className="relative">
+                  <input
+                    type="text"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    maxLength={50}
+                    placeholder={language === 'en' ? 'Your full name...' : 'Contoh: Renaldy Maulana'}
+                    className="w-full bg-black/40 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-[#E50914] focus:ring-1 focus:ring-[#E50914] transition-all font-medium"
+                    required
+                  />
+                </div>
+
+                <p className="text-[10px] text-slate-400 leading-relaxed">
+                  {language === 'en'
+                    ? 'The primary name shown on your reviews, watch parties, community activity, and profile card.'
+                    : 'Nama utama yang tampil di ulasan, ruang watch party, dan kartu profil publik Anda.'}
+                </p>
+              </div>
+
+              {/* Field 2: Custom Username Handle (@handle) with 30-Day Cooldown Protection */}
+              <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-white/15 transition-all space-y-3">
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <label className="text-[11px] font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+                    <AtSign className="w-3.5 h-3.5 text-amber-400" />
+                    <span>{language === 'en' ? 'Custom Username Handle' : 'Username Kustom (@handle)'}</span>
+                  </label>
+
+                  {/* Cooldown Status Badge */}
+                  {isUsernameLocked ? (
+                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-950/60 border border-amber-500/40 text-amber-300 text-[10px] font-mono font-bold shadow-sm">
+                      <Lock className="w-3 h-3 text-amber-400" />
+                      <span>{language === 'en' ? `Locked (${cooldown.daysRemaining}d)` : `Terkunci (${cooldown.daysRemaining} hari)`}</span>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-950/60 border border-emerald-500/40 text-emerald-300 text-[10px] font-mono font-bold shadow-sm">
+                      <Unlock className="w-3 h-3 text-emerald-400" />
+                      <span>{language === 'en' ? 'Ready to Change' : 'Bisa Diubah'}</span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Handle Input with Stylized Prefix */}
+                <div className="relative">
+                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-amber-400 font-mono text-xs font-black select-none">
+                    @
+                  </span>
+                  <input
+                    type="text"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
+                    maxLength={20}
+                    disabled={isUsernameLocked}
+                    placeholder="username_kustom"
+                    className={`w-full bg-black/40 border rounded-xl pl-8 pr-3.5 py-2.5 text-xs font-mono transition-all ${
+                      isUsernameLocked
+                        ? 'border-white/5 text-slate-500 bg-black/60 cursor-not-allowed select-none'
+                        : 'border-white/10 text-white placeholder:text-slate-600 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500'
+                    }`}
+                  />
+                </div>
+
+                {/* Live Public URL Preview Pill */}
+                <div className="p-3 rounded-xl bg-black/40 border border-white/[0.08] flex items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Globe className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                    <span className="text-[11px] font-mono text-slate-300 truncate">
+                      cinestream-nova.vercel.app/<strong className="text-amber-400 font-bold">@{cleanHandle}</strong>
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleCopyPublicUrl}
+                    className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 hover:text-white text-[10px] font-semibold transition-all cursor-pointer shrink-0"
+                    title={language === 'en' ? 'Copy Profile Link' : 'Salin Tautan Profil'}
+                  >
+                    {copiedUrl ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                    <span>{copiedUrl ? (language === 'en' ? 'Copied' : 'Tersalin') : (language === 'en' ? 'Copy' : 'Salin')}</span>
+                  </button>
+                </div>
+
+                {/* Explanatory Policy Box */}
+                <div className="p-3.5 rounded-xl bg-white/[0.02] border border-white/[0.06] text-[11px] leading-relaxed">
+                  {isUsernameLocked ? (
+                    <div className="flex items-start gap-2.5 text-amber-300/90">
+                      <Calendar className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                      <p>
+                        {language === 'en'
+                          ? `Security Cooldown Active: Your username was recently updated. In accordance with system policy, handles can only be updated once per month (30 days). You may update it again on ${cooldown.nextAvailableDate?.toLocaleDateString()} (${cooldown.daysRemaining} days remaining).`
+                          : `Kebijakan Cooldown Aktif: Username Anda baru saja diperbarui. Sesuai standar keamanan sistem, username hanya dapat diubah 1x per satu bulan (30 hari). Anda dapat mengubahnya kembali pada ${cooldown.nextAvailableDate?.toLocaleDateString()} (${cooldown.daysRemaining} hari lagi).`}
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="flex items-start gap-2.5 text-slate-400">
+                      <Sparkles className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                      <p>
+                        {language === 'en'
+                          ? 'Handle Rules: 3 to 20 characters using lowercase letters, numbers, and underscores. Note: Once changed, this handle is locked for 30 days.'
+                          : 'Ketentuan Handle: 3 hingga 20 karakter berupa huruf kecil (a-z), angka (0-9), dan garis bawah (_). Perhatian: Setelah disimpan, username akan dikunci selama 30 hari.'}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 2: SECURITY & PASSWORD */}
+          {activeTab === 'security' && (
+            <div className="space-y-5 animate-in fade-in duration-200">
+              {/* Account Credentials Summary Card */}
+              <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/[0.08] space-y-3">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-bold text-slate-300 uppercase tracking-wider">
+                    {language === 'en' ? 'Account Credentials' : 'Kredensial Akun'}
+                  </span>
+                  {user?.email && (
+                    <span className="flex items-center gap-1 text-[11px] font-mono text-emerald-400">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                      Active Session
+                    </span>
+                  )}
+                </div>
+
+                <div className="p-3 rounded-xl bg-black/40 border border-white/[0.08] flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-white truncate">
+                      {user?.email || (language === 'en' ? 'Unauthenticated Guest' : 'Tamu Belum Terdaftar')}
+                    </div>
+                    <div className="text-[10px] text-slate-400 font-mono mt-0.5">
+                      {user?.id ? `UID: ${user.id.substring(0, 18)}...` : 'Local device profile'}
+                    </div>
+                  </div>
+
+                  {/* Provider Pill */}
+                  {isGoogleUser ? (
+                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 border border-white/20 text-white text-[10px] font-semibold shrink-0">
+                      <svg className="w-3.5 h-3.5" viewBox="0 0 24 24">
+                        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+                        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+                        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
+                        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
+                      </svg>
+                      <span>Google OAuth</span>
+                    </div>
+                  ) : user ? (
+                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-950/60 border border-red-500/30 text-red-300 text-[10px] font-semibold shrink-0">
+                      <KeyRound className="w-3 h-3 text-red-400" />
+                      <span>Email & Password</span>
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+
+              {/* Password Setting Fields */}
+              {user ? (
+                <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-white/15 transition-all space-y-3.5">
+                  <div className="flex items-center justify-between">
+                    <label className="text-[11px] font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+                      <KeyRound className="w-3.5 h-3.5 text-red-400" />
+                      <span>{language === 'en' ? 'Update Password' : 'Perbarui Kata Sandi'}</span>
+                    </label>
+                    <span className="text-[10px] text-slate-500">
+                      {language === 'en' ? 'Leave empty to keep' : 'Kosongkan jika tidak diubah'}
+                    </span>
+                  </div>
+
+                  {/* New Password Input */}
+                  <div className="relative">
+                    <KeyRound className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type={showNewPassword ? 'text' : 'password'}
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder={language === 'en' ? 'New password (min 6 characters)' : 'Kata sandi baru (min 6 karakter)'}
+                      className="w-full bg-black/40 border border-white/10 rounded-xl pl-10 pr-10 py-2.5 text-xs text-white placeholder:text-slate-600 focus:outline-none focus:border-[#E50914] focus:ring-1 focus:ring-[#E50914] transition-all font-mono"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowNewPassword(!showNewPassword)}
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition-colors cursor-pointer"
+                    >
+                      {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+
+                  {/* Password Strength Meter */}
+                  {newPassword.length > 0 && (
+                    <div className="space-y-1.5 animate-in fade-in duration-200">
+                      <div className="flex items-center justify-between text-[10px]">
+                        <span className="text-slate-400">{language === 'en' ? 'Strength:' : 'Kekuatan Sandi:'}</span>
+                        <span className={`font-bold font-mono ${passwordStrength.color.replace('bg-', 'text-')}`}>
+                          {passwordStrength.label}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-4 gap-1.5 h-1.5">
+                        {[1, 2, 3, 4].map((i) => (
+                          <div
+                            key={i}
+                            className={`rounded-full transition-all duration-300 ${
+                              passwordStrength.score >= i ? passwordStrength.color : 'bg-white/10'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Confirm Password Input */}
+                  {newPassword.length > 0 && (
+                    <div className="relative animate-in fade-in duration-200 pt-1">
+                      <KeyRound className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                      <input
+                        type={showConfirmPassword ? 'text' : 'password'}
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        placeholder={language === 'en' ? 'Confirm new password' : 'Ulangi kata sandi baru'}
+                        className="w-full bg-black/40 border border-white/10 rounded-xl pl-10 pr-10 py-2.5 text-xs text-white placeholder:text-slate-600 focus:outline-none focus:border-[#E50914] focus:ring-1 focus:ring-[#E50914] transition-all font-mono"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition-colors cursor-pointer"
+                      >
+                        {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Match Feedback */}
+                  {newPassword.length > 0 && confirmPassword.length > 0 && (
+                    <div className="flex items-center gap-1.5 text-[11px] font-medium pt-0.5">
+                      {newPassword === confirmPassword ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-emerald-400" />
+                          <span className="text-emerald-400">{language === 'en' ? 'Passwords match' : 'Kata sandi cocok'}</span>
+                        </>
+                      ) : (
+                        <>
+                          <X className="w-3.5 h-3.5 text-red-400" />
+                          <span className="text-red-400">{language === 'en' ? 'Passwords do not match' : 'Konfirmasi kata sandi belum cocok'}</span>
+                        </>
+                      )}
+                    </div>
+                  )}
+
+                  <p className="text-[10px] text-slate-400 leading-relaxed border-t border-white/[0.06] pt-2.5">
+                    {isGoogleUser
+                      ? (language === 'en'
+                          ? 'Pro-tip: Since you originally authenticated with Google, setting a password here allows you to log in with EITHER Google OR your email and password.'
+                          : 'Info Akun Google: Menyetel kata sandi di sini memungkinkan Anda untuk bisa masuk dengan Google MAUPUN dengan kombinasi email & kata sandi secara bebas.')
+                      : (language === 'en'
+                          ? 'Leave password fields empty if you only want to change your display name or custom username handle.'
+                          : 'Biarkan kolom kata sandi kosong jika hanya ingin mengubah nama tampilan atau username kustom.')}
+                  </p>
+                </div>
+              ) : (
+                /* Guest Prompt */
+                <div className="p-4 rounded-2xl bg-gradient-to-r from-red-600/15 via-rose-600/10 to-transparent border border-red-500/30 space-y-2.5">
+                  <div className="flex items-center gap-2 text-xs font-bold text-red-300">
+                    <Shield className="w-4 h-4 text-amber-400" />
+                    <span>{language === 'en' ? 'Cloud Security & Password Protection' : 'Proteksi Sandi & Keamanan Cloud'}</span>
+                  </div>
+                  <p className="text-[11px] text-slate-300 leading-relaxed">
+                    {language === 'en'
+                      ? 'You are currently using an unauthenticated Guest profile. Register or sign in with Google/Email to enable cloud password protection and sync your profile across devices.'
+                      : 'Anda saat ini menggunakan profil Tamu lokal. Masuk atau daftarkan akun agar dapat mengatur kata sandi cloud dan menyinkronkan profil Anda di semua perangkat.'}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playClick();
+                      onClose();
+                      openAuthModal('signin');
+                    }}
+                    className="py-2 px-4 rounded-xl bg-[#E50914] hover:bg-red-600 text-white text-xs font-bold tracking-wide shadow-md transition-all active:scale-95 cursor-pointer"
+                  >
+                    {language === 'en' ? 'Sign In / Register Account' : 'Masuk / Daftar Akun'}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </form>
+
+        {/* --- LUXURY PINNED FOOTER --- */}
+        <div className="relative z-10 px-6 py-4 border-t border-white/[0.08] bg-[#0C0C10]/95 backdrop-blur-md flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-1.5 text-[10px] text-slate-500 font-mono">
+            <Lock className="w-3 h-3 text-slate-600" />
+            <span className="hidden sm:inline">256-bit Encrypted Session</span>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                playClick();
+                onClose();
+              }}
+              disabled={isSaving}
+              className="px-4 py-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-slate-300 hover:text-white text-xs font-semibold transition-all cursor-pointer disabled:opacity-50"
             >
               {language === 'en' ? 'Cancel' : 'Batal'}
             </button>
 
             <button
-              type="submit"
+              type="button"
+              onClick={handleSubmit}
               disabled={isSaving}
-              className="px-5 py-2 rounded-xl bg-[#E50914] hover:bg-red-600 text-white text-xs font-bold flex items-center gap-2 shadow-lg shadow-red-950/40 transition-all cursor-pointer disabled:opacity-50 active:scale-95"
+              onMouseEnter={playHover}
+              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#E50914] via-[#D80813] to-[#B8060F] hover:from-red-600 hover:to-red-700 text-white text-xs font-bold flex items-center gap-2 shadow-xl shadow-red-950/60 ring-1 ring-red-400/30 transition-all cursor-pointer disabled:opacity-50 active:scale-95"
             >
               {isSaving ? (
                 <>
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>{language === 'en' ? 'Saving...' : 'Menyimpan...'}</span>
+                  <span>{language === 'en' ? 'Saving Changes...' : 'Menyimpan...'}</span>
                 </>
               ) : (
                 <>
-                  <Check className="w-3.5 h-3.5" />
+                  <Check className="w-3.5 h-3.5 stroke-[2.5]" />
                   <span>{language === 'en' ? 'Save Changes' : 'Simpan Perubahan'}</span>
                 </>
               )}
             </button>
           </div>
-        </form>
+        </div>
       </div>
     </div>
   );
