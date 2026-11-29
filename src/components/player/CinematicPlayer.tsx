@@ -36,6 +36,7 @@ import {
 } from 'lucide-react';
 import type { MediaItem, Server, Episode } from '../../types/media';
 import { formatTime, parseDurationToSeconds, formatServerName, formatServerQuality, formatHlsQualityLabel, getDefaultServer, ensureDirectHlsServer, extractTmdbId, isIndonesianMedia, isAnimeMedia, isHentaiMedia, getLocalizedEpisodeTitle } from '../../utils/formatters';
+import { HENTAI_CATALOG_REGISTRY, generateHentaiSlug } from '../../services/hentaiEmbedResolver';
 import { useWatchlist } from '../../context/WatchlistContext';
 import { useSound } from '../../context/SoundContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -501,6 +502,28 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
   const isIndo = isIndonesianMedia(media);
   const isAnime = isAnimeMedia(media);
   const isHentai = isHentaiMedia(media);
+  const [hentaiIframeOverride, setHentaiIframeOverride] = useState<boolean>(false);
+
+  // Reset iframe override when media or episode changes
+  useEffect(() => {
+    setHentaiIframeOverride(false);
+  }, [media.id, currentEpisode?.id]);
+
+  const hentaiTargetUrls = useMemo(() => {
+    if (!isHentai) return null;
+    const cleanT = (media.title || '').replace(/\([^)]*\)/g, '').trim();
+    const fallbackSlug = generateHentaiSlug(cleanT);
+    const tmdbNum = media.tmdbId ? String(media.tmdbId).replace(/^tmdb-(?:movie|tv|series)-/i, '') : '';
+    const entry = tmdbNum ? HENTAI_CATALOG_REGISTRY[tmdbNum] : undefined;
+    const slug = entry?.slug || fallbackSlug;
+    const epNum = currentEpisode?.episodeNumber || 1;
+    return {
+      hentaiHavenUrl: `https://hentaihaven.xxx/watch/${slug}/episode-${epNum}/`,
+      hentaiHavenMirrorUrl: `https://hentaihaven.red/watch/${slug}/episode-${epNum}/`,
+      hanimeUrl: `https://hanime.tv/videos/hentai/${entry?.slug || slug}-${epNum}`,
+      spankbangUrl: `https://spankbang.com/s/${encodeURIComponent(cleanT)}+episode+${epNum}/?o=all`,
+    };
+  }, [isHentai, media.title, media.tmdbId, currentEpisode?.episodeNumber]);
 
   // Available servers for failover and quick switching
   const rawAvailableServers = servers || currentEpisode?.servers || media.servers || [activeServer];
@@ -4591,45 +4614,158 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
             onTouchEnd={handleScreenTouchEnd}
           />
 
-          {/* Cinema Dark Loading Placeholder (Prevents White Blank Flash) */}
-          <div className="absolute inset-0 bg-[#070707] flex flex-col items-center justify-center pointer-events-none z-0">
-            <div className="relative flex items-center justify-center mb-3">
-              <div className="w-12 h-12 rounded-full border-2 border-brand-red/20 border-t-brand-red animate-spin" />
-              <span className="absolute text-lg">🎬</span>
-            </div>
-            <p className="text-xs font-sans font-medium text-slate-400 tracking-wide">
-              {language === 'en' ? 'Connecting Secure Cinema Stream...' : 'Menghubungkan Pemutar Sinema...'}
-            </p>
-          </div>
+          {isHentai && !hentaiIframeOverride ? (
+            <div className="absolute inset-0 z-20 bg-cinema-950 overflow-y-auto overflow-x-hidden flex flex-col items-center justify-center p-4 sm:p-6 text-center select-none animate-in fade-in duration-300">
+              {/* Backdrop image with blur & gradient */}
+              <div
+                className="absolute inset-0 bg-cover bg-center filter blur-md opacity-25 scale-105 pointer-events-none"
+                style={{ backgroundImage: `url(${media.backdrop || media.poster})` }}
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/90 to-black/70 pointer-events-none" />
 
-          <iframe
-            ref={iframeRef}
-            key={videoSource}
-            src={isSleeping ? 'about:blank' : videoSource}
-            title={media.title}
-            className={`border-0 z-10 absolute top-0 left-0 bg-[#070707] ${isMiniPlayer ? '' : 'w-full h-full'} ${
-              isResizing || isDraggingPlayer || isPageScrolling ? 'pointer-events-none' : ''
-            }`}
-            style={{
-              backgroundColor: '#070707',
-              colorScheme: 'dark',
-              ...(isMiniPlayer
-                ? {
-                    width: `${baseMiniWidth}px`,
-                    height: `${baseMiniHeight}px`,
-                    transform: `scale(${miniScale})`,
-                    transformOrigin: 'top left',
-                    pointerEvents: isResizing || isDraggingPlayer ? 'none' : 'auto',
-                  }
-                : undefined),
-            }}
-            allow="accelerometer *; autoplay *; clipboard-write *; encrypted-media *; gyroscope *; picture-in-picture *; web-share *; fullscreen *"
-            allowFullScreen
-            // @ts-expect-error - vendor fullscreen attributes
-            webkitallowfullscreen="true"
-            mozallowfullscreen="true"
-            referrerPolicy={isHentai ? "no-referrer" : "origin"}
-          />
+              {/* Hub Card */}
+              <div className="relative z-10 max-w-xl w-full flex flex-col items-center gap-2.5 sm:gap-3.5 my-auto py-2">
+                {/* 18+ VIP Badge */}
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-pink-950/80 border border-pink-500/40 text-pink-400 text-[11px] font-sans font-bold tracking-wider uppercase shadow-[0_0_15px_rgba(236,72,153,0.3)]">
+                  <span>🔞</span>
+                  <span>VIP 18+ HENTAI HAVEN GATEWAY</span>
+                </div>
+
+                {/* Title & Episode */}
+                <div className="space-y-0.5">
+                  <h2 className="text-xl sm:text-2xl lg:text-3xl font-display font-black text-white tracking-wide uppercase drop-shadow-lg line-clamp-2">
+                    {media.title}
+                  </h2>
+                  <p className="text-xs sm:text-sm text-pink-200/90 font-sans font-semibold">
+                    {currentEpisode?.title || (currentEpisode ? `Episode ${currentEpisode.episodeNumber}` : media.originalTitle || '')}
+                  </p>
+                </div>
+
+                {/* Feature Pills */}
+                <div className="flex flex-wrap items-center justify-center gap-2 text-[10px] sm:text-[11px] font-sans text-slate-300">
+                  <span className="px-2.5 py-0.5 rounded-full bg-white/[0.06] border border-white/10">
+                    🇯🇵 Audio Asli Jepang
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-full bg-white/[0.06] border border-white/10">
+                    🇮🇩 Sub Indo & English
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-full bg-white/[0.06] border border-white/10">
+                    ✨ 1080p FHD High Bitrate
+                  </span>
+                </div>
+
+                {/* Primary Action Button: Hentai Haven Official */}
+                <div className="w-full max-w-md pt-1 space-y-2">
+                  <a
+                    href={hentaiTargetUrls?.hentaiHavenUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full flex items-center justify-center gap-2.5 py-3 sm:py-3.5 px-5 rounded-xl bg-gradient-to-r from-pink-600 via-rose-600 to-pink-600 hover:from-pink-500 hover:to-rose-500 text-white font-bold text-xs sm:text-sm tracking-wide shadow-lg shadow-pink-600/35 hover:shadow-pink-600/50 hover:scale-[1.01] active:scale-[0.99] transition-all cursor-pointer"
+                  >
+                    <Play className="w-4 h-4 sm:w-5 sm:h-5 fill-current" />
+                    <span>TONTON DI HENTAI HAVEN (TAB RESMI)</span>
+                    <ExternalLink className="w-4 h-4 ml-1 opacity-80" />
+                  </a>
+
+                  {/* Mirror Alternatives */}
+                  <div className="grid grid-cols-2 gap-2 text-xs">
+                    <a
+                      href={hentaiTargetUrls?.hanimeUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-white font-medium transition-all"
+                    >
+                      <span>📺 Hanime.tv</span>
+                      <ExternalLink className="w-3.5 h-3.5 opacity-70" />
+                    </a>
+                    <a
+                      href={hentaiTargetUrls?.hentaiHavenMirrorUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-white font-medium transition-all"
+                    >
+                      <span>🌐 Hentai Haven (.red)</span>
+                      <ExternalLink className="w-3.5 h-3.5 opacity-70" />
+                    </a>
+                  </div>
+                </div>
+
+                {/* Toggle to try embedded iframe */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    playClick();
+                    setHentaiIframeOverride(true);
+                  }}
+                  className="text-xs text-slate-400 hover:text-pink-300 underline underline-offset-4 transition-colors cursor-pointer"
+                >
+                  Coba putar di dalam frame player
+                </button>
+
+                {/* DNS / Anti-Blokir ISP Notice */}
+                <div className="text-[10px] sm:text-[11px] text-slate-400 font-sans leading-relaxed bg-white/[0.03] border border-white/10 rounded-lg p-2 sm:p-2.5 max-w-md text-left">
+                  <span className="text-amber-400 font-semibold">💡 Info Penting:</span> Server Hentai Haven memproteksi halamannya dengan <em>X-Frame-Options: SAMEORIGIN</em> (memblokir iframe) & diblokir oleh ISP lokal. Gunakan tombol resmi di atas dan aktifkan <strong>DNS Cloudflare 1.1.1.1</strong> di peramban jika terblokir MyRepublic.
+                </div>
+              </div>
+            </div>
+          ) : (
+            <>
+              {isHentai && (
+                <div className="absolute top-3 left-3 z-40">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playClick();
+                      setHentaiIframeOverride(false);
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-pink-950/85 hover:bg-pink-900 border border-pink-500/40 text-pink-200 text-xs font-semibold flex items-center gap-1.5 transition-all shadow-lg backdrop-blur-md cursor-pointer"
+                  >
+                    <span>⬅️ Buka Hentai Haven Hub</span>
+                  </button>
+                </div>
+              )}
+
+              {/* Cinema Dark Loading Placeholder (Prevents White Blank Flash) */}
+              <div className="absolute inset-0 bg-[#070707] flex flex-col items-center justify-center pointer-events-none z-0">
+                <div className="relative flex items-center justify-center mb-3">
+                  <div className="w-12 h-12 rounded-full border-2 border-brand-red/20 border-t-brand-red animate-spin" />
+                  <span className="absolute text-lg">🎬</span>
+                </div>
+                <p className="text-xs font-sans font-medium text-slate-400 tracking-wide">
+                  {language === 'en' ? 'Connecting Secure Cinema Stream...' : 'Menghubungkan Pemutar Sinema...'}
+                </p>
+              </div>
+
+              <iframe
+                ref={iframeRef}
+                key={videoSource}
+                src={isSleeping ? 'about:blank' : videoSource}
+                title={media.title}
+                className={`border-0 z-10 absolute top-0 left-0 bg-[#070707] ${isMiniPlayer ? '' : 'w-full h-full'} ${
+                  isResizing || isDraggingPlayer || isPageScrolling ? 'pointer-events-none' : ''
+                }`}
+                style={{
+                  backgroundColor: '#070707',
+                  colorScheme: 'dark',
+                  ...(isMiniPlayer
+                    ? {
+                        width: `${baseMiniWidth}px`,
+                        height: `${baseMiniHeight}px`,
+                        transform: `scale(${miniScale})`,
+                        transformOrigin: 'top left',
+                        pointerEvents: isResizing || isDraggingPlayer ? 'none' : 'auto',
+                      }
+                    : undefined),
+                }}
+                allow="accelerometer *; autoplay *; clipboard-write *; encrypted-media *; gyroscope *; picture-in-picture *; web-share *; fullscreen *"
+                allowFullScreen
+                // @ts-expect-error - vendor fullscreen attributes
+                webkitallowfullscreen="true"
+                mozallowfullscreen="true"
+                referrerPolicy={isHentai ? "no-referrer" : "origin"}
+              />
+            </>
+          )}
         </div>
       ) : (
         <>
