@@ -518,7 +518,8 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
     Boolean(activeServer?.isHentai) ||
     isHentai ||
     (typeof videoSource === 'string' &&
-      (videoSource.includes('/embed/') ||
+      (videoSource.includes('/embed') ||
+        videoSource.includes('animeembed') ||
         videoSource.includes('autoembed') ||
         videoSource.includes('multiembed.mov') ||
         videoSource.includes('vidsrc') ||
@@ -4590,16 +4591,29 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
             onTouchEnd={handleScreenTouchEnd}
           />
 
+          {/* Cinema Dark Loading Placeholder (Prevents White Blank Flash) */}
+          <div className="absolute inset-0 bg-[#070707] flex flex-col items-center justify-center pointer-events-none z-0">
+            <div className="relative flex items-center justify-center mb-3">
+              <div className="w-12 h-12 rounded-full border-2 border-brand-red/20 border-t-brand-red animate-spin" />
+              <span className="absolute text-lg">🎬</span>
+            </div>
+            <p className="text-xs font-sans font-medium text-slate-400 tracking-wide">
+              {language === 'en' ? 'Connecting Secure Cinema Stream...' : 'Menghubungkan Pemutar Sinema...'}
+            </p>
+          </div>
+
           <iframe
             ref={iframeRef}
             key={videoSource}
             src={isSleeping ? 'about:blank' : videoSource}
             title={media.title}
-            className={`border-0 z-0 absolute top-0 left-0 ${isMiniPlayer ? '' : 'w-full h-full'} ${
+            className={`border-0 z-10 absolute top-0 left-0 bg-[#070707] ${isMiniPlayer ? '' : 'w-full h-full'} ${
               isResizing || isDraggingPlayer || isPageScrolling ? 'pointer-events-none' : ''
             }`}
-            style={
-              isMiniPlayer
+            style={{
+              backgroundColor: '#070707',
+              colorScheme: 'dark',
+              ...(isMiniPlayer
                 ? {
                     width: `${baseMiniWidth}px`,
                     height: `${baseMiniHeight}px`,
@@ -4607,8 +4621,8 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                     transformOrigin: 'top left',
                     pointerEvents: isResizing || isDraggingPlayer ? 'none' : 'auto',
                   }
-                : undefined
-            }
+                : undefined),
+            }}
             allow="accelerometer *; autoplay *; clipboard-write *; encrypted-media *; gyroscope *; picture-in-picture *; web-share *; fullscreen *"
             allowFullScreen
             // @ts-expect-error - vendor fullscreen attributes
