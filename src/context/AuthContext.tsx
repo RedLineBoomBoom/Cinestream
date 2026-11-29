@@ -17,8 +17,8 @@ interface AuthContextType {
   isLoading: boolean;
   isConfigured: boolean;
   isAuthModalOpen: boolean;
-  authMode: 'signin' | 'signup' | 'forgot' | 'update-password';
-  openAuthModal: (mode?: 'signin' | 'signup' | 'forgot' | 'update-password') => void;
+  authMode: 'signin' | 'signup' | 'forgot' | 'update-password' | 'verify-otp';
+  openAuthModal: (mode?: 'signin' | 'signup' | 'forgot' | 'update-password' | 'verify-otp') => void;
   closeAuthModal: () => void;
   signInWithEmail: (email: string, password: string) => Promise<{ error: Error | null }>;
   signUpWithEmail: (
@@ -29,6 +29,11 @@ interface AuthContextType {
   signInWithGoogle: () => Promise<{ error: Error | null }>;
   resetPasswordForEmail: (email: string) => Promise<{ error: Error | null }>;
   updateUserPassword: (password: string) => Promise<{ error: Error | null }>;
+  verifyOtpForPasswordReset: (
+    email: string,
+    token: string,
+    newPassword: string
+  ) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
 }
 
@@ -39,7 +44,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [session, setSession] = useState<Session | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
-  const [authMode, setAuthMode] = useState<'signin' | 'signup' | 'forgot' | 'update-password'>('signin');
+  const [authMode, setAuthMode] = useState<
+    'signin' | 'signup' | 'forgot' | 'update-password' | 'verify-otp'
+  >('signin');
 
   useEffect(() => {
     if (!isSupabaseConfigured) {
@@ -73,7 +80,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, []);
 
-  const openAuthModal = (mode: 'signin' | 'signup' | 'forgot' | 'update-password' = 'signin') => {
+  const openAuthModal = (
+    mode: 'signin' | 'signup' | 'forgot' | 'update-password' | 'verify-otp' = 'signin'
+  ) => {
     setAuthMode(mode);
     setIsAuthModalOpen(true);
   };
@@ -152,6 +161,32 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const verifyOtpForPasswordReset = async (
+    email: string,
+    token: string,
+    newPassword: string
+  ) => {
+    try {
+      const { data, error: otpError } = await supabase.auth.verifyOtp({
+        email,
+        token: token.trim(),
+        type: 'recovery',
+      });
+      if (otpError) {
+        return { error: otpError };
+      }
+      if (!data.session && !data.user) {
+        return { error: new Error('Failed to verify OTP code.') };
+      }
+      const { error: updateError } = await supabase.auth.updateUser({
+        password: newPassword,
+      });
+      return { error: updateError };
+    } catch (err: unknown) {
+      return { error: err as Error };
+    }
+  };
+
   const signOut = async () => {
     await supabase.auth.signOut();
   };
@@ -172,6 +207,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         signInWithGoogle,
         resetPasswordForEmail,
         updateUserPassword,
+        verifyOtpForPasswordReset,
         signOut,
       }}
     >

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   X,
   Mail,
@@ -19,6 +19,7 @@ import {
   Type,
   Check,
   ShieldCheck,
+  RotateCw,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import {
@@ -51,6 +52,7 @@ export const AuthModal: React.FC = () => {
     signInWithGoogle,
     resetPasswordForEmail,
     updateUserPassword,
+    verifyOtpForPasswordReset,
   } = useAuth();
   const { updateProfile } = useUserProfile();
   const { language } = useLanguage();
@@ -62,6 +64,8 @@ export const AuthModal: React.FC = () => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [username, setUsername] = useState('');
+  const [otpCode, setOtpCode] = useState('');
+  const [resendCooldown, setResendCooldown] = useState(0);
 
   // UI Interactive States
   const [showPassword, setShowPassword] = useState(false);
@@ -81,6 +85,15 @@ export const AuthModal: React.FC = () => {
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   useBodyScrollLock(isAuthModalOpen);
+
+  // Countdown timer for 2FA OTP resend
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = setInterval(() => {
+      setResendCooldown((prev) => Math.max(0, prev - 1));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [resendCooldown]);
 
   // Active Selected Color Palette
   const selectedPalette = useMemo(() => {
@@ -102,6 +115,7 @@ export const AuthModal: React.FC = () => {
 
   const isSignUp = authMode === 'signup';
   const isForgot = authMode === 'forgot';
+  const isVerifyOtp = authMode === 'verify-otp';
   const isUpdatePassword = authMode === 'update-password';
 
   // Shuffle / Randomize Avatar & Color Persona
@@ -124,15 +138,47 @@ export const AuthModal: React.FC = () => {
     }
   };
 
-  const handleSwitchMode = (newMode: 'signin' | 'signup' | 'forgot' | 'update-password') => {
+  const handleSwitchMode = (
+    newMode: 'signin' | 'signup' | 'forgot' | 'update-password' | 'verify-otp'
+  ) => {
     playClick();
     setErrorMsg(null);
     setSuccessMsg(null);
     setPassword('');
     setConfirmPassword('');
+    setOtpCode('');
     setShowPassword(false);
     setShowConfirmPassword(false);
     openAuthModal(newMode);
+  };
+
+  const handleResendOtp = async () => {
+    if (resendCooldown > 0 || !email) return;
+    playClick();
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    setIsLoading(true);
+
+    try {
+      const { error } = await resetPasswordForEmail(email.trim());
+      if (error) {
+        setErrorMsg(error.message);
+      } else {
+        playSuccess();
+        setResendCooldown(60);
+        setSuccessMsg(
+          language === 'en'
+            ? 'A fresh 6-digit 2FA code has been sent to your email!'
+            : 'Kode 2FA 6-digit baru telah dikirim ke email Anda!'
+        );
+      }
+    } catch {
+      setErrorMsg(
+        language === 'en' ? 'Failed to resend 2FA code.' : 'Gagal mengirim ulang kode 2FA.'
+      );
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -140,7 +186,7 @@ export const AuthModal: React.FC = () => {
     setErrorMsg(null);
     setSuccessMsg(null);
 
-    // ── CASE 1: FORGOT PASSWORD (Send Recovery Link via Email) ──
+    // ── CASE 1: FORGOT PASSWORD (Send 2FA 6-Digit Code via Email) ──
     if (isForgot) {
       const rateCheck = checkRateLimit('auth_forgot_attempt', 3, 60000, 60000);
       if (!rateCheck.allowed) {
@@ -168,17 +214,20 @@ export const AuthModal: React.FC = () => {
         } else {
           resetRateLimit('auth_forgot_attempt');
           playSuccess();
+          setResendCooldown(60);
           setSuccessMsg(
             language === 'en'
-              ? 'Password recovery link has been sent! Please check your email inbox and spam folder.'
-              : 'Tautan pemulihan kata sandi telah dikirim! Silakan periksa kotak masuk atau folder spam email Anda.'
+              ? '6-digit 2FA security code has been sent to your email! Please enter the code below.'
+              : 'Kode keamanan 2FA 6-digit telah dikirim ke email Anda! Silakan masukkan kode di bawah.'
           );
+          // Transition directly to 2FA OTP verification screen!
+          openAuthModal('verify-otp');
         }
       } catch {
         setErrorMsg(
           language === 'en'
-            ? 'Failed to send recovery link. Please try again.'
-            : 'Gagal mengirim tautan pemulihan. Silakan coba lagi.'
+            ? 'Failed to send 2FA security code. Please try again.'
+            : 'Gagal mengirim kode keamanan 2FA. Silakan coba lagi.'
         );
       } finally {
         setIsLoading(false);
@@ -186,7 +235,75 @@ export const AuthModal: React.FC = () => {
       return;
     }
 
-    // ── CASE 2: UPDATE NEW PASSWORD (Triggered via Email Token) ──
+    // ── CASE 2: VERIFY 2FA 6-DIGIT OTP & SAVE NEW PASSWORD ──
+    if (isVerifyOtp) {
+      const rateCheck = checkRateLimit('auth_otp_attempt', 5, 60000, 60000);
+      if (!rateCheck.allowed) {
+        setErrorMsg(
+          language === 'en'
+            ? `Too many attempts. Please wait ${rateCheck.retryAfterSeconds} seconds.`
+            : `Terlalu banyak percobaan. Silakan tunggu ${rateCheck.retryAfterSeconds} detik.`
+        );
+        return;
+      }
+
+      const cleanOtp = otpCode.trim().replace(/\D/g, '');
+      if (cleanOtp.length !== 6) {
+        setErrorMsg(
+          language === 'en'
+            ? 'Please enter the complete 6-digit verification code.'
+            : 'Silakan masukkan 6 digit kode verifikasi dengan lengkap.'
+        );
+        return;
+      }
+
+      const passCheck = validatePassword(password, language);
+      if (!passCheck.isValid) {
+        setErrorMsg(passCheck.message || 'Password too weak');
+        return;
+      }
+
+      if (password !== confirmPassword) {
+        setErrorMsg(
+          language === 'en' ? 'Passwords do not match.' : 'Konfirmasi password tidak cocok.'
+        );
+        return;
+      }
+
+      setIsLoading(true);
+      try {
+        const { error } = await verifyOtpForPasswordReset(email.trim(), cleanOtp, password);
+        if (error) {
+          setErrorMsg(
+            language === 'en'
+              ? 'Invalid or expired 2FA code. Please check your email or request a new code.'
+              : 'Kode 2FA salah atau telah kedaluwarsa. Silakan periksa email Anda atau minta kode baru.'
+          );
+        } else {
+          resetRateLimit('auth_otp_attempt');
+          playSuccess();
+          setSuccessMsg(
+            language === 'en'
+              ? '2FA verified successfully! Your new password is now active.'
+              : 'Verifikasi 2FA berhasil! Password baru Anda telah aktif.'
+          );
+          setTimeout(() => {
+            closeAuthModal();
+          }, 2000);
+        }
+      } catch {
+        setErrorMsg(
+          language === 'en'
+            ? 'Failed to verify 2FA code. Please try again.'
+            : 'Gagal memverifikasi kode 2FA. Silakan coba lagi.'
+        );
+      } finally {
+        setIsLoading(false);
+      }
+      return;
+    }
+
+    // ── CASE 3: UPDATE NEW PASSWORD (Triggered via Direct Email Link) ──
     if (isUpdatePassword) {
       const passCheck = validatePassword(password, language);
       if (!passCheck.isValid) {
@@ -229,7 +346,7 @@ export const AuthModal: React.FC = () => {
       return;
     }
 
-    // ── CASE 3: SIGN UP OR SIGN IN ──
+    // ── CASE 4: SIGN UP OR SIGN IN ──
     const rateCheck = checkRateLimit('auth_form_attempt', 5, 30000, 30000);
     if (!rateCheck.allowed) {
       setErrorMsg(
@@ -316,7 +433,6 @@ export const AuthModal: React.FC = () => {
         if (error) {
           setErrorMsg(error.message);
         } else {
-          // Immediately apply chosen persona to current active local profile
           updateProfile({
             name: cleanName,
             avatarType: selectedAvatarType,
@@ -404,7 +520,12 @@ export const AuthModal: React.FC = () => {
           {/* Header Title */}
           <div className="text-center space-y-1.5">
             <div className="inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full bg-red-600/15 border border-red-500/30 text-[11px] font-bold tracking-wider uppercase text-red-400">
-              {isForgot ? (
+              {isVerifyOtp ? (
+                <>
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <span>2FA Security Verification</span>
+                </>
+              ) : isForgot ? (
                 <>
                   <KeyRound className="w-3.5 h-3.5" />
                   <span>Cinestream Account Recovery</span>
@@ -422,7 +543,11 @@ export const AuthModal: React.FC = () => {
               )}
             </div>
             <h2 className="text-2xl sm:text-3xl font-black font-display text-white tracking-wide uppercase">
-              {isForgot
+              {isVerifyOtp
+                ? language === 'en'
+                  ? 'Verify 2FA Code'
+                  : 'Verifikasi Kode 2FA'
+                : isForgot
                 ? language === 'en'
                   ? 'Reset Password'
                   : 'Lupa Password'
@@ -439,10 +564,14 @@ export const AuthModal: React.FC = () => {
                 : 'Selamat Datang'}
             </h2>
             <p className="text-xs sm:text-sm text-slate-400 max-w-sm mx-auto leading-relaxed">
-              {isForgot
+              {isVerifyOtp
                 ? language === 'en'
-                  ? 'Enter your registered email to receive a password recovery link.'
-                  : 'Masukkan email terdaftar Anda untuk menerima tautan pemulihan kata sandi.'
+                  ? `Enter the 6-digit code sent to ${email} and your new password.`
+                  : `Masukkan 6-digit kode OTP yang dikirim ke ${email} dan password baru Anda.`
+                : isForgot
+                ? language === 'en'
+                  ? 'Enter your registered email to receive a 6-digit 2FA verification code.'
+                  : 'Masukkan email terdaftar Anda untuk menerima kode verifikasi 2FA 6-digit.'
                 : isUpdatePassword
                 ? language === 'en'
                   ? 'Please enter and confirm your new secure password.'
@@ -473,7 +602,7 @@ export const AuthModal: React.FC = () => {
           )}
 
           {/* Google 1-Click Login (Sign In & Sign Up) */}
-          {!isForgot && !isUpdatePassword && (
+          {!isForgot && !isVerifyOtp && !isUpdatePassword && (
             <>
               <button
                 type="button"
@@ -748,8 +877,8 @@ export const AuthModal: React.FC = () => {
               </div>
             )}
 
-            {/* Email Address */}
-            {!isUpdatePassword && (
+            {/* Email Address (Shown on signin, signup, forgot) */}
+            {!isUpdatePassword && !isVerifyOtp && (
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-slate-300">Email</label>
                 <div className="relative">
@@ -766,16 +895,60 @@ export const AuthModal: React.FC = () => {
               </div>
             )}
 
-            {/* Primary Password Input */}
+            {/* ── 2FA 6-DIGIT OTP INPUT (ONLY ON VERIFY-OTP) ── */}
+            {isVerifyOtp && (
+              <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold text-red-400 flex items-center gap-1.5">
+                    <ShieldCheck className="w-4 h-4" />
+                    <span>{language === 'en' ? '6-Digit 2FA Security Code' : 'Kode Keamanan 2FA 6-Digit'}</span>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handleResendOtp}
+                    disabled={resendCooldown > 0 || isLoading}
+                    className="text-[11px] font-semibold text-slate-400 hover:text-white disabled:opacity-40 flex items-center gap-1 transition-colors cursor-pointer"
+                  >
+                    <RotateCw className={`w-3 h-3 ${isLoading ? 'animate-spin' : ''}`} />
+                    <span>
+                      {resendCooldown > 0
+                        ? `${resendCooldown}s`
+                        : language === 'en'
+                        ? 'Resend Code'
+                        : 'Kirim Ulang'}
+                    </span>
+                  </button>
+                </div>
+                <div className="relative">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    required
+                    maxLength={6}
+                    value={otpCode}
+                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="123456"
+                    className="w-full text-center tracking-[0.4em] font-mono text-2xl font-bold py-3 rounded-xl bg-white/[0.05] border border-red-500/40 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 text-white placeholder:text-slate-600 outline-none transition-all"
+                  />
+                </div>
+                <p className="text-[11px] text-slate-400 text-center">
+                  {language === 'en'
+                    ? `Enter the 6-digit code sent to ${email}`
+                    : `Masukkan 6-digit kode keamanan yang terkirim ke ${email}`}
+                </p>
+              </div>
+            )}
+
+            {/* Primary Password Input (Hidden only on forgot password) */}
             {!isForgot && (
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-semibold text-slate-300">
-                    {isUpdatePassword
+                    {isUpdatePassword || isVerifyOtp
                       ? language === 'en' ? 'New Password' : 'Password Baru'
                       : 'Password'}
                   </label>
-                  {!isSignUp && !isUpdatePassword && (
+                  {!isSignUp && !isUpdatePassword && !isVerifyOtp && (
                     <button
                       type="button"
                       onClick={() => handleSwitchMode('forgot')}
@@ -806,8 +979,8 @@ export const AuthModal: React.FC = () => {
                   </button>
                 </div>
 
-                {/* Real-time Password Strength Meter (Shown on Sign Up & Update Password) */}
-                {(isSignUp || isUpdatePassword) && password.length > 0 && (
+                {/* Real-time Password Strength Meter */}
+                {(isSignUp || isUpdatePassword || isVerifyOtp) && password.length > 0 && (
                   <div className="pt-1.5 space-y-1.5 animate-fade-in">
                     {/* Visual Segmented Strength Bar */}
                     <div className="flex items-center gap-1.5">
@@ -858,8 +1031,8 @@ export const AuthModal: React.FC = () => {
               </div>
             )}
 
-            {/* Confirm Password Input (Shown on Sign Up & Update Password) */}
-            {(isSignUp || isUpdatePassword) && (
+            {/* Confirm Password Input */}
+            {(isSignUp || isUpdatePassword || isVerifyOtp) && (
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-semibold text-slate-300">
@@ -971,10 +1144,14 @@ export const AuthModal: React.FC = () => {
                 </>
               ) : (
                 <span>
-                  {isForgot
+                  {isVerifyOtp
                     ? language === 'en'
-                      ? 'Send Recovery Link'
-                      : 'Kirim Tautan Pemulihan'
+                      ? 'Verify 2FA & Save New Password'
+                      : 'Verifikasi 2FA & Simpan Password Baru'
+                    : isForgot
+                    ? language === 'en'
+                      ? 'Send 2FA Security Code'
+                      : 'Kirim Kode Keamanan 2FA'
                     : isUpdatePassword
                     ? language === 'en'
                       ? 'Save New Password'
@@ -993,7 +1170,26 @@ export const AuthModal: React.FC = () => {
 
           {/* Footer Navigation Toggles */}
           <div className="text-center pt-2">
-            {isForgot ? (
+            {isVerifyOtp ? (
+              <div className="flex items-center justify-center gap-3 text-xs">
+                <button
+                  type="button"
+                  onClick={() => handleSwitchMode('forgot')}
+                  className="inline-flex items-center gap-1.5 text-slate-400 hover:text-white transition-colors cursor-pointer"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>{language === 'en' ? 'Change Email' : 'Ganti Email'}</span>
+                </button>
+                <span className="text-slate-600">·</span>
+                <button
+                  type="button"
+                  onClick={() => handleSwitchMode('signin')}
+                  className="text-slate-400 hover:text-white transition-colors cursor-pointer"
+                >
+                  {language === 'en' ? 'Back to Sign In' : 'Kembali ke Masuk'}
+                </button>
+              </div>
+            ) : isForgot ? (
               <button
                 type="button"
                 onClick={() => handleSwitchMode('signin')}
