@@ -174,7 +174,34 @@ const TMDB_GENRE_NAMES: Record<number, string> = {
  * Filter local catalog with criteria
  */
 function filterLocalCatalog(items: MediaItem[], criteria: AdvancedFilterCriteria): MediaItem[] {
+  const isHentaiRequested =
+    criteria.mediaType === 'anime-hentai' ||
+    (criteria.genres || []).some((g) => g.toLowerCase().includes('hentai'));
+
+  const isEcchiRequested =
+    criteria.mediaType === 'anime-ecchi' ||
+    (criteria.genres || []).some((g) => g.toLowerCase().includes('ecchi') || g.toLowerCase().includes('etchi'));
+
   return items.filter((item) => {
+    // 0. Strict 18+ Anime Category Guards (eliminate any non-hentai or non-ecchi media)
+    if (isHentaiRequested) {
+      if (item.type !== 'anime') return false;
+      const genres = (item.genres || []).map((g) => g.toLowerCase());
+      const isHentai =
+        genres.some((g) => g.includes('hentai')) ||
+        (item.synopsis || '').toLowerCase().includes('hentai');
+      if (!isHentai) return false;
+    }
+
+    if (isEcchiRequested) {
+      if (item.type !== 'anime') return false;
+      const genres = (item.genres || []).map((g) => g.toLowerCase());
+      const isEcchi =
+        genres.some((g) => g.includes('ecchi') || g.includes('etchi')) ||
+        (item.synopsis || '').toLowerCase().includes('ecchi');
+      if (!isEcchi) return false;
+    }
+
     // 1. Keyword query
     if (criteria.query && criteria.query.trim()) {
       const q = criteria.query.toLowerCase().trim();
@@ -193,22 +220,6 @@ function filterLocalCatalog(items: MediaItem[], criteria: AdvancedFilterCriteria
       if (criteria.mediaType === 'movie' && item.type !== 'movie') return false;
       if (criteria.mediaType === 'series' && item.type !== 'series') return false;
       if (criteria.mediaType === 'anime' && item.type !== 'anime') return false;
-      if (criteria.mediaType === 'anime-ecchi') {
-        if (item.type !== 'anime') return false;
-        const genres = (item.genres || []).map((g) => g.toLowerCase());
-        const isEcchi =
-          genres.some((g) => g.includes('ecchi') || g.includes('etchi')) ||
-          (item.synopsis || '').toLowerCase().includes('ecchi');
-        if (!isEcchi) return false;
-      }
-      if (criteria.mediaType === 'anime-hentai') {
-        if (item.type !== 'anime') return false;
-        const genres = (item.genres || []).map((g) => g.toLowerCase());
-        const isHentai =
-          genres.some((g) => g.includes('hentai')) ||
-          (item.synopsis || '').toLowerCase().includes('hentai');
-        if (!isHentai) return false;
-      }
       if (criteria.mediaType === 'drama' && item.type !== 'drama') return false;
     }
 
@@ -237,12 +248,33 @@ function filterLocalCatalog(items: MediaItem[], criteria: AdvancedFilterCriteria
       }
     }
 
-    // 6. Genres (Match ANY of selected genres if list not empty)
+    // 6. Genres (Match ANY of selected genres if list not empty with exact/token safety)
     if (criteria.genres && criteria.genres.length > 0) {
       const itemGenres = (item.genres || []).map((g) => g.toLowerCase());
-      const hasGenre = criteria.genres.some((sel) =>
-        itemGenres.some((g) => g.includes(sel.toLowerCase()) || sel.toLowerCase().includes(g))
-      );
+      const hasGenre = criteria.genres.some((sel) => {
+        const lowerSel = sel.toLowerCase();
+        // Hentai filter
+        if (lowerSel.includes('hentai')) {
+          return itemGenres.some((g) => g.includes('hentai')) || (item.synopsis || '').toLowerCase().includes('hentai');
+        }
+        // Ecchi filter
+        if (lowerSel.includes('ecchi') || lowerSel.includes('etchi')) {
+          return itemGenres.some((g) => g.includes('ecchi') || g.includes('etchi')) || (item.synopsis || '').toLowerCase().includes('ecchi');
+        }
+        // General genres
+        const genreDef = ADVANCED_GENRES.find(
+          (ag) => ag.nameEn.toLowerCase() === lowerSel || ag.nameId.toLowerCase() === lowerSel || ag.id === lowerSel
+        );
+        const candidates = [lowerSel];
+        if (genreDef) {
+          candidates.push(genreDef.id.toLowerCase());
+          candidates.push(genreDef.nameEn.toLowerCase());
+          candidates.push(genreDef.nameId.toLowerCase());
+        }
+        return candidates.some((cand) =>
+          itemGenres.some((g) => g === cand || (cand.length > 3 && g.includes(cand)))
+        );
+      });
       if (!hasGenre) return false;
     }
 

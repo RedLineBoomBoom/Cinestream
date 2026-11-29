@@ -234,11 +234,19 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
   // Toggle genre in selection
   const handleToggleGenre = (genreName: string) => {
     playClick();
-    setSelectedGenres((prev) =>
-      prev.includes(genreName)
-        ? prev.filter((g) => g !== genreName)
-        : [...prev, genreName]
-    );
+    setSelectedGenres((prev) => {
+      if (prev.includes(genreName)) {
+        return prev.filter((g) => g !== genreName);
+      } else {
+        // Automatically sync the dedicated category tab when selecting Hentai or Ecchi
+        if (genreName.toLowerCase().includes('hentai')) {
+          setMediaType('anime-hentai');
+        } else if (genreName.toLowerCase().includes('ecchi')) {
+          setMediaType('anime-ecchi');
+        }
+        return [...prev, genreName];
+      }
+    });
   };
 
   // Toggle country in selection
