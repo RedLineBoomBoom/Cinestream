@@ -482,15 +482,40 @@ export const UserProfileProvider: React.FC<{ children: React.ReactNode }> = ({ c
         // Check if username already exists in Supabase
         if (isSupabaseConfigured) {
           try {
-            const { data: existingUser } = await supabase
-              .from('profiles')
-              .select('id')
-              .ilike('username', cleanUsername)
-              .neq('id', profile.id)
-              .maybeSingle();
+            const currentUserId = profile.id.startsWith('cinestream_usr_') ? null : profile.id;
 
-            if (existingUser) {
-              return { success: false, error: `Username @${cleanUsername} sudah digunakan oleh pengguna lain.` };
+            // 1. Try Supabase RPC check_username_available
+            let rpcCompleted = false;
+            try {
+              const { data: rpcAvailable, error: rpcErr } = await supabase.rpc('check_username_available', {
+                check_username: cleanUsername,
+                current_user_id: currentUserId,
+              });
+
+              if (!rpcErr && typeof rpcAvailable === 'boolean') {
+                rpcCompleted = true;
+                if (!rpcAvailable) {
+                  return { success: false, error: `Username @${cleanUsername} sudah digunakan oleh pengguna lain.` };
+                }
+              }
+            } catch {
+              // RPC fallback
+            }
+
+            // 2. Direct query fallback against profiles table
+            if (!rpcCompleted) {
+              const { data: existingMatches } = await supabase
+                .from('profiles')
+                .select('id, username, name')
+                .or(`username.ilike.${cleanUsername},name.ilike.${cleanUsername}`)
+                .limit(10);
+
+              if (Array.isArray(existingMatches) && existingMatches.length > 0) {
+                const match = existingMatches.find((u) => u.id !== currentUserId);
+                if (match) {
+                  return { success: false, error: `Username @${cleanUsername} sudah digunakan oleh pengguna lain.` };
+                }
+              }
             }
           } catch {
             // ignore network issues on check

@@ -208,6 +208,40 @@ ON CONFLICT (id) DO UPDATE SET
     name = EXCLUDED.name,
     username = COALESCE(public.profiles.username, EXCLUDED.username),
     updated_at = NOW();
+
+-- 7. FUNGSI CEK KETERSEDIAAN USERNAME SECARA REAL-TIME (SECURITY DEFINER)
+-- Berjalan dengan izin SECURITY DEFINER sehingga pengecekan keunikan username
+-- tidak pernah terblokir oleh batasan RLS antar-pengguna yang berbeda.
+CREATE OR REPLACE FUNCTION public.check_username_available(
+    check_username text,
+    current_user_id uuid DEFAULT NULL
+)
+RETURNS boolean AS $$
+DECLARE
+    clean text := LOWER(TRIM(BOTH '@' FROM TRIM(check_username)));
+    found_id uuid;
+BEGIN
+    IF clean IS NULL OR LENGTH(clean) < 3 THEN
+        RETURN false;
+    END IF;
+
+    -- Periksa apakah username atau nama identik/mirip sudah terdaftar oleh pengguna lain
+    SELECT id INTO found_id
+    FROM public.profiles
+    WHERE (
+        LOWER(username) = clean 
+        OR LOWER(REPLACE(name, ' ', '_')) = clean
+    )
+    AND (current_user_id IS NULL OR id != current_user_id)
+    LIMIT 1;
+
+    -- Kembalikan TRUE jika masih tersedia, FALSE jika sudah dipakai
+    RETURN found_id IS NULL;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- Berikan izin eksekusi kepada anon dan authenticated pengguna
+GRANT EXECUTE ON FUNCTION public.check_username_available(text, uuid) TO anon, authenticated, public;
 `;
 
 /**

@@ -26,6 +26,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { useSound } from '../../context/SoundContext';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { isAdminUser } from '../../utils/admin';
+import { supabase, isSupabaseConfigured } from '../../services/supabase';
 
 interface EditProfileModalProps {
   isOpen: boolean;
@@ -55,6 +56,12 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [copiedUrl, setCopiedUrl] = useState(false);
 
+  // Real-time username availability validation states
+  const [usernameStatus, setUsernameStatus] = useState<
+    'idle' | 'checking' | 'current' | 'available' | 'taken' | 'invalid'
+  >('idle');
+  const [usernameFeedback, setUsernameFeedback] = useState<string | null>(null);
+
   // Calculate username cooldown
   const cooldown = checkUsernameCooldown(profile.usernameLastChangedAt);
   const isUsernameLocked = !cooldown.allowed;
@@ -74,8 +81,148 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
       setConfirmPassword('');
       setErrorMessage(null);
       setSuccessMessage(null);
+      setUsernameStatus('current');
+      setUsernameFeedback(null);
     }
   }, [isOpen, profile]);
+
+  const currentCleanHandle = (profile.username || '').trim().toLowerCase().replace(/^@/, '');
+  const cleanHandle = (username || 'user').trim().toLowerCase().replace(/^@/, '');
+  const isUsernameModified = cleanHandle !== currentCleanHandle;
+
+  // Real-time debounced username availability check
+  useEffect(() => {
+    if (!isOpen) return;
+
+    // If cooldown is active, username is locked
+    if (isUsernameLocked) {
+      setUsernameStatus('idle');
+      setUsernameFeedback(null);
+      return;
+    }
+
+    // Unchanged handle
+    if (!isUsernameModified) {
+      setUsernameStatus('current');
+      setUsernameFeedback(null);
+      return;
+    }
+
+    // Too short
+    if (!cleanHandle || cleanHandle.length < 3) {
+      setUsernameStatus('invalid');
+      setUsernameFeedback(
+        language === 'en'
+          ? 'Username must be at least 3 characters.'
+          : 'Username minimal harus 3 karakter.'
+      );
+      return;
+    }
+
+    // Regex check: lowercase alphanumeric and underscore
+    if (!/^[a-z0-9_]{3,20}$/.test(cleanHandle)) {
+      setUsernameStatus('invalid');
+      setUsernameFeedback(
+        language === 'en'
+          ? 'Username can only contain lowercase letters (a-z), numbers (0-9), and underscores (_).'
+          : 'Username hanya boleh terdiri dari huruf kecil (a-z), angka (0-9), dan garis bawah (_).'
+      );
+      return;
+    }
+
+    // Reserved system handles
+    const RESERVED_HANDLES = [
+      'admin',
+      'administrator',
+      'cinestream',
+      'system',
+      'root',
+      'official',
+      'support',
+      'help',
+      'api',
+      'auth',
+      'moderator',
+      'staff',
+      'null',
+      'undefined',
+    ];
+    if (RESERVED_HANDLES.includes(cleanHandle)) {
+      setUsernameStatus('taken');
+      setUsernameFeedback(
+        language === 'en'
+          ? `The handle @${cleanHandle} is reserved for system use.`
+          : `Username @${cleanHandle} dicadangkan untuk sistem. Silakan pilih username lain.`
+      );
+      return;
+    }
+
+    // Begin debounced lookup
+    setUsernameStatus('checking');
+    setUsernameFeedback(null);
+
+    const timer = setTimeout(async () => {
+      try {
+        let isAvailable = true;
+        const currentUserId = user?.id || (profile.id.startsWith('cinestream_usr_') ? null : profile.id);
+
+        if (isSupabaseConfigured) {
+          // 1. Try Supabase RPC check_username_available
+          let rpcCompleted = false;
+          try {
+            const { data: rpcAvailable, error: rpcErr } = await supabase.rpc('check_username_available', {
+              check_username: cleanHandle,
+              current_user_id: currentUserId,
+            });
+
+            if (!rpcErr && typeof rpcAvailable === 'boolean') {
+              rpcCompleted = true;
+              isAvailable = rpcAvailable;
+            }
+          } catch {
+            // RPC fallback to direct query
+          }
+
+          // 2. Direct query fallback or double-verification
+          if (!rpcCompleted || isAvailable) {
+            try {
+              const { data: matches, error: qErr } = await supabase
+                .from('profiles')
+                .select('id, username, name')
+                .or(`username.ilike.${cleanHandle},name.ilike.${cleanHandle}`)
+                .limit(10);
+
+              if (!qErr && Array.isArray(matches) && matches.length > 0) {
+                const otherUserMatch = matches.find((m) => m.id !== currentUserId);
+                if (otherUserMatch) {
+                  isAvailable = false;
+                }
+              }
+            } catch {
+              // Ignore network issue in fallback
+            }
+          }
+        }
+
+        if (!isAvailable) {
+          setUsernameStatus('taken');
+          setUsernameFeedback(
+            language === 'en'
+              ? `Username @${cleanHandle} is already used by another user. Please choose a different handle.`
+              : `Username @${cleanHandle} sudah digunakan oleh user lain. Silakan pilih username yang berbeda.`
+          );
+        } else {
+          setUsernameStatus('available');
+          setUsernameFeedback(null);
+        }
+      } catch {
+        setUsernameStatus('available');
+        setUsernameFeedback(null);
+      }
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [cleanHandle, isUsernameModified, isUsernameLocked, isOpen, language, user?.id, profile.id]);
 
   // Real-time password strength calculation
   const passwordStrength = useMemo(() => {
@@ -102,8 +249,13 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
 
   if (!isOpen) return null;
 
-  const cleanHandle = (username || 'user').trim().toLowerCase().replace(/^@/, '');
   const publicProfileUrl = `${typeof window !== 'undefined' ? window.location.origin : 'https://cinestream-nova.vercel.app'}/@${cleanHandle}`;
+  const isSaveDisabled =
+    isSaving ||
+    (isUsernameModified &&
+      (usernameStatus === 'taken' ||
+        usernameStatus === 'invalid' ||
+        usernameStatus === 'checking'));
 
   const handleCopyPublicUrl = () => {
     playClick();
@@ -143,13 +295,30 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
     }
 
     // 3. Validation Username
-    if (cleanUsername !== (profile.username || '').toLowerCase()) {
+    if (isUsernameModified) {
       if (isUsernameLocked) {
         const nextDate = cooldown.nextAvailableDate ? cooldown.nextAvailableDate.toLocaleDateString() : '';
         setErrorMessage(
           language === 'en'
             ? `Username can only be changed once per month (30 days). Next available in ${cooldown.daysRemaining} days (${nextDate}).`
             : `Username hanya dapat diubah 1x per satu bulan (30 hari). Anda dapat mengubahnya kembali dalam ${cooldown.daysRemaining} hari (${nextDate}).`
+        );
+        return;
+      }
+      if (usernameStatus === 'taken') {
+        setErrorMessage(
+          usernameFeedback ||
+            (language === 'en'
+              ? `Username @${cleanUsername} is already taken by another user. Please choose a different handle.`
+              : `Username @${cleanUsername} sudah digunakan oleh user lain. Silakan pilih username yang berbeda.`)
+        );
+        return;
+      }
+      if (usernameStatus === 'checking') {
+        setErrorMessage(
+          language === 'en'
+            ? 'Verifying username availability, please wait a moment...'
+            : 'Sedang memeriksa ketersediaan username, harap tunggu sebentar...'
         );
         return;
       }
@@ -367,7 +536,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
                 </p>
               </div>
 
-              {/* Field 2: Custom Username Handle (@handle) with 30-Day Cooldown Protection */}
+              {/* Field 2: Custom Username Handle (@handle) with 30-Day Cooldown & Real-Time Availability Check */}
               <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-white/15 transition-all space-y-3">
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <label className="text-[11px] font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
@@ -375,23 +544,56 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
                     <span>{language === 'en' ? 'Custom Username Handle' : 'Username Kustom (@handle)'}</span>
                   </label>
 
-                  {/* Cooldown Status Badge */}
+                  {/* Dynamic Availability & Cooldown Status Badge */}
                   {isUsernameLocked ? (
                     <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-950/60 border border-amber-500/40 text-amber-300 text-[10px] font-mono font-bold shadow-sm">
                       <Lock className="w-3 h-3 text-amber-400" />
                       <span>{language === 'en' ? `Locked (${cooldown.daysRemaining}d)` : `Terkunci (${cooldown.daysRemaining} hari)`}</span>
                     </div>
+                  ) : usernameStatus === 'checking' ? (
+                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-amber-300 text-[10px] font-mono font-medium shadow-sm animate-pulse">
+                      <Loader2 className="w-3 h-3 text-amber-400 animate-spin" />
+                      <span>{language === 'en' ? 'Checking...' : 'Memeriksa...'}</span>
+                    </div>
+                  ) : usernameStatus === 'taken' ? (
+                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-950/90 border border-red-500/80 text-red-300 text-[10px] font-mono font-bold shadow-md shadow-red-950/60 animate-pulse">
+                      <X className="w-3 h-3 text-red-400 stroke-[2.5]" />
+                      <span>{language === 'en' ? 'Already Taken' : '✕ Sudah Digunakan'}</span>
+                    </div>
+                  ) : usernameStatus === 'available' ? (
+                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-950/80 border border-emerald-500/60 text-emerald-300 text-[10px] font-mono font-bold shadow-md shadow-emerald-950/40">
+                      <Check className="w-3 h-3 text-emerald-400 stroke-[2.5]" />
+                      <span>{language === 'en' ? 'Available' : '✓ Tersedia'}</span>
+                    </div>
+                  ) : usernameStatus === 'invalid' ? (
+                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-950/60 border border-amber-500/40 text-amber-300 text-[10px] font-mono font-medium shadow-sm">
+                      <AlertCircle className="w-3 h-3 text-amber-400" />
+                      <span>{language === 'en' ? 'Invalid Format' : 'Format Tidak Sesuai'}</span>
+                    </div>
+                  ) : usernameStatus === 'current' ? (
+                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-slate-400 text-[10px] font-mono font-medium shadow-sm">
+                      <Check className="w-3 h-3 text-slate-500" />
+                      <span>{language === 'en' ? 'Current Handle' : 'Username Saat Ini'}</span>
+                    </div>
                   ) : (
-                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-950/60 border border-emerald-500/40 text-emerald-300 text-[10px] font-mono font-bold shadow-sm">
-                      <Unlock className="w-3 h-3 text-emerald-400" />
+                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-slate-300 text-[10px] font-mono font-medium shadow-sm">
+                      <Unlock className="w-3 h-3 text-slate-400" />
                       <span>{language === 'en' ? 'Ready to Change' : 'Bisa Diubah'}</span>
                     </div>
                   )}
                 </div>
 
-                {/* Handle Input with Stylized Prefix */}
+                {/* Handle Input with Stylized Prefix & Live Status Icon */}
                 <div className="relative">
-                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-amber-400 font-mono text-xs font-black select-none">
+                  <span
+                    className={`absolute left-3.5 top-1/2 -translate-y-1/2 font-mono text-xs font-black select-none transition-colors ${
+                      usernameStatus === 'taken'
+                        ? 'text-red-400'
+                        : usernameStatus === 'available'
+                        ? 'text-emerald-400'
+                        : 'text-amber-400'
+                    }`}
+                  >
                     @
                   </span>
                   <input
@@ -401,13 +603,67 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
                     maxLength={20}
                     disabled={isUsernameLocked}
                     placeholder="username_kustom"
-                    className={`w-full bg-black/40 border rounded-xl pl-8 pr-3.5 py-2.5 text-xs font-mono transition-all ${
+                    className={`w-full rounded-xl pl-8 pr-10 py-2.5 text-xs font-mono transition-all ${
                       isUsernameLocked
-                        ? 'border-white/5 text-slate-500 bg-black/60 cursor-not-allowed select-none'
-                        : 'border-white/10 text-white placeholder:text-slate-600 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500'
+                        ? 'border border-white/5 text-slate-500 bg-black/60 cursor-not-allowed select-none'
+                        : usernameStatus === 'taken'
+                        ? 'bg-red-950/25 border-2 border-red-500 ring-2 ring-red-500/25 text-red-200 placeholder:text-red-400/50 focus:outline-none'
+                        : usernameStatus === 'available'
+                        ? 'bg-black/40 border border-emerald-500/60 text-emerald-200 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500'
+                        : 'bg-black/40 border border-white/10 text-white placeholder:text-slate-600 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500'
                     }`}
                   />
+                  {/* Right Status Indicator Icon */}
+                  <div className="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none">
+                    {usernameStatus === 'checking' && (
+                      <Loader2 className="w-4 h-4 text-amber-400 animate-spin" />
+                    )}
+                    {usernameStatus === 'taken' && (
+                      <X className="w-4 h-4 text-red-400 stroke-[2.5]" />
+                    )}
+                    {usernameStatus === 'available' && (
+                      <Check className="w-4 h-4 text-emerald-400 stroke-[2.5]" />
+                    )}
+                  </div>
                 </div>
+
+                {/* Real-time Taken Warning Alert Banner */}
+                {usernameStatus === 'taken' && (
+                  <div className="p-3.5 rounded-xl bg-gradient-to-r from-red-950/80 via-red-900/40 to-red-950/60 border border-red-500/60 text-red-200 text-xs flex items-start gap-3 animate-in fade-in duration-200 shadow-lg shadow-red-950/50">
+                    <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+                    <div className="leading-relaxed">
+                      <div className="font-bold text-red-300 text-[11px] uppercase tracking-wider mb-0.5">
+                        {language === 'en' ? 'Username Unavailable' : 'Peringatan: Username Sudah Digunakan'}
+                      </div>
+                      <div className="text-red-200 font-medium">
+                        {usernameFeedback ||
+                          (language === 'en'
+                            ? `Username @${cleanHandle} is already taken by another registered user. Please pick a different unique handle.`
+                            : `Username @${cleanHandle} sudah digunakan oleh user lain. Silakan pilih username yang berbeda.`)}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Available Success Confirmation */}
+                {usernameStatus === 'available' && (
+                  <div className="flex items-center gap-2 text-emerald-400 text-[11px] font-medium px-1 animate-in fade-in duration-200">
+                    <Sparkles className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                    <span>
+                      {language === 'en'
+                        ? `✨ Username @${cleanHandle} is available and ready to use!`
+                        : `✨ Username @${cleanHandle} tersedia dan dapat digunakan!`}
+                    </span>
+                  </div>
+                )}
+
+                {/* Invalid Format Feedback */}
+                {usernameStatus === 'invalid' && username.length > 0 && (
+                  <div className="flex items-center gap-2 text-amber-400/90 text-[11px] font-medium px-1 animate-in fade-in duration-200">
+                    <AlertCircle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                    <span>{usernameFeedback}</span>
+                  </div>
+                )}
 
                 {/* Live Public URL Preview Pill */}
                 <div className="p-3 rounded-xl bg-black/40 border border-white/[0.08] flex items-center justify-between gap-2.5">
@@ -656,9 +912,13 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
             <button
               type="button"
               onClick={handleSubmit}
-              disabled={isSaving}
-              onMouseEnter={playHover}
-              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#E50914] via-[#D80813] to-[#B8060F] hover:from-red-600 hover:to-red-700 text-white text-xs font-bold flex items-center gap-2 shadow-xl shadow-red-950/60 ring-1 ring-red-400/30 transition-all cursor-pointer disabled:opacity-50 active:scale-95"
+              disabled={isSaveDisabled}
+              onMouseEnter={isSaveDisabled ? undefined : playHover}
+              className={`px-5 py-2.5 rounded-xl text-white text-xs font-bold flex items-center gap-2 shadow-xl ring-1 transition-all ${
+                isSaveDisabled
+                  ? 'bg-white/5 border border-white/10 text-slate-500 opacity-50 cursor-not-allowed shadow-none ring-0'
+                  : 'bg-gradient-to-r from-[#E50914] via-[#D80813] to-[#B8060F] hover:from-red-600 hover:to-red-700 shadow-red-950/60 ring-red-400/30 cursor-pointer active:scale-95'
+              }`}
             >
               {isSaving ? (
                 <>
