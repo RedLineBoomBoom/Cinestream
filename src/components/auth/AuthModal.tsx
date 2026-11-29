@@ -45,6 +45,8 @@ export const AuthModal: React.FC = () => {
   const {
     isAuthModalOpen,
     authMode,
+    oauthError,
+    clearOAuthError,
     openAuthModal,
     closeAuthModal,
     signInWithEmail,
@@ -83,6 +85,12 @@ export const AuthModal: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (oauthError) {
+      setErrorMsg(oauthError);
+    }
+  }, [oauthError]);
 
   useBodyScrollLock(isAuthModalOpen);
 
@@ -494,7 +502,10 @@ export const AuthModal: React.FC = () => {
     <div className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-6 overscroll-contain">
       {/* Backdrop */}
       <div
-        onClick={closeAuthModal}
+        onClick={() => {
+          clearOAuthError();
+          closeAuthModal();
+        }}
         className="absolute inset-0 bg-black/80 backdrop-blur-md transition-opacity duration-300 touch-none"
       />
 
@@ -507,6 +518,7 @@ export const AuthModal: React.FC = () => {
         <button
           onClick={() => {
             playClick();
+            clearOAuthError();
             closeAuthModal();
           }}
           className="absolute top-4 right-4 p-1.5 rounded-full text-slate-400 hover:text-white bg-white/[0.06] hover:bg-white/[0.12] transition-colors cursor-pointer z-20"

@@ -17,6 +17,8 @@ interface AuthContextType {
   isLoading: boolean;
   isConfigured: boolean;
   isAuthModalOpen: boolean;
+  oauthError: string | null;
+  clearOAuthError: () => void;
   authMode: 'signin' | 'signup' | 'forgot' | 'update-password' | 'verify-otp';
   openAuthModal: (mode?: 'signin' | 'signup' | 'forgot' | 'update-password' | 'verify-otp') => void;
   closeAuthModal: () => void;
@@ -47,6 +49,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [authMode, setAuthMode] = useState<
     'signin' | 'signup' | 'forgot' | 'update-password' | 'verify-otp'
   >('signin');
+  const [oauthError, setOauthError] = useState<string | null>(null);
+
+  const clearOAuthError = () => {
+    setOauthError(null);
+  };
 
   useEffect(() => {
     if (!isSupabaseConfigured) {
@@ -54,7 +61,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return;
     }
 
-    // Check if OAuth callback returned an error in URL (e.g. access_denied from Google)
+    // Check if OAuth callback returned an error in URL (e.g. access_denied from Google, invalid secret, etc.)
     if (typeof window !== 'undefined') {
       try {
         const searchParams = new URLSearchParams(window.location.search);
@@ -63,14 +70,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           : window.location.hash;
         const hashParams = new URLSearchParams(hashStr);
 
-        const errorDescription =
+        const rawErrorDesc =
           searchParams.get('error_description') ||
           hashParams.get('error_description') ||
           searchParams.get('error') ||
           hashParams.get('error');
 
-        if (errorDescription) {
-          console.warn('[OAuth] Callback error detected:', decodeURIComponent(errorDescription));
+        if (rawErrorDesc) {
+          const decoded = decodeURIComponent(rawErrorDesc.replace(/\+/g, ' '));
+          console.warn('[OAuth] Callback error detected:', decoded);
+          setOauthError(decoded);
+          setAuthMode('signin');
+          setIsAuthModalOpen(true);
+
+          // Clean URL so refresh doesn't replay the error
+          try {
+            const cleanUrl = window.location.origin + window.location.pathname;
+            window.history.replaceState(null, '', cleanUrl);
+          } catch {}
         }
       } catch {}
     }
@@ -220,6 +237,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isLoading,
         isConfigured: isSupabaseConfigured,
         isAuthModalOpen,
+        oauthError,
+        clearOAuthError,
         authMode,
         openAuthModal,
         closeAuthModal,
