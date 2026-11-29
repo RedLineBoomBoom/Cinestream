@@ -258,19 +258,6 @@ export function startVersionWatchdog(): () => void {
         console.info(`[Cinestream Watchdog] New version available: v${data.version} (current: v${APP_VERSION})`);
         latestServerVersion = data.version;
         notifyUpdateAvailable(data.version);
-
-        // In Browser / PWA: if user is not actively watching a video, auto reload smoothly
-        if (!Capacitor.isNativePlatform()) {
-          const isVideoPlaying = document.querySelector('video') && !document.querySelector('video')?.paused;
-          if (!isVideoPlaying) {
-            const hasAutoReloaded = sessionStorage.getItem(`cinestream_autoreloaded_${data.version}`);
-            if (!hasAutoReloaded) {
-              sessionStorage.setItem(`cinestream_autoreloaded_${data.version}`, '1');
-              console.info(`[Cinestream Watchdog] Applying seamless update to v${data.version}...`);
-              applyAppUpdate();
-            }
-          }
-        }
       }
     } catch {
       // ignore transient network errors

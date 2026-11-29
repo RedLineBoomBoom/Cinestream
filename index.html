@@ -117,10 +117,24 @@
         };
       })();
     </script>
-    <!-- Global Script Error Watchdog & Self-Healing Service Worker Cache Buster -->
+    <!-- Global Script Error Watchdog & Anti-Loop Self-Healing Service Worker Cache Buster -->
     <script>
       (function() {
         window.__cinestreamHardReset = function() {
+          // Anti-infinite reload loop guard (minimum 30s cooldown across all reloads)
+          var now = Date.now();
+          var lastReset = 0;
+          try {
+            lastReset = Number(localStorage.getItem('cinestream_last_reset_time') || 0);
+          } catch(e) {}
+          if (now - lastReset < 30000) {
+            console.warn('[Cinestream] Auto-reload loop suppressed by cooldown watchdog.');
+            return;
+          }
+          try {
+            localStorage.setItem('cinestream_last_reset_time', String(now));
+          } catch(e) {}
+
           try {
             if ('serviceWorker' in navigator) {
               navigator.serviceWorker.getRegistrations().then(function(regs) {
@@ -132,40 +146,14 @@
                 names.forEach(function(n) { caches.delete(n); });
               });
             }
-            try { sessionStorage.clear(); } catch(e) {}
           } catch (e) {}
+
           var url = new URL(window.location.href);
           url.searchParams.set('_c', Date.now());
           window.location.replace(url.toString());
         };
 
-        // Auto-recover from chunk load / module 404 failures
-        window.addEventListener('error', function(e) {
-          var msg = (e && e.message ? e.message : '').toLowerCase();
-          var target = e.target;
-          var isScriptError = target && target.tagName === 'SCRIPT';
-          var isChunkFailed = msg.indexOf('dynamically imported module') !== -1 ||
-                             msg.indexOf('loading chunk') !== -1 ||
-                             msg.indexOf('failed to fetch') !== -1;
-
-          if (isScriptError || isChunkFailed) {
-            console.warn('[Cinestream Recovery] Module or chunk failed to load:', e);
-            var key = 'cinestream_auto_recovered_v152';
-            if (!sessionStorage.getItem(key)) {
-              sessionStorage.setItem(key, '1');
-              setTimeout(function() {
-                window.__cinestreamHardReset();
-              }, 200);
-            } else {
-              var actions = document.getElementById('cinestream-recovery-actions');
-              var text = document.getElementById('cinestream-loading-text');
-              if (actions) actions.style.display = 'flex';
-              if (text) text.innerText = 'Pembaruan aplikasi siap. Silakan muat ulang:';
-            }
-          }
-        }, true);
-
-        // Safety watchdog: if #root still has loader after 4.5 seconds
+        // Fallback watchdog: if #root still has loader after 4.5 seconds, display recovery action without looping
         setTimeout(function() {
           var loader = document.getElementById('cinestream-initial-loader');
           if (loader) {

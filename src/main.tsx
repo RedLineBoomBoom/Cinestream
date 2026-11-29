@@ -82,6 +82,19 @@ function ServiceWorkerManager() {
       notifyUpdateAvailable();
 
       if (refreshing) return;
+      const now = Date.now();
+      let lastSwReload = 0;
+      try {
+        lastSwReload = Number(localStorage.getItem('cinestream_last_sw_reload') || 0);
+      } catch {}
+      if (now - lastSwReload < 30000) {
+        console.warn('[Cinestream PWA] Controller change reload suppressed by 30s anti-loop guard.');
+        return;
+      }
+      try {
+        localStorage.setItem('cinestream_last_sw_reload', String(now));
+      } catch {}
+
       // Don't auto-reload abruptly if user is currently watching video
       const isVideoPlaying = document.querySelector('video') && !document.querySelector('video')?.paused;
       if (isVideoPlaying) {
@@ -102,19 +115,25 @@ function ServiceWorkerManager() {
   return null;
 }
 
-// Auto-recover from stale stylesheet or missing asset errors after deployment
+// Auto-recover from stale stylesheet or missing asset errors after deployment (with 30s anti-loop cooldown)
 if (typeof window !== 'undefined') {
   window.addEventListener(
     'error',
     (e) => {
       const target = e.target as HTMLElement | null;
       if (target && target.tagName === 'LINK' && (target as HTMLLinkElement).rel === 'stylesheet') {
-        const key = 'cinestream_stylesheet_recover';
-        if (!sessionStorage.getItem(key)) {
-          sessionStorage.setItem(key, '1');
-          console.warn('[Cinestream] Stylesheet failed to load, performing reload to sync latest assets...');
-          window.location.reload();
-        }
+        const now = Date.now();
+        let lastErr = 0;
+        try {
+          lastErr = Number(localStorage.getItem('cinestream_last_err_reload') || 0);
+        } catch {}
+        if (now - lastErr < 30000) return;
+        try {
+          localStorage.setItem('cinestream_last_err_reload', String(now));
+        } catch {}
+
+        console.warn('[Cinestream] Stylesheet failed to load, performing reload to sync latest assets...');
+        window.location.reload();
       }
     },
     true
@@ -128,12 +147,18 @@ if (typeof window !== 'undefined') {
       reason.includes('loading chunk') ||
       reason.includes('error loading dynamically imported module')
     ) {
+      const now = Date.now();
+      let lastChunk = 0;
+      try {
+        lastChunk = Number(localStorage.getItem('cinestream_last_chunk_reload') || 0);
+      } catch {}
+      if (now - lastChunk < 30000) return;
+      try {
+        localStorage.setItem('cinestream_last_chunk_reload', String(now));
+      } catch {}
+
       console.warn('[Cinestream] Dynamic import failed due to outdated deployment chunk, reloading...');
-      const key = 'cinestream_chunk_recover';
-      if (!sessionStorage.getItem(key)) {
-        sessionStorage.setItem(key, '1');
-        window.location.reload();
-      }
+      window.location.reload();
     }
   });
 }
