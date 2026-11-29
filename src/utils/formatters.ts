@@ -1,5 +1,5 @@
 import type { MediaItem, Server, Episode, Season, NextEpisodeAirInfo } from '../types/media';
-import { createMovieServers, createTvServers } from '../data/mockCatalog';
+import { createMovieServers, createTvServers, createHentaiServers } from '../data/mockCatalog';
 import { isAirDateReleased, isAirDateUnreleased, extractAirTimeOptions } from './releaseTime';
 
 export function formatTime(seconds: number): string {
@@ -623,6 +623,36 @@ export function isAnimeMedia(
 }
 
 /**
+ * Detects whether a media item belongs to the Hentai (18+ adult anime) category.
+ */
+export function isHentaiMedia(media?: any): boolean {
+  if (!media) return false;
+  const mediaType = String(media.type || media.mediaType || '').toLowerCase();
+  if (mediaType === 'anime-hentai') return true;
+
+  const rawGenres = media.genres || [];
+  const genres = rawGenres.map((g: any) => {
+    if (typeof g === 'string') return g.toLowerCase();
+    if (g && typeof g === 'object' && typeof g.name === 'string') return g.name.toLowerCase();
+    return String(g || '').toLowerCase();
+  });
+  if (genres.some((g: string) => g.includes('hentai'))) {
+    return true;
+  }
+
+  const title = String(media.title || media.name || '').toLowerCase();
+  const orig = String(media.originalTitle || media.original_name || '').toLowerCase();
+  const synopsis = String(media.synopsis || media.overview || media.synopsisEn || '').toLowerCase();
+
+  return (
+    title.includes('hentai') ||
+    orig.includes('hentai') ||
+    synopsis.includes('hentai') ||
+    Boolean(media.isHentai)
+  );
+}
+
+/**
  * Detect if a media item is originating from Indonesia (Indonesian movies or TV series).
  */
 export function isIndonesianMedia(media?: Partial<MediaItem> | any): boolean {
@@ -771,6 +801,14 @@ export function ensureDirectHlsServer(
   const isTv = media?.type !== 'movie' || Boolean(episode);
   const sNum = episode?.seasonNumber || 1;
   const epNum = episode?.episodeNumber || 1;
+
+  // Dedicated Hentai Anime 18+ fleet:
+  // If the media belongs to the Hentai category, exclusively return dedicated Hentai servers
+  // and completely isolate from standard servers (Server 0 through Server 6)
+  if (isHentaiMedia(media)) {
+    return createHentaiServers(media, sNum, epNum);
+  }
+
   const tmdbId = extractTmdbId(media, episode);
 
   const list = servers && Array.isArray(servers) ? [...servers] : [];
@@ -1029,6 +1067,17 @@ export function getDefaultServer(
   // Helper check for unlocked server
   const isUnlocked = (s: Server) => !s.isLocked && s.status !== 'locked';
 
+  // 0. PRIORITAS UTAMA KHUSUS ANIME KATEGORI HENTAI:
+  if (isHentaiMedia(media)) {
+    const srvHentai = list.find((s) => {
+      const id = (s.id || '').toLowerCase();
+      const name = (s.name || '').toLowerCase();
+      return (id.includes('hentai') || name.includes('hentai') || name.includes('hanime')) && isUnlocked(s);
+    });
+    if (srvHentai) return srvHentai;
+    if (list[0]) return list[0];
+  }
+
   // 1. PRIORITAS UTAMA KHUSUS Film & Series Indonesia:
   if (isIndonesianMedia(media)) {
     const server5 = list.find((s) => {
@@ -1183,6 +1232,14 @@ export function getServerBadgeInfo(
     return {
       label: lang === 'en' ? '🔒 Locked (Maintenance)' : '🔒 Dikunci (Maintenance)',
       color: 'text-rose-400 bg-rose-500/20 border-rose-500/40 font-bold shadow-sm',
+    };
+  }
+
+  // Hentai 18+ VIP Servers
+  if (id.includes('hentai') || name.includes('hentai') || name.includes('hanime') || name.includes('mucho') || name.includes('missav') || name.includes('🔞')) {
+    return {
+      label: '🔞 Hentai 18+ VIP',
+      color: 'text-pink-300 bg-pink-500/25 border-pink-500/40 font-bold shadow-sm',
     };
   }
 

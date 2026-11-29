@@ -1,5 +1,5 @@
 import type { Server, MediaItem } from '../types/media';
-import { formatServerName } from '../utils/formatters';
+import { formatServerName, isHentaiMedia } from '../utils/formatters';
 
 export interface AutoResolveResult {
   bestServer: Server;
@@ -37,7 +37,8 @@ export async function resolveBestServer(options: {
     };
   }
 
-  // 1. Determine Content Category (Indonesian vs Anime vs Asian Drama vs Western / General)
+  // 1. Determine Content Category (Hentai vs Indonesian vs Anime vs Asian Drama vs Western / General)
+  const isHentai = isHentaiMedia(media);
   const countryStr = (media?.country || '').toLowerCase();
   const genresList = media?.genres || [];
   const genreStr = genresList.join(' ').toLowerCase();
@@ -102,7 +103,21 @@ export async function resolveBestServer(options: {
     const url = (srv.url || '').toLowerCase();
     let baseScore = 50;
 
-    if (srv.isDirectHls || id.includes('direct-m3u8')) {
+    if (isHentai) {
+      if (
+        id.includes('hanime') ||
+        id.includes('hentaimama') ||
+        id.includes('hentaihaven') ||
+        id.includes('muchohentai') ||
+        id.includes('missav') ||
+        id.includes('hentai') ||
+        srv.name.includes('🔞')
+      ) {
+        baseScore += 300;
+        if (id.includes('hanime')) baseScore += 50;
+        if (id.includes('hentaimama')) baseScore += 40;
+      }
+    } else if (srv.isDirectHls || id.includes('direct-m3u8')) {
       // Server 0: Real Native Direct HLS stream (ad-free, 1080p)
       baseScore += isIndo ? -120 : isAnime ? -40 : 85;
     } else if (id.includes('vidlink') || id.includes('videasy') || id.includes('vidsrc-pro') || url.includes('vidlink') || url.includes('videasy') || (srv.name && (srv.name.toLowerCase().includes('vidlink') || srv.name.toLowerCase().includes('videasy') || srv.name.toLowerCase().includes('server 5') || srv.name.toLowerCase().includes('indonesia')))) {
@@ -162,7 +177,9 @@ export async function resolveBestServer(options: {
   const rawClean = winner.server.name.split('•')[1]?.trim() || winner.server.name;
   const cleanName = formatServerName(rawClean, lang);
   let reason = '';
-  if (winner.server.isDirectHls || winner.server.id?.toLowerCase().includes('direct-m3u8')) {
+  if (isHentai && (winner.server.id?.includes('hentai') || winner.server.name?.includes('🔞'))) {
+    reason = lang === 'en' ? 'VIP 18+ Hentai Cinema Fleet (Uncensored & Fast CDN)' : 'Jalur VIP Hentai 18+ (Cepat, Audio Jepang & Sub Indo)';
+  } else if (winner.server.isDirectHls || winner.server.id?.toLowerCase().includes('direct-m3u8')) {
     reason = lang === 'en' ? 'Direct HLS Native (Ad-Free High Speed)' : 'Direct HLS Native (Bebas Iklan & Buffer Kilat)';
   } else if (winner.server.id?.toLowerCase().includes('vidsrc-buzz') || winner.server.name?.toLowerCase().includes('server 0')) {
     reason = lang === 'en' ? 'VidBuzz Ultra (Fast Stream)' : 'VidBuzz Ultra (Streaming Cepat & Lancar)';

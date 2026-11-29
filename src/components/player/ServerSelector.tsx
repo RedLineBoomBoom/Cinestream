@@ -12,6 +12,7 @@ import {
   ensureDirectHlsServer,
   isAnimeMedia,
   isIndonesianMedia,
+  isHentaiMedia,
 } from '../../utils/formatters';
 
 interface ServerSelectorProps {
@@ -40,6 +41,7 @@ export const ServerSelector: React.FC<ServerSelectorProps> = ({
 
   const isIndo = isIndonesianMedia(media);
   const isAnime = isAnimeMedia(media);
+  const isHentai = isHentaiMedia(media);
 
   // Guarantee that Server 0 (Direct HLS), Server 5 (Server Indonesia), and Server 6 (Anime Hub) are ALWAYS present
   const effectiveServers = useMemo(() => {
@@ -151,39 +153,66 @@ export const ServerSelector: React.FC<ServerSelectorProps> = ({
         </div>
       </div>
 
-      {/* Server 0 Maintenance Notice Banner */}
-      <div
-        className={`mb-3.5 px-3.5 py-2.5 rounded-xl border flex items-start sm:items-center justify-between gap-2.5 transition-all duration-300 ${
-          maintenanceAlert
-            ? 'bg-rose-500/20 border-rose-400 text-rose-100 shadow-[0_0_20px_rgba(244,63,94,0.35)] scale-[1.01]'
-            : 'bg-amber-500/10 border-amber-500/30 text-amber-200/95'
-        }`}
-      >
-        <div className="flex items-start sm:items-center gap-2.5 text-xs">
-          <Lock className={`w-4 h-4 shrink-0 mt-0.5 sm:mt-0 ${maintenanceAlert ? 'text-rose-400 animate-bounce' : 'text-amber-400'}`} />
-          <div>
-            <span className="font-bold">
-              {language === 'en'
-                ? 'Maintenance Notice — Server 0 (Direct HLS): '
-                : 'Pemberitahuan Maintenance — Server 0 (Direct HLS): '}
-            </span>
-            <span className="text-slate-200/90 font-normal">
-              {language === 'en'
-                ? 'Temporarily locked for system maintenance & stream optimization. Playback is automatically routed to active servers (Server 2, Server 5 Indo, or Server 6 Anime).'
-                : 'Sementara dikunci untuk pemeliharaan & peningkatan sistem. Pemutaran otomatis dialihkan ke jalur aktif (Server 2, Server 5 Indo, atau Server 6 Anime).'}
-            </span>
+      {/* VIP Hentai Notice Banner OR Server 0 Maintenance Notice Banner */}
+      {isHentai ? (
+        <div className="mb-3.5 px-3.5 py-2.5 rounded-xl border border-pink-500/40 bg-pink-950/30 text-pink-200/95 flex items-start sm:items-center justify-between gap-2.5 shadow-[0_0_15px_rgba(236,72,153,0.15)]">
+          <div className="flex items-start sm:items-center gap-2.5 text-xs">
+            <span className="text-base leading-none">🔞</span>
+            <div>
+              <span className="font-bold text-pink-400">
+                {language === 'en'
+                  ? 'VIP 18+ Hentai Cinema Fleet: '
+                  : 'Jalur Khusus VIP Anime Hentai 18+: '}
+              </span>
+              <span className="text-slate-200/90 font-normal">
+                {language === 'en'
+                  ? 'Dedicated high-speed adult anime streaming nodes with Japanese audio, English & Sub Indo. Multi-mirror player active.'
+                  : 'Node streaming khusus anime dewasa 18+ berkecepatan tinggi dengan audio Jepang, Sub Indo, dan English. Dilengkapi multi-mirror player.'}
+              </span>
+            </div>
           </div>
         </div>
-      </div>
+      ) : (
+        <div
+          className={`mb-3.5 px-3.5 py-2.5 rounded-xl border flex items-start sm:items-center justify-between gap-2.5 transition-all duration-300 ${
+            maintenanceAlert
+              ? 'bg-rose-500/20 border-rose-400 text-rose-100 shadow-[0_0_20px_rgba(244,63,94,0.35)] scale-[1.01]'
+              : 'bg-amber-500/10 border-amber-500/30 text-amber-200/95'
+          }`}
+        >
+          <div className="flex items-start sm:items-center gap-2.5 text-xs">
+            <Lock className={`w-4 h-4 shrink-0 mt-0.5 sm:mt-0 ${maintenanceAlert ? 'text-rose-400 animate-bounce' : 'text-amber-400'}`} />
+            <div>
+              <span className="font-bold">
+                {language === 'en'
+                  ? 'Maintenance Notice — Server 0 (Direct HLS): '
+                  : 'Pemberitahuan Maintenance — Server 0 (Direct HLS): '}
+              </span>
+              <span className="text-slate-200/90 font-normal">
+                {language === 'en'
+                  ? 'Temporarily locked for system maintenance & stream optimization. Playback is automatically routed to active servers (Server 2, Server 5 Indo, or Server 6 Anime).'
+                  : 'Sementara dikunci untuk pemeliharaan & peningkatan sistem. Pemutaran otomatis dialihkan ke jalur aktif (Server 2, Server 5 Indo, atau Server 6 Anime).'}
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
         {effectiveServers.map((server, idx) => {
           const isActive = !server.isLocked && server.status !== 'locked' && (server.id === activeServerId || server.id === activeServer?.id);
           const isDirect = Boolean(server.isDirectHls);
           const isLocked = Boolean(server.isLocked || server.status === 'locked');
+          const isHentaiServer = server.id.includes('hentai') || server.name.includes('🔞');
           const badge = getServerBadgeInfo(server, language, isAnime, isIndo);
           const srvNumMatch = server.name.match(/Server (\d+)/);
-          const serverIndexLabel = isLocked ? (language === 'en' ? 'Maintenance' : 'Maintenance') : isDirect ? 'Direct' : `S${srvNumMatch ? srvNumMatch[1] : idx}`;
+          const serverIndexLabel = isLocked
+            ? 'Maintenance'
+            : isHentaiServer
+            ? '🔞 VIP'
+            : isDirect
+            ? 'Direct'
+            : `S${srvNumMatch ? srvNumMatch[1] : idx}`;
           return (
             <button
               key={server.id}
@@ -206,12 +235,16 @@ export const ServerSelector: React.FC<ServerSelectorProps> = ({
                 isLocked
                   ? 'bg-rose-950/25 border-rose-500/30 text-slate-400 opacity-75 cursor-not-allowed hover:bg-rose-950/40 hover:border-rose-400/50'
                   : isActive
-                    ? isDirect
-                      ? 'bg-emerald-500/20 border-emerald-400 text-white shadow-lg shadow-emerald-500/20 cursor-pointer'
-                      : 'bg-[#E50914]/15 border-[#E50914] text-white shadow-glow-red cursor-pointer'
-                    : isDirect
-                      ? 'bg-emerald-950/20 border-emerald-500/30 text-emerald-200 hover:bg-emerald-500/20 hover:border-emerald-400/50 cursor-pointer'
-                      : 'bg-white/[0.03] border-white/10 text-slate-300 hover:bg-white/[0.07] hover:border-white/20 cursor-pointer'
+                    ? isHentaiServer
+                      ? 'bg-pink-500/20 border-pink-400 text-white shadow-lg shadow-pink-500/20 cursor-pointer'
+                      : isDirect
+                        ? 'bg-emerald-500/20 border-emerald-400 text-white shadow-lg shadow-emerald-500/20 cursor-pointer'
+                        : 'bg-[#E50914]/15 border-[#E50914] text-white shadow-glow-red cursor-pointer'
+                    : isHentaiServer
+                      ? 'bg-pink-950/20 border-pink-500/30 text-pink-200 hover:bg-pink-500/20 hover:border-pink-400/50 cursor-pointer'
+                      : isDirect
+                        ? 'bg-emerald-950/20 border-emerald-500/30 text-emerald-200 hover:bg-emerald-500/20 hover:border-emerald-400/50 cursor-pointer'
+                        : 'bg-white/[0.03] border-white/10 text-slate-300 hover:bg-white/[0.07] hover:border-white/20 cursor-pointer'
               }`}
             >
               <div className="flex items-center gap-2.5 min-w-0 flex-1">

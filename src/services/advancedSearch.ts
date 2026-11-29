@@ -5,7 +5,8 @@
  */
 
 import type { MediaItem, Server, NextEpisodeAirInfo } from '../types/media';
-import { createMovieServers, createTvServers } from '../data/mockCatalog';
+import { createMovieServers, createTvServers, createHentaiServers } from '../data/mockCatalog';
+import { isHentaiMedia } from '../utils/formatters';
 import { getTmdbApiKey, getTvShowDetailsFast, calculateSeriesStatusFromTmdb } from './tmdb';
 import { GENRE_NAME_TO_ID } from './curation';
 import { translateText } from './translator';
@@ -798,8 +799,36 @@ export async function searchAdvanced(
           }
         }
 
+        const isItemHentai = Boolean(
+          isHentaiRequested ||
+          criteria.mediaType === 'anime-hentai' ||
+          isHentaiMedia({ genres, title, originalTitle: origTitle, type: detectedType, tmdbId: item.id }) ||
+          item.id === 81044 ||
+          item.id === 209772
+        );
+
+        const itemGenres = isItemHentai
+          ? (genres.some((g: string) => g.toLowerCase().includes('hentai')) ? genres : ['Hentai', ...genres])
+          : isEcchiRequested
+          ? (genres.some((g: string) => g.toLowerCase().includes('ecchi')) ? genres : ['Ecchi', ...genres])
+          : (genres.length > 0 ? genres : ['Cinema']);
+
         // Create playable media item
-        const servers: Server[] = isTv
+        const servers: Server[] = isItemHentai
+          ? createHentaiServers(
+              {
+                id: `tmdb-${isTv ? 'tv' : 'movie'}-${item.id}`,
+                tmdbId: item.id,
+                title,
+                originalTitle: origTitle,
+                type: 'anime',
+                isHentai: true,
+                genres: itemGenres,
+              },
+              1,
+              1
+            )
+          : isTv
           ? createTvServers(item.id, 1, 1)
           : createMovieServers(item.id);
 
@@ -821,6 +850,8 @@ export async function searchAdvanced(
           titleEn,
           originalTitle: origTitle,
           type: detectedType,
+          isHentai: isItemHentai ? true : undefined,
+          isEcchi: isEcchiRequested ? true : undefined,
           poster: posterUrl,
           posterId,
           posterEn,
@@ -834,8 +865,8 @@ export async function searchAdvanced(
           duration: isTv ? (totalEpisodes ? `${totalEpisodes} Episode` : (epDuration || '52m / ep')) : '1j 50m',
           episodeDuration: isTv ? epDuration : undefined,
           quality: qualityBadge,
-          ageRating: '13+',
-          genres: genres.length > 0 ? genres : ['Cinema'],
+          ageRating: isItemHentai ? '21+' : '13+',
+          genres: itemGenres,
           country: isIndo ? 'Indonesia' : (item.origin_country?.[0] || (item.original_language === 'ko' ? 'Korea Selatan' : item.original_language === 'ja' ? 'Jepang' : 'Amerika Serikat')),
           originCountry: item.origin_country || (isIndo ? ['ID'] : []),
           originalLanguage: item.original_language || (isIndo ? 'id' : undefined),

@@ -109,11 +109,25 @@ export function appendSubtitleParams(rawUrl: string, lang: 'id' | 'en', autoPlay
     }
   }
 
+  // Dedicated Hentai Player: Keep clean and preserve internal engine parameters
+  if (rawUrl.includes('hentai-player.html')) {
+    try {
+      const base = typeof window !== 'undefined' ? window.location.origin : 'https://cinestream.vercel.app';
+      const parsed = new URL(rawUrl, base);
+      parsed.searchParams.set('sub_lang', lang);
+      if (autoPlay) parsed.searchParams.set('autoplay', '1');
+      return parsed.pathname + parsed.search;
+    } catch {
+      return rawUrl;
+    }
+  }
+
   // VidSrc supports clean routing and native sub_lang / autoplay flags;
   // pass clean targeted params and prevent query noise.
   if (rawUrl.includes('vidsrc.sh') || rawUrl.includes('vidsrc.to')) {
     try {
-      const parsed = new URL(rawUrl);
+      const base = typeof window !== 'undefined' ? window.location.origin : 'https://cinestream.vercel.app';
+      const parsed = new URL(rawUrl, base);
       parsed.searchParams.set('sub_lang', lang);
       if (autoPlay) parsed.searchParams.set('autoplay', '1');
       return parsed.toString();
@@ -122,7 +136,8 @@ export function appendSubtitleParams(rawUrl: string, lang: 'id' | 'en', autoPlay
     }
   }
   try {
-    const parsed = new URL(rawUrl);
+    const base = typeof window !== 'undefined' ? window.location.origin : 'https://cinestream.vercel.app';
+    const parsed = new URL(rawUrl, base);
     const isId = lang === 'id';
     const subCode = isId ? 'id' : 'en';
     const subIso3 = isId ? 'ind' : 'eng';

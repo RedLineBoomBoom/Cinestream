@@ -1,8 +1,8 @@
 import type { MediaItem, Season, Episode, CastMember, NextEpisodeAirInfo, MediaTrailerItem } from '../types/media';
-import { createMovieServers, createTvServers } from '../data/mockCatalog';
+import { createMovieServers, createTvServers, createHentaiServers } from '../data/mockCatalog';
 import { fetchImdbDetails, getImdbUrl } from './imdb';
 import { translateText } from './translator';
-import { formatSeasonRange, NON_LATIN_REGEX, normalizeSeasonMetadata } from '../utils/formatters';
+import { formatSeasonRange, NON_LATIN_REGEX, normalizeSeasonMetadata, isHentaiMedia } from '../utils/formatters';
 import { isAirDateReleased, isAirDateUnreleased, extractAirTimeOptions } from '../utils/releaseTime';
 
 const DEFAULT_TMDB_API_KEY = '4e44d9029b1270a757cddc766a1bcb63';
@@ -1532,7 +1532,11 @@ export async function fetchFullMediaItem(
       country,
       director,
       cast,
-      servers: isMovie ? createMovieServers(tmdbId) : createTvServers(tmdbId, 1, 1),
+      servers: isHentaiMedia({ genres, title, originalTitle: origTitle, type: isMovie ? 'movie' : 'series', tmdbId })
+        ? createHentaiServers({ tmdbId, title, originalTitle: origTitle, type: isMovie ? 'movie' : 'anime' }, 1, 1)
+        : isMovie
+        ? createMovieServers(tmdbId)
+        : createTvServers(tmdbId, 1, 1),
       seasons,
       trailerUrl,
       trailerYoutubeKey,

@@ -127,6 +127,8 @@ export interface MediaItem {
   ongoingSeason?: number;
   seasonBreakdown?: string;
   isSpotlight?: boolean;
+  isHentai?: boolean;
+  isEcchi?: boolean;
   customBadge?: string;
   customBadgeColor?: string;
   customTagline?: string;
