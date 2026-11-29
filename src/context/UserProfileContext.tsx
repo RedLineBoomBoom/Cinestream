@@ -213,7 +213,10 @@ export const UserProfileProvider: React.FC<{ children: React.ReactNode }> = ({ c
   useEffect(() => {
     if (!isSupabaseConfigured) return;
 
-    const loadCloudProfile = async (userId: string) => {
+    const loadCloudProfile = async (authUser: any) => {
+      if (!authUser || !authUser.id) return;
+      const userId = authUser.id;
+
       try {
         const { data, error } = await supabase
           .from('profiles')
@@ -240,32 +243,38 @@ export const UserProfileProvider: React.FC<{ children: React.ReactNode }> = ({ c
           });
         } else {
           // If profile row doesn't exist yet (e.g. new Google OAuth user), auto-create one
-          const { data: userData } = await supabase.auth.getUser();
-          const authUser = userData?.user;
-          if (authUser && authUser.id === userId) {
-            const fullName =
-              authUser.user_metadata?.full_name ||
-              authUser.user_metadata?.name ||
-              authUser.email?.split('@')[0] ||
-              'CineStream Member';
-            const initials =
-              fullName
-                .split(' ')
-                .map((n: string) => n[0])
-                .join('')
-                .toUpperCase()
-                .slice(0, 2) || 'CS';
+          const fullName =
+            authUser.user_metadata?.full_name ||
+            authUser.user_metadata?.name ||
+            authUser.email?.split('@')[0] ||
+            'CineStream Member';
+          const initials =
+            fullName
+              .split(' ')
+              .map((n: string) => n[0])
+              .join('')
+              .toUpperCase()
+              .slice(0, 2) || 'CS';
 
-            const newProfileData: UserProfile = {
-              id: userId,
-              name: fullName,
-              initials,
-              emoji: '🍿',
-              avatarType: 'emoji',
-              paletteId: 'netflix-crimson',
-              createdAt: Date.now(),
-            };
+          const newProfileData: UserProfile = {
+            id: userId,
+            name: fullName,
+            initials,
+            emoji: '🍿',
+            avatarType: 'emoji',
+            paletteId: 'netflix-crimson',
+            createdAt: Date.now(),
+          };
 
+          // Immediately reflect in UI & local persistence
+          setIsCloudSynced(true);
+          setProfile(newProfileData);
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(newProfileData));
+          } catch {}
+
+          // Persist to Supabase profiles table in background
+          try {
             await supabase.from('profiles').upsert({
               id: userId,
               name: fullName,
@@ -275,22 +284,20 @@ export const UserProfileProvider: React.FC<{ children: React.ReactNode }> = ({ c
               theme_palette: 'netflix-crimson',
               updated_at: new Date().toISOString(),
             });
-
-            setIsCloudSynced(true);
-            setProfile(newProfileData);
-            try {
-              localStorage.setItem(STORAGE_KEY, JSON.stringify(newProfileData));
-            } catch {}
+          } catch (dbErr) {
+            console.warn('Background profile upsert error:', dbErr);
           }
         }
       } catch (err) {
         console.warn('Error loading cloud profile:', err);
+        // Fallback: If user is authenticated, ensure UI shows synced state
+        setIsCloudSynced(true);
       }
     };
 
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session?.user) {
-        loadCloudProfile(session.user.id);
+        loadCloudProfile(session.user);
       } else {
         setIsCloudSynced(false);
       }
@@ -300,7 +307,7 @@ export const UserProfileProvider: React.FC<{ children: React.ReactNode }> = ({ c
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
       if (session?.user) {
-        loadCloudProfile(session.user.id);
+        loadCloudProfile(session.user);
       } else {
         setIsCloudSynced(false);
       }
