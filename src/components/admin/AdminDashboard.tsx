@@ -80,6 +80,7 @@ import {
   fetchActiveAnnouncementFromCloud,
   checkCloudAnnouncementStatus,
   SUPABASE_ANNOUNCEMENT_SQL,
+  SUPABASE_PROFILES_SETUP_SQL,
   type BroadcastAnnouncement,
   type CloudSyncDiagnostic,
   getAdminEmails,
@@ -580,6 +581,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [userList, setUserList] = useState<UserProfileRow[]>([]);
   const [userSearchQuery, setUserSearchQuery] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [copiedProfilesSql, setCopiedProfilesSql] = useState(false);
 
   // Server Health State
   const [serverHealth, setServerHealth] = useState<ServerStatusItem[]>(STREAM_SERVERS);
@@ -1721,16 +1723,30 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </p>
               </div>
 
-              {/* Search Bar */}
-              <div className="relative w-full sm:w-72">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  placeholder={language === 'en' ? 'Search name, ID, or initials...' : 'Cari nama, ID, atau inisial...'}
-                  value={userSearchQuery}
-                  onChange={(e) => setUserSearchQuery(e.target.value)}
-                  className="w-full bg-white/[0.05] border border-white/10 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-[#E50914]"
-                />
+              {/* Search Bar & Refresh */}
+              <div className="flex items-center gap-2 w-full sm:w-auto">
+                <div className="relative flex-1 sm:w-64">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    placeholder={language === 'en' ? 'Search name, ID, or initials...' : 'Cari nama, ID, atau inisial...'}
+                    value={userSearchQuery}
+                    onChange={(e) => setUserSearchQuery(e.target.value)}
+                    className="w-full bg-white/[0.05] border border-white/10 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-[#E50914]"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    playClick();
+                    fetchMetrics();
+                  }}
+                  disabled={isLoadingMetrics}
+                  className="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 hover:text-white transition-all cursor-pointer shrink-0 disabled:opacity-50"
+                  title={language === 'en' ? 'Refresh Profiles' : 'Segarkan Profil'}
+                >
+                  <RotateCw className={`w-4 h-4 ${isLoadingMetrics ? 'animate-spin text-red-400' : ''}`} />
+                </button>
               </div>
             </div>
 
@@ -1814,6 +1830,51 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 })}
               </div>
             )}
+
+            {/* Supabase SQL Setup Box for profiles table & RLS */}
+            <div className="p-5 rounded-2xl bg-white/[0.02] border border-white/10 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Shield className="w-4 h-4 text-amber-400" />
+                  <span className="text-sm font-bold text-white">
+                    {language === 'en' ? 'Supabase User Sync & RLS Setup' : 'Sinkronisasi User & Izin RLS Supabase'}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    playClick();
+                    navigator.clipboard.writeText(SUPABASE_PROFILES_SETUP_SQL);
+                    setCopiedProfilesSql(true);
+                    playSuccess();
+                    setTimeout(() => setCopiedProfilesSql(false), 2500);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-200 text-xs font-bold transition-all cursor-pointer shadow-sm active:scale-95"
+                >
+                  {copiedProfilesSql ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-emerald-400" />
+                      <span className="text-emerald-300">{language === 'en' ? 'SQL Copied!' : 'Skrip Tersalin!'}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5" />
+                      <span>{language === 'en' ? 'Copy SQL Script' : 'Salin Skrip SQL'}</span>
+                    </>
+                  )}
+                </button>
+              </div>
+
+              <p className="text-xs text-slate-400 leading-relaxed">
+                {language === 'en'
+                  ? 'If registered users (like email signups) do not appear in this list, execute this SQL script in Supabase SQL Editor. It allows administrators to read all profiles, automatically creates profiles for new signups, and backfills existing auth users.'
+                  : 'Jika akun terdaftar (seperti pendaftaran via email) belum muncul di sini, jalankan skrip SQL ini di SQL Editor Supabase. Skrip ini membuka izin baca RLS untuk semua profil, membuat profil otomatis untuk pengguna baru, dan menyinkronkan user lama dari auth.users.'}
+              </p>
+
+              <pre className="p-3.5 rounded-xl bg-black/60 border border-white/10 text-[11px] font-mono text-amber-300 overflow-x-auto max-h-48 no-scrollbar">
+                <code>{SUPABASE_PROFILES_SETUP_SQL}</code>
+              </pre>
+            </div>
           </div>
         )}
 

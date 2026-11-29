@@ -82,6 +82,116 @@ CREATE POLICY "Public can view broadcast announcements on watchlist"
 `;
 
 /**
+ * SQL script needed in Supabase SQL editor to ensure public profiles visibility,
+ * auto-creation of profiles upon user signup, and backfilling existing auth users.
+ */
+export const SUPABASE_PROFILES_SETUP_SQL = `-- =========================================================================
+-- Cinestream: Skrip SQL Sinkronisasi Profil Pengguna & Aturan Keamanan (RLS)
+-- Menjadikan semua profil pengguna terdaftar muncul di Admin Command Center
+-- =========================================================================
+
+-- 1. Pastikan tabel public.profiles tersedia dengan struktur yang lengkap
+CREATE TABLE IF NOT EXISTS public.profiles (
+    id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+    name text NOT NULL DEFAULT 'CineStream Member',
+    avatar_type text NOT NULL DEFAULT 'emoji',
+    emoji text DEFAULT '🍿',
+    initials text DEFAULT 'CS',
+    theme_palette text DEFAULT 'netflix-crimson',
+    updated_at timestamptz DEFAULT now()
+);
+
+-- 2. Aktifkan Row Level Security (RLS)
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+
+-- 3. Kebijakan BACA: Izinkan SEMUA pengunjung & Admin membaca data profil pengguna
+-- (Tanpa kebijakan ini, RLS bawaan Supabase hanya mengizinkan user melihat profil dirinya sendiri,
+--  sehingga Admin Command Center hanya menampilkan 1 pengguna)
+DROP POLICY IF EXISTS "Public profiles are viewable by everyone" ON public.profiles;
+DROP POLICY IF EXISTS "Users can view own profile" ON public.profiles;
+DROP POLICY IF EXISTS "Users can view their own profile" ON public.profiles;
+DROP POLICY IF EXISTS "Profiles are viewable by users who created them." ON public.profiles;
+DROP POLICY IF EXISTS "Enable read access for all users" ON public.profiles;
+
+CREATE POLICY "Public profiles are viewable by everyone"
+    ON public.profiles
+    FOR SELECT
+    TO public
+    USING (true);
+
+-- 4. Kebijakan INSERT / UPDATE: Pengguna hanya dapat memperbarui profil miliknya sendiri
+DROP POLICY IF EXISTS "Users can insert their own profile" ON public.profiles;
+CREATE POLICY "Users can insert their own profile"
+    ON public.profiles
+    FOR INSERT
+    TO authenticated
+    WITH CHECK (auth.uid() = id);
+
+DROP POLICY IF EXISTS "Users can update own profile" ON public.profiles;
+DROP POLICY IF EXISTS "Users can update their own profile" ON public.profiles;
+CREATE POLICY "Users can update own profile"
+    ON public.profiles
+    FOR UPDATE
+    TO authenticated
+    USING (auth.uid() = id);
+
+-- 5. Fungsi & Trigger Otomatis: Buat profil seketika saat ada user baru mendaftar (Google / Email)
+CREATE OR REPLACE FUNCTION public.handle_new_user()
+RETURNS TRIGGER AS $$
+BEGIN
+    INSERT INTO public.profiles (id, name, avatar_type, emoji, initials, theme_palette, updated_at)
+    VALUES (
+        NEW.id,
+        COALESCE(
+            NEW.raw_user_meta_data->>'full_name',
+            NEW.raw_user_meta_data->>'name',
+            NEW.raw_user_meta_data->>'display_name',
+            NEW.raw_user_meta_data->>'username',
+            SPLIT_PART(NEW.email, '@', 1),
+            'CineStream Member'
+        ),
+        'emoji',
+        '🍿',
+        UPPER(SUBSTRING(COALESCE(NEW.raw_user_meta_data->>'full_name', NEW.raw_user_meta_data->>'name', NEW.raw_user_meta_data->>'display_name', SPLIT_PART(NEW.email, '@', 1), 'CS') FROM 1 FOR 2)),
+        'netflix-crimson',
+        NOW()
+    )
+    ON CONFLICT (id) DO UPDATE SET
+        name = COALESCE(public.profiles.name, EXCLUDED.name),
+        updated_at = NOW();
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
+CREATE TRIGGER on_auth_user_created
+    AFTER INSERT ON auth.users
+    FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
+
+-- 6. SINKRONISASI SEKARANG: Masukkan semua akun yang sudah ada di auth.users (termasuk Jaeger) ke public.profiles
+INSERT INTO public.profiles (id, name, avatar_type, emoji, initials, theme_palette, updated_at)
+SELECT 
+    id,
+    COALESCE(
+        raw_user_meta_data->>'full_name',
+        raw_user_meta_data->>'name',
+        raw_user_meta_data->>'display_name',
+        raw_user_meta_data->>'username',
+        SPLIT_PART(email, '@', 1),
+        'CineStream Member'
+    ) AS name,
+    'emoji' AS avatar_type,
+    '🍿' AS emoji,
+    UPPER(SUBSTRING(COALESCE(raw_user_meta_data->>'full_name', raw_user_meta_data->>'name', raw_user_meta_data->>'display_name', SPLIT_PART(email, '@', 1), 'CS') FROM 1 FOR 2)) AS initials,
+    'netflix-crimson' AS theme_palette,
+    NOW() AS updated_at
+FROM auth.users
+ON CONFLICT (id) DO UPDATE SET
+    name = EXCLUDED.name,
+    updated_at = NOW();
+`;
+
+/**
  * Retrieves the list of all registered admin emails, combining hardcoded defaults
  * and any emails provided in the environment variable `VITE_ADMIN_EMAILS`.
  */
