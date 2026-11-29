@@ -25,7 +25,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useSound } from '../../context/SoundContext';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
-import { isAdminUser } from '../../utils/admin';
+import { isAdminUser, validateAdminUsernameRestrictions } from '../../utils/admin';
 import { supabase, isSupabaseConfigured } from '../../services/supabase';
 
 interface EditProfileModalProps {
@@ -58,7 +58,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
 
   // Real-time username availability validation states
   const [usernameStatus, setUsernameStatus] = useState<
-    'idle' | 'checking' | 'current' | 'available' | 'taken' | 'invalid'
+    'idle' | 'checking' | 'current' | 'available' | 'taken' | 'forbidden' | 'invalid'
   >('idle');
   const [usernameFeedback, setUsernameFeedback] = useState<string | null>(null);
 
@@ -130,9 +130,20 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
       return;
     }
 
+    // 1. Strict Administrator & Keyword Restrictions Check (Instant, 0ms lag)
+    const adminCheck = validateAdminUsernameRestrictions(cleanHandle, user, isAdmin);
+    if (!adminCheck.allowed) {
+      if (adminCheck.reason === 'admin_keyword') {
+        setUsernameStatus('forbidden');
+      } else {
+        setUsernameStatus('taken');
+      }
+      setUsernameFeedback(adminCheck.message || 'Username tidak diizinkan.');
+      return;
+    }
+
     // Reserved system handles
     const RESERVED_HANDLES = [
-      'admin',
       'administrator',
       'cinestream',
       'system',
@@ -186,10 +197,11 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
           // 2. Direct query fallback or double-verification
           if (!rpcCompleted || isAvailable) {
             try {
+              const cleanVariant = cleanHandle.replace(/_/g, ' ');
               const { data: matches, error: qErr } = await supabase
                 .from('profiles')
                 .select('id, username, name')
-                .or(`username.ilike.${cleanHandle},name.ilike.${cleanHandle}`)
+                .or(`username.ilike.${cleanHandle},name.ilike.${cleanHandle},name.ilike.%${cleanVariant}%`)
                 .limit(10);
 
               if (!qErr && Array.isArray(matches) && matches.length > 0) {
@@ -222,7 +234,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
     }, 300);
 
     return () => clearTimeout(timer);
-  }, [cleanHandle, isUsernameModified, isUsernameLocked, isOpen, language, user?.id, profile.id]);
+  }, [cleanHandle, isUsernameModified, isUsernameLocked, isOpen, language, user, profile.id, isAdmin]);
 
   // Real-time password strength calculation
   const passwordStrength = useMemo(() => {
@@ -254,6 +266,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
     isSaving ||
     (isUsernameModified &&
       (usernameStatus === 'taken' ||
+        usernameStatus === 'forbidden' ||
         usernameStatus === 'invalid' ||
         usernameStatus === 'checking'));
 
@@ -305,12 +318,19 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
         );
         return;
       }
-      if (usernameStatus === 'taken') {
+      // Strict admin keyword & reserved identity validation
+      const adminCheck = validateAdminUsernameRestrictions(cleanUsername, user, isAdmin);
+      if (!adminCheck.allowed) {
+        setErrorMessage(adminCheck.message || 'Username tidak diizinkan oleh sistem.');
+        return;
+      }
+
+      if (usernameStatus === 'taken' || usernameStatus === 'forbidden') {
         setErrorMessage(
           usernameFeedback ||
             (language === 'en'
-              ? `Username @${cleanUsername} is already taken by another user. Please choose a different handle.`
-              : `Username @${cleanUsername} sudah digunakan oleh user lain. Silakan pilih username yang berbeda.`)
+              ? `Username @${cleanUsername} is unavailable. Please choose a different handle.`
+              : `Username @${cleanUsername} tidak dapat digunakan. Silakan pilih username yang berbeda.`)
         );
         return;
       }
@@ -555,6 +575,11 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
                       <Loader2 className="w-3 h-3 text-amber-400 animate-spin" />
                       <span>{language === 'en' ? 'Checking...' : 'Memeriksa...'}</span>
                     </div>
+                  ) : usernameStatus === 'forbidden' ? (
+                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-950/90 border border-red-500/80 text-red-300 text-[10px] font-mono font-bold shadow-md shadow-red-950/60 animate-pulse">
+                      <Shield className="w-3 h-3 text-red-400" />
+                      <span>{language === 'en' ? 'Admin Only' : '✕ Khusus Admin'}</span>
+                    </div>
                   ) : usernameStatus === 'taken' ? (
                     <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-950/90 border border-red-500/80 text-red-300 text-[10px] font-mono font-bold shadow-md shadow-red-950/60 animate-pulse">
                       <X className="w-3 h-3 text-red-400 stroke-[2.5]" />
@@ -587,7 +612,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
                 <div className="relative">
                   <span
                     className={`absolute left-3.5 top-1/2 -translate-y-1/2 font-mono text-xs font-black select-none transition-colors ${
-                      usernameStatus === 'taken'
+                      usernameStatus === 'taken' || usernameStatus === 'forbidden'
                         ? 'text-red-400'
                         : usernameStatus === 'available'
                         ? 'text-emerald-400'
@@ -606,7 +631,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
                     className={`w-full rounded-xl pl-8 pr-10 py-2.5 text-xs font-mono transition-all ${
                       isUsernameLocked
                         ? 'border border-white/5 text-slate-500 bg-black/60 cursor-not-allowed select-none'
-                        : usernameStatus === 'taken'
+                        : usernameStatus === 'taken' || usernameStatus === 'forbidden'
                         ? 'bg-red-950/25 border-2 border-red-500 ring-2 ring-red-500/25 text-red-200 placeholder:text-red-400/50 focus:outline-none'
                         : usernameStatus === 'available'
                         ? 'bg-black/40 border border-emerald-500/60 text-emerald-200 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500'
@@ -618,7 +643,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
                     {usernameStatus === 'checking' && (
                       <Loader2 className="w-4 h-4 text-amber-400 animate-spin" />
                     )}
-                    {usernameStatus === 'taken' && (
+                    {(usernameStatus === 'taken' || usernameStatus === 'forbidden') && (
                       <X className="w-4 h-4 text-red-400 stroke-[2.5]" />
                     )}
                     {usernameStatus === 'available' && (
@@ -627,18 +652,20 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
                   </div>
                 </div>
 
-                {/* Real-time Taken Warning Alert Banner */}
-                {usernameStatus === 'taken' && (
+                {/* Real-time Taken & Forbidden Warning Alert Banner */}
+                {(usernameStatus === 'taken' || usernameStatus === 'forbidden') && (
                   <div className="p-3.5 rounded-xl bg-gradient-to-r from-red-950/80 via-red-900/40 to-red-950/60 border border-red-500/60 text-red-200 text-xs flex items-start gap-3 animate-in fade-in duration-200 shadow-lg shadow-red-950/50">
                     <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
                     <div className="leading-relaxed">
                       <div className="font-bold text-red-300 text-[11px] uppercase tracking-wider mb-0.5">
-                        {language === 'en' ? 'Username Unavailable' : 'Peringatan: Username Sudah Digunakan'}
+                        {usernameStatus === 'forbidden'
+                          ? (language === 'en' ? 'Admin Only Username' : 'Peringatan: Khusus Administrator')
+                          : (language === 'en' ? 'Username Unavailable' : 'Peringatan: Username Sudah Digunakan')}
                       </div>
                       <div className="text-red-200 font-medium">
                         {usernameFeedback ||
                           (language === 'en'
-                            ? `Username @${cleanHandle} is already taken by another registered user. Please pick a different unique handle.`
+                            ? `Username @${cleanHandle} is unavailable. Please pick a different unique handle.`
                             : `Username @${cleanHandle} sudah digunakan oleh user lain. Silakan pilih username yang berbeda.`)}
                       </div>
                     </div>

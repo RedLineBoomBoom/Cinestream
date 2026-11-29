@@ -220,17 +220,41 @@ RETURNS boolean AS $$
 DECLARE
     clean text := LOWER(TRIM(BOTH '@' FROM TRIM(check_username)));
     found_id uuid;
+    is_requester_admin boolean := false;
 BEGIN
     IF clean IS NULL OR LENGTH(clean) < 3 THEN
         RETURN false;
     END IF;
 
-    -- Periksa apakah username atau nama identik/mirip sudah terdaftar oleh pengguna lain
+    -- Periksa apakah pemanggil adalah administrator terverifikasi
+    IF current_user_id IS NOT NULL THEN
+        SELECT EXISTS (
+            SELECT 1 FROM auth.users
+            WHERE id = current_user_id
+              AND (
+                  LOWER(email) IN ('renaldy.maulana.rm@gmail.com')
+                  OR raw_app_meta_data->>'role' IN ('admin', 'superadmin')
+              )
+        ) INTO is_requester_admin;
+    END IF;
+
+    -- Aturan 1: Kata 'admin' hanya diperbolehkan untuk Administrator resmi
+    IF clean LIKE '%admin%' AND NOT is_requester_admin THEN
+        RETURN false;
+    END IF;
+
+    -- Aturan 2: Username Administrator ('renaldy_maulana_rm', dll) dilindungi secara permanen
+    IF clean IN ('renaldy_maulana_rm', 'renaldy_maulana', 'renaldy', 'renaldymaulana', 'renaldymaulanarm') AND NOT is_requester_admin THEN
+        RETURN false;
+    END IF;
+
+    -- Aturan 3: Periksa apakah username atau nama identik/mirip sudah terdaftar oleh pengguna lain
     SELECT id INTO found_id
     FROM public.profiles
     WHERE (
         LOWER(username) = clean 
         OR LOWER(REPLACE(name, ' ', '_')) = clean
+        OR LOWER(REPLACE(name, ' ', '')) = clean
     )
     AND (current_user_id IS NULL OR id != current_user_id)
     LIMIT 1;
@@ -290,6 +314,86 @@ export function isAdminUser(
   }
 
   return false;
+}
+
+/**
+ * Returns a list of handles and name variants permanently reserved for Cinestream administrators.
+ */
+export function getAdminReservedHandles(): string[] {
+  const adminEmails = getAdminEmails();
+  const reserved = new Set<string>();
+
+  for (const email of adminEmails) {
+    const prefix = email.split('@')[0].toLowerCase();
+    // 'renaldy.maulana.rm' -> 'renaldy_maulana_rm'
+    const handleWithUnderscore = prefix.replace(/[^a-z0-9_]/g, '_');
+    reserved.add(handleWithUnderscore);
+
+    // 'renaldy.maulana.rm' -> 'renaldymaulanarm'
+    const handleClean = prefix.replace(/[^a-z0-9]/g, '');
+    reserved.add(handleClean);
+
+    // Common abbreviations and partials
+    const parts = prefix.split(/[._-]/).filter(Boolean);
+    if (parts.length > 0) {
+      reserved.add(parts[0]); // 'renaldy'
+      if (parts.length >= 2) {
+        reserved.add(`${parts[0]}_${parts[1]}`); // 'renaldy_maulana'
+        reserved.add(`${parts[0]}${parts[1]}`); // 'renaldymaulana'
+      }
+    }
+  }
+
+  // Explicit hardcoded owner protection
+  reserved.add('renaldy_maulana_rm');
+  reserved.add('renaldy_maulana');
+  reserved.add('renaldy');
+  reserved.add('renaldymaulana');
+  reserved.add('renaldymaulanarm');
+
+  return Array.from(reserved);
+}
+
+/**
+ * Validates candidate username against administrator-only keywords ('admin')
+ * and admin-reserved handles.
+ */
+export function validateAdminUsernameRestrictions(
+  candidateUsername: string,
+  currentUser: User | { email?: string | null; id?: string } | null | undefined,
+  isAdmin: boolean
+): { allowed: boolean; reason?: 'admin_keyword' | 'admin_reserved'; message?: string } {
+  const clean = candidateUsername.trim().toLowerCase().replace(/^@/, '');
+  if (!clean) return { allowed: true };
+
+  // Rule 1: 'admin' keyword restriction:
+  // Only verified administrators may have 'admin' in their username
+  if (clean.includes('admin') && !isAdmin) {
+    return {
+      allowed: false,
+      reason: 'admin_keyword',
+      message: 'Username yang mengandung kata "admin" hanya dapat digunakan oleh Administrator resmi Cinestream. Pengguna biasa tidak diperkenankan menggunakan kata "admin".',
+    };
+  }
+
+  // Rule 2: Admin-reserved handles:
+  // If candidate matches an admin identity, verify if current user is that admin
+  const reservedHandles = getAdminReservedHandles();
+  if (reservedHandles.includes(clean)) {
+    const userEmail = currentUser?.email?.toLowerCase().trim();
+    const adminEmails = getAdminEmails();
+    const isOwnerOfAdminHandle = userEmail && adminEmails.includes(userEmail);
+
+    if (!isOwnerOfAdminHandle) {
+      return {
+        allowed: false,
+        reason: 'admin_reserved',
+        message: `Username @${clean} sudah digunakan oleh Administrator Cinestream. Silakan pilih username yang berbeda.`,
+      };
+    }
+  }
+
+  return { allowed: true };
 }
 
 export interface BroadcastAnnouncement {

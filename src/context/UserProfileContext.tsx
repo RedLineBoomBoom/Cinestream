@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { supabase, isSupabaseConfigured } from '../services/supabase';
+import { isAdminUser, validateAdminUsernameRestrictions } from '../utils/admin';
 
 export interface UserColorPalette {
   id: string;
@@ -401,8 +402,7 @@ export const UserProfileProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
             supabase
               .from('profiles')
-              .update(payload)
-              .eq('id', user.id)
+              .upsert({ id: user.id, ...payload }, { onConflict: 'id' })
               .then();
 
             // Also update auth user metadata if name or username changed
@@ -470,6 +470,23 @@ export const UserProfileProvider: React.FC<{ children: React.ReactNode }> = ({ c
           };
         }
 
+        // Check admin-only restrictions & reserved handles
+        let authUser: any = null;
+        if (isSupabaseConfigured) {
+          try {
+            const { data } = await supabase.auth.getUser();
+            authUser = data?.user;
+          } catch {}
+        }
+        const isAdmin = isAdminUser(authUser, profile as any);
+        const adminCheck = validateAdminUsernameRestrictions(cleanUsername, authUser, isAdmin);
+        if (!adminCheck.allowed) {
+          return {
+            success: false,
+            error: adminCheck.message || 'Username tidak diizinkan oleh sistem.',
+          };
+        }
+
         const cooldown = checkUsernameCooldown(profile.usernameLastChangedAt);
         if (!cooldown.allowed) {
           const dateStr = cooldown.nextAvailableDate ? cooldown.nextAvailableDate.toLocaleDateString() : '';
@@ -504,10 +521,11 @@ export const UserProfileProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
             // 2. Direct query fallback against profiles table
             if (!rpcCompleted) {
+              const cleanVariant = cleanUsername.replace(/_/g, ' ');
               const { data: existingMatches } = await supabase
                 .from('profiles')
                 .select('id, username, name')
-                .or(`username.ilike.${cleanUsername},name.ilike.${cleanUsername}`)
+                .or(`username.ilike.${cleanUsername},name.ilike.${cleanUsername},name.ilike.%${cleanVariant}%`)
                 .limit(10);
 
               if (Array.isArray(existingMatches) && existingMatches.length > 0) {
