@@ -92,6 +92,44 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } catch {}
     }
 
+    // Explicitly process OAuth callback tokens (both hash fragments and query params)
+    // This eliminates any race condition where React router or hash handlers wipe the token before Supabase parses it
+    if (typeof window !== 'undefined') {
+      try {
+        const hashClean = window.location.hash.startsWith('#')
+          ? window.location.hash.substring(1)
+          : window.location.hash;
+        const hashParams = new URLSearchParams(hashClean);
+        const searchParams = new URLSearchParams(window.location.search);
+
+        const accessToken = hashParams.get('access_token');
+        const refreshToken = hashParams.get('refresh_token');
+        const code = searchParams.get('code');
+
+        if (accessToken && refreshToken) {
+          supabase.auth
+            .setSession({ access_token: accessToken, refresh_token: refreshToken })
+            .then(({ data, error }) => {
+              if (!error && data?.session) {
+                setSession(data.session);
+                setUser(data.session.user);
+                setIsLoading(false);
+              }
+            });
+        } else if (code) {
+          supabase.auth.exchangeCodeForSession(code).then(({ data, error }) => {
+            if (!error && data?.session) {
+              setSession(data.session);
+              setUser(data.session.user);
+              setIsLoading(false);
+            }
+          });
+        }
+      } catch (err) {
+        console.warn('OAuth URL parse error:', err);
+      }
+    }
+
     // 1. Get initial session
     supabase.auth.getSession().then(({ data: { session: initialSession } }) => {
       setSession(initialSession);
