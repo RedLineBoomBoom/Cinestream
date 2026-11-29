@@ -106,11 +106,11 @@ export async function resolveBestServer(options: {
     if (isHentai) {
       if (id.includes('hentai') || srv.name.includes('🔞')) {
         baseScore += 300;
-        if (id.includes('ultra')) baseScore += 60;
-        if (id.includes('streamtape')) baseScore += 50;
-        if (id.includes('doodstream')) baseScore += 40;
-        if (id.includes('hanime')) baseScore += 30;
-        if (id.includes('filemoon')) baseScore += 20;
+        if (id.includes('streamtape')) baseScore += 60;
+        if (id.includes('doodstream')) baseScore += 50;
+        if (id.includes('filemoon')) baseScore += 40;
+        if (id.includes('doodmirror')) baseScore += 30;
+        if (id.includes('vidhide')) baseScore += 20;
         if (id.includes('spankbang')) baseScore += 10;
       }
     } else if (srv.isDirectHls || id.includes('direct-m3u8')) {

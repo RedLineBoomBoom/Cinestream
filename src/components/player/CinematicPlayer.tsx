@@ -4615,7 +4615,6 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
             webkitallowfullscreen="true"
             mozallowfullscreen="true"
             referrerPolicy={isHentai ? "no-referrer" : "origin"}
-            sandbox={isHentai ? "allow-scripts allow-same-origin allow-forms allow-presentation allow-popups" : undefined}
           />
         </div>
       ) : (

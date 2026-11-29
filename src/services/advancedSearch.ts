@@ -187,18 +187,13 @@ function filterLocalCatalog(items: MediaItem[], criteria: AdvancedFilterCriteria
   return items.filter((item) => {
     // 0. Strict 18+ Anime Category Guards (eliminate any non-hentai or non-ecchi media)
     if (isHentaiRequested) {
-      if (item.type !== 'anime') return false;
-      const genres = (item.genres || []).map((g) => g.toLowerCase());
-      const isHentai =
-        genres.some((g) => g.includes('hentai')) ||
-        (item.synopsis || '').toLowerCase().includes('hentai');
-      if (!isHentai) return false;
+      if (!isHentaiMedia(item)) return false;
     }
 
     if (isEcchiRequested) {
-      if (item.type !== 'anime') return false;
       const genres = (item.genres || []).map((g) => g.toLowerCase());
       const isEcchi =
+        item.isEcchi ||
         genres.some((g) => g.includes('ecchi') || g.includes('etchi')) ||
         (item.synopsis || '').toLowerCase().includes('ecchi');
       if (!isEcchi) return false;
@@ -924,12 +919,23 @@ export async function searchAdvanced(
     }
   }
 
-  if (deduplicated.length === 0) {
+  // Strictly enforce category purity for 18+ Hentai and Ecchi filters
+  let filteredDeduplicated = deduplicated;
+  if (isHentaiRequested) {
+    filteredDeduplicated = deduplicated.filter((item) => isHentaiMedia(item));
+  } else if (isEcchiRequested) {
+    filteredDeduplicated = deduplicated.filter((item) => {
+      const g = (item.genres || []).map((x) => x.toLowerCase());
+      return item.isEcchi || g.some((x) => x.includes('ecchi') || x.includes('etchi')) || (item.synopsis || '').toLowerCase().includes('ecchi');
+    });
+  }
+
+  if (filteredDeduplicated.length === 0) {
     hasMore = false;
   }
 
   // Sort results based on criteria
-  const sorted = sortItems(deduplicated, criteria.sortBy);
+  const sorted = sortItems(filteredDeduplicated, criteria.sortBy);
 
   // Auto-translate synopses in parallel to ensure 100% language consistency
   const itemsNeedingTranslation = sorted.filter((m) => {

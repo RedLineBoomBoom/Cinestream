@@ -61,7 +61,8 @@ import {
   type PortalReviewItem,
 } from '../../services/portalReviews';
 import { useAutoTranslateSynopsis, translateText } from '../../services/translator';
-import { getSeriesStatus, formatGenre, getMediaTitle, getDefaultServer, ensureDirectHlsServer, formatServerName, parseDurationToSeconds, formatAudioTracks, formatSubtitles, extractTmdbId, getLocalizedEpisodeTitle, formatAgeRating } from '../../utils/formatters';
+import { getSeriesStatus, formatGenre, getMediaTitle, getDefaultServer, ensureDirectHlsServer, formatServerName, parseDurationToSeconds, formatAudioTracks, formatSubtitles, extractTmdbId, getLocalizedEpisodeTitle, formatAgeRating, isHentaiMedia } from '../../utils/formatters';
+import { createHentaiServers } from '../../data/mockCatalog';
 import { getAbsoluteWatchUrl, getMediaWatchUrl } from '../../utils/navigation';
 import {
   getAdjacentEpisodes,
@@ -148,18 +149,25 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
 
       const applyFullMedia = (full: MediaItem) => {
         if (!isMounted || !full) return;
-        setActiveMedia((prev) => ({
-          ...prev,
-          ...full,
-          id: prev.id || full.id,
-          cast: full.cast && full.cast.length > 0 ? full.cast : prev.cast,
-          director: full.director && full.director !== 'Kreator Sinematik' ? full.director : prev.director,
-          country: full.country && full.country !== 'Internasional' ? full.country : prev.country,
-          seasons:
-            full.seasons && full.seasons.some((s) => s.episodes && s.episodes.length > 0)
-              ? full.seasons
-              : prev.seasons,
-        }));
+        setActiveMedia((prev) => {
+          const isHentaiItem = isHentaiMedia(full) || isHentaiMedia(prev);
+          return {
+            ...prev,
+            ...full,
+            id: prev.id || full.id,
+            isHentai: isHentaiItem ? true : prev.isHentai,
+            servers: isHentaiItem
+              ? createHentaiServers({ ...full, isHentai: true }, 1, 1)
+              : (full.servers && full.servers.length > 0 ? full.servers : prev.servers),
+            cast: full.cast && full.cast.length > 0 ? full.cast : prev.cast,
+            director: full.director && full.director !== 'Kreator Sinematik' ? full.director : prev.director,
+            country: full.country && full.country !== 'Internasional' ? full.country : prev.country,
+            seasons:
+              full.seasons && full.seasons.some((s) => s.episodes && s.episodes.length > 0)
+                ? full.seasons
+                : prev.seasons,
+          };
+        });
       };
 
       const hydrateByTitleFallback = async () => {

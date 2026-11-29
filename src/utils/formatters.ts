@@ -1,5 +1,6 @@
 import type { MediaItem, Server, Episode, Season, NextEpisodeAirInfo } from '../types/media';
 import { createMovieServers, createTvServers, createHentaiServers } from '../data/mockCatalog';
+import { HENTAI_CATALOG_REGISTRY } from '../services/hentaiEmbedResolver';
 import { isAirDateReleased, isAirDateUnreleased, extractAirTimeOptions } from './releaseTime';
 
 export function formatTime(seconds: number): string {
@@ -627,9 +628,33 @@ export function isAnimeMedia(
  */
 export function isHentaiMedia(media?: any): boolean {
   if (!media) return false;
+  if (Boolean(media.isHentai)) return true;
+
   const mediaType = String(media.type || media.mediaType || '').toLowerCase();
   if (mediaType === 'anime-hentai') return true;
 
+  // 1. Direct TMDB ID match in registry or session memory
+  const tmdbId = media.tmdbId || media.id;
+  const tmdbStr = String(tmdbId || '').replace(/^tmdb-(?:movie|tv|series)-/i, '').trim();
+  if (tmdbStr && HENTAI_CATALOG_REGISTRY[tmdbStr]) {
+    try {
+      if (typeof window !== 'undefined' && window.sessionStorage) {
+        sessionStorage.setItem(`hentai_media_${tmdbStr}`, 'true');
+      }
+    } catch {}
+    return true;
+  }
+
+  // Check persistent session memory (preserves status across page reloads/refreshes)
+  try {
+    if (typeof window !== 'undefined' && window.sessionStorage && tmdbStr) {
+      if (sessionStorage.getItem(`hentai_media_${tmdbStr}`) === 'true') {
+        return true;
+      }
+    }
+  } catch {}
+
+  // 2. Genres check
   const rawGenres = media.genres || [];
   const genres = rawGenres.map((g: any) => {
     if (typeof g === 'string') return g.toLowerCase();
@@ -637,19 +662,43 @@ export function isHentaiMedia(media?: any): boolean {
     return String(g || '').toLowerCase();
   });
   if (genres.some((g: string) => g.includes('hentai'))) {
+    if (tmdbStr) {
+      try {
+        if (typeof window !== 'undefined' && window.sessionStorage) {
+          sessionStorage.setItem(`hentai_media_${tmdbStr}`, 'true');
+        }
+      } catch {}
+    }
     return true;
   }
 
-  const title = String(media.title || media.name || '').toLowerCase();
+  // 3. Title, Original Title, and Synopsis check (including known adult anime titles)
+  const title = String(media.title || media.name || media.titleEn || media.titleId || '').toLowerCase();
   const orig = String(media.originalTitle || media.original_name || '').toLowerCase();
   const synopsis = String(media.synopsis || media.overview || media.synopsisEn || '').toLowerCase();
 
-  return (
-    title.includes('hentai') ||
-    orig.includes('hentai') ||
-    synopsis.includes('hentai') ||
-    Boolean(media.isHentai)
-  );
+  const adultKeywords = [
+    'hentai', 'eroge', 'overflow', 'joshi ochi', 'gakuen no shuryousha',
+    'wicked lessons', 'sare tsuma', 'pinkerton', 'kateikyoushi no oneesan',
+    'home tutor sisters', 'sister breeder', 'yoasobi gurashi', 'shishunki no obenkyou',
+    'sex studies', 'belladonna of sadness', 'kanashimi no belladonna', 'pero pero candy',
+    'secret mission', 'harem camp', 'isekai harem', 'kanojo x kanojo', 'mankitsu happening',
+    'resort boin', 'tiny evil', 'shoujo ramune', 'oni chichi', 'kuroinu',
+    'boku no pico', 'taimanin', 'rance'
+  ];
+
+  if (adultKeywords.some((kw) => title.includes(kw) || orig.includes(kw) || synopsis.includes(kw))) {
+    if (tmdbStr) {
+      try {
+        if (typeof window !== 'undefined' && window.sessionStorage) {
+          sessionStorage.setItem(`hentai_media_${tmdbStr}`, 'true');
+        }
+      } catch {}
+    }
+    return true;
+  }
+
+  return false;
 }
 
 /**

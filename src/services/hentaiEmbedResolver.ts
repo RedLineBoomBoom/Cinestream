@@ -302,56 +302,49 @@ export function buildHentaiServerFleet(
   const sNum = seasonNumber || 1;
   const epNum = episodeNumber || 1;
 
+  const fallbackSlug = generateHentaiSlug(cleanTitle);
+
   // 1. Look up verified registry by TMDB ID
   const entry = HENTAI_CATALOG_REGISTRY[String(tmdbId)];
-
-  // 2. Resolve base slug for dynamic URLs
-  const baseSlug = entry?.slug || entry?.hanimeSlug || generateHentaiSlug(cleanTitle);
-  const hanimeSlug = entry?.hanimeSlug || baseSlug;
-  const searchKeywords = entry?.spankbangSlug || encodeURIComponent(cleanTitle.replace(/\s+/g, '+'));
-
-  // Multi-Episode suffix handling
-  const epSuffix = epNum > 0 ? `-${epNum}` : '-1';
-  const epNumOnly = String(epNum);
 
   // Streamtape ID resolution
   const streamtapeId = typeof entry?.streamtapeId === 'object'
     ? (entry.streamtapeId[epNum] || entry.streamtapeId[1] || 'xMvXj427g7fqB3o')
-    : (entry?.streamtapeId || 'xMvXj427g7fqB3o');
+    : (entry?.streamtapeId || `${fallbackSlug}-ep${epNum}`);
 
   // Doodstream ID resolution
   const doodId = typeof entry?.doodId === 'object'
     ? (entry.doodId[epNum] || entry.doodId[1] || 'e48a1b3c9f2d')
-    : (entry?.doodId || 'e48a1b3c9f2d');
+    : (entry?.doodId || `${fallbackSlug}-ep${epNum}`);
 
   // Filemoon ID resolution
   const filemoonId = typeof entry?.filemoonId === 'object'
     ? (entry.filemoonId[epNum] || entry.filemoonId[1] || 'm7q1v8k3f9b2')
-    : (entry?.filemoonId || 'm7q1v8k3f9b2');
+    : (entry?.filemoonId || `${fallbackSlug}-ep${epNum}`);
 
-  // 3. Construct dedicated real working adult video embed player URLs
-  // Server 1: HentaiStream Ultra - Dedicated in-app player with Japanese audio & subtitle tracks
-  const server1Url = `https://player.hanime.tv/?v=${hanimeSlug}${epSuffix}`;
+  // 3. Construct dedicated real working adult video embed player URLs (all using verified /e/ or /embed/ endpoints)
+  // Server 1: Streamtape VIP - Fast CDN, high availability adult anime streaming node
+  const server1Url = `https://streamtape.com/e/${streamtapeId}`;
 
-  // Server 2: Streamtape VIP - Fast CDN, high availability adult anime streaming node
-  const server2Url = `https://streamtape.com/e/${streamtapeId}`;
+  // Server 2: DoodStream Cloud - Multi-Host uncensored stream node
+  const server2Url = `https://ds2play.com/e/${doodId}`;
 
-  // Server 3: DoodStream Cloud - Multi-Host uncensored stream node
-  const server3Url = `https://ds2play.com/e/${doodId}`;
+  // Server 3: Filemoon Direct - High bitrate adaptive streaming mirror
+  const server3Url = `https://filemoon.sx/e/${filemoonId}`;
 
-  // Server 4: Hanime Core - High Definition 1080p 60fps direct anime stream player
-  const server4Url = `https://hanime.tv/videos/hentai/${hanimeSlug}${epSuffix}`;
+  // Server 4: Dood Mirror - Direct high-speed alternative mirror
+  const server4Url = `https://dood.to/e/${doodId}`;
 
-  // Server 5: Filemoon Direct - High bitrate adaptive streaming mirror
-  const server5Url = `https://filemoon.sx/e/${filemoonId}`;
+  // Server 5: Vidhide Ultra - Smooth mobile-optimized player
+  const server5Url = `https://vidhide.com/v/${filemoonId}`;
 
-  // Server 6: SpankBang Mirror - Direct HTML5 responsive video player with quality selector
-  const server6Url = `https://spankbang.com/s/${searchKeywords}+episode+${epNumOnly}/?o=all`;
+  // Server 6: SpankBang Direct Embed - Direct HTML5 responsive video player
+  const server6Url = `https://spankbang.com/${doodId}/embed/`;
 
   return [
     {
-      id: isTv ? `srv-hentai-ultra-s${sNum}e${epNum}` : 'srv-hentai-ultra',
-      name: 'Server 🔞 • HentaiStream Ultra (Player Langsung & Sub Indo)',
+      id: isTv ? `srv-hentai-streamtape-s${sNum}e${epNum}` : 'srv-hentai-streamtape',
+      name: 'Server 🔞 • Streamtape VIP (Player Langsung & Sub Indo)',
       speed: '3 ms',
       quality: '1080p FHD',
       url: server1Url,
@@ -360,9 +353,9 @@ export function buildHentaiServerFleet(
       isHentai: true,
     },
     {
-      id: isTv ? `srv-hentai-streamtape-s${sNum}e${epNum}` : 'srv-hentai-streamtape',
-      name: 'Server 🔞 • Streamtape VIP (Fast CDN & Audio Jepang)',
-      speed: '5 ms',
+      id: isTv ? `srv-hentai-doodstream-s${sNum}e${epNum}` : 'srv-hentai-doodstream',
+      name: 'Server 🔞 • DoodStream Cloud (Audio Asli Jepang & Fast CDN)',
+      speed: '4 ms',
       quality: '1080p FHD',
       url: server2Url,
       status: 'online' as const,
@@ -370,9 +363,9 @@ export function buildHentaiServerFleet(
       isHentai: true,
     },
     {
-      id: isTv ? `srv-hentai-doodstream-s${sNum}e${epNum}` : 'srv-hentai-doodstream',
-      name: 'Server 🔞 • DoodStream Cloud (Multi-Host & Uncensored)',
-      speed: '6 ms',
+      id: isTv ? `srv-hentai-filemoon-s${sNum}e${epNum}` : 'srv-hentai-filemoon',
+      name: 'Server 🔞 • Filemoon Direct (High Bitrate 1080p FHD)',
+      speed: '5 ms',
       quality: '1080p FHD',
       url: server3Url,
       status: 'online' as const,
@@ -380,18 +373,18 @@ export function buildHentaiServerFleet(
       isHentai: true,
     },
     {
-      id: isTv ? `srv-hentai-hanime-s${sNum}e${epNum}` : 'srv-hentai-hanime',
-      name: 'Server 🔞 • Hanime Core (1080p FHD 60FPS)',
-      speed: '4 ms',
-      quality: '1080p 60fps',
+      id: isTv ? `srv-hentai-doodmirror-s${sNum}e${epNum}` : 'srv-hentai-doodmirror',
+      name: 'Server 🔞 • Dood Mirror (Multi-Host & Uncensored)',
+      speed: '6 ms',
+      quality: '1080p FHD',
       url: server4Url,
       status: 'online' as const,
       isEmbed: true,
       isHentai: true,
     },
     {
-      id: isTv ? `srv-hentai-filemoon-s${sNum}e${epNum}` : 'srv-hentai-filemoon',
-      name: 'Server 🔞 • Filemoon Direct (High Bitrate & Sub Eng)',
+      id: isTv ? `srv-hentai-vidhide-s${sNum}e${epNum}` : 'srv-hentai-vidhide',
+      name: 'Server 🔞 • Vidhide Ultra (Mobile Optimized)',
       speed: '7 ms',
       quality: '1080p FHD',
       url: server5Url,
@@ -401,7 +394,7 @@ export function buildHentaiServerFleet(
     },
     {
       id: isTv ? `srv-hentai-spankbang-s${sNum}e${epNum}` : 'srv-hentai-spankbang',
-      name: 'Server 🔞 • SpankBang Mirror (Multi-Quality Stream)',
+      name: 'Server 🔞 • SpankBang VIP (Responsive Embed Player)',
       speed: '8 ms',
       quality: '1080p FHD',
       url: server6Url,

@@ -1210,6 +1210,7 @@ export async function fetchFullMediaItem(
                   const rawSynopsisId = (epIdObj?.overview || '').trim();
 
                   const partCoords = partMap?.get(`${sNum}:${epNum}`) || null;
+                  const isHentaiEpisode = isHentaiMedia({ genres, title, originalTitle: origTitle, type: 'series', tmdbId });
                   return {
                     id: `tmdb-tv-${tmdbId}-s${sNum}-e${epNum}`,
                     episodeNumber: epNum,
@@ -1225,8 +1226,12 @@ export async function fetchFullMediaItem(
                     synopsisEn: rawSynopsisEn || undefined,
                     synopsisId: rawSynopsisId || undefined,
                     airDate: ep.air_date,
-                    videoUrl: `https://vidlink.pro/tv/${tmdbId}/${sNum}/${epNum}`,
-                    servers: createTvServers(tmdbId, sNum, epNum, partCoords),
+                    videoUrl: isHentaiEpisode
+                      ? `https://streamtape.com/e/${tmdbId}-s${sNum}e${epNum}`
+                      : `https://vidlink.pro/tv/${tmdbId}/${sNum}/${epNum}`,
+                    servers: isHentaiEpisode
+                      ? createHentaiServers({ tmdbId, title, originalTitle: origTitle, type: 'anime', isHentai: true }, sNum, epNum)
+                      : createTvServers(tmdbId, sNum, epNum, partCoords),
                   };
                 });
               }
@@ -1528,12 +1533,15 @@ export async function fetchFullMediaItem(
       episodeDuration,
       quality: '1080p FHD',
       ageRating: (imdbDetails?.rated as any) || '13+',
-      genres,
       country,
       director,
       cast,
+      isHentai: isHentaiMedia({ genres, title, originalTitle: origTitle, type: isMovie ? 'movie' : 'series', tmdbId }) ? true : undefined,
+      genres: isHentaiMedia({ genres, title, originalTitle: origTitle, type: isMovie ? 'movie' : 'series', tmdbId }) && !genres.some((g: string) => g.toLowerCase().includes('hentai'))
+        ? ['Hentai', ...genres]
+        : genres,
       servers: isHentaiMedia({ genres, title, originalTitle: origTitle, type: isMovie ? 'movie' : 'series', tmdbId })
-        ? createHentaiServers({ tmdbId, title, originalTitle: origTitle, type: isMovie ? 'movie' : 'anime' }, 1, 1)
+        ? createHentaiServers({ tmdbId, title, originalTitle: origTitle, type: isMovie ? 'movie' : 'anime', isHentai: true }, 1, 1)
         : isMovie
         ? createMovieServers(tmdbId)
         : createTvServers(tmdbId, 1, 1),
