@@ -19,7 +19,7 @@ const IMAGE_BASE_ORIGINAL = 'https://image.tmdb.org/t/p/original';
 const NON_LATIN_REGEX = /[^\u0000-\u024F\u1E00-\u1EFF\s\d\p{P}\p{S}\u200B-\u200F\uFEFF]/u;
 
 export type SortOption = 'popularity' | 'release_date' | 'rating' | 'title' | 'latest';
-export type MediaTypeFilter = 'all' | 'movie' | 'series' | 'anime' | 'anime-ecchi' | 'drama';
+export type MediaTypeFilter = 'all' | 'movie' | 'series' | 'anime' | 'anime-ecchi' | 'anime-hentai' | 'drama';
 export type SeriesStatusFilter = 'all' | 'ongoing' | 'completed';
 
 export interface AdvancedFilterCriteria {
@@ -61,6 +61,7 @@ export const ADVANCED_GENRES: FilterGenreItem[] = [
   { id: 'documentary', tmdbId: 99, nameId: 'Dokumenter', nameEn: 'Documentary', icon: '📽️' },
   { id: 'drama', tmdbId: 18, nameId: 'Drama', nameEn: 'Drama', icon: '🎭' },
   { id: 'ecchi', tmdbId: 195669, nameId: 'Ecchi (Anime 18+)', nameEn: 'Ecchi (Anime 18+)', icon: '🔞' },
+  { id: 'hentai', tmdbId: 198385, nameId: 'Hentai (Anime 18+)', nameEn: 'Hentai (Anime 18+)', icon: '🔞' },
   { id: 'family', tmdbId: 10751, nameId: 'Keluarga', nameEn: 'Family', icon: '👨‍👩‍👧‍👦' },
   { id: 'fantasy', tmdbId: 14, nameId: 'Fantasi', nameEn: 'Fantasy', icon: '🧙' },
   { id: 'history', tmdbId: 36, nameId: 'Sejarah', nameEn: 'History', icon: '🏛️' },
@@ -200,6 +201,14 @@ function filterLocalCatalog(items: MediaItem[], criteria: AdvancedFilterCriteria
           (item.synopsis || '').toLowerCase().includes('ecchi');
         if (!isEcchi) return false;
       }
+      if (criteria.mediaType === 'anime-hentai') {
+        if (item.type !== 'anime') return false;
+        const genres = (item.genres || []).map((g) => g.toLowerCase());
+        const isHentai =
+          genres.some((g) => g.includes('hentai')) ||
+          (item.synopsis || '').toLowerCase().includes('hentai');
+        if (!isHentai) return false;
+      }
       if (criteria.mediaType === 'drama' && item.type !== 'drama') return false;
     }
 
@@ -323,17 +332,26 @@ export async function searchAdvanced(
     criteria.mediaType === 'anime-ecchi' ||
     criteria.genres.some((g) => g.toLowerCase().includes('ecchi') || g.toLowerCase().includes('etchi'));
 
+  // Check if Hentai filter is explicitly requested (via dedicated tab or genre tag)
+  const isHentaiRequested =
+    criteria.mediaType === 'anime-hentai' ||
+    criteria.genres.some((g) => g.toLowerCase().includes('hentai'));
+
   // Convert selected genre names to TMDB genre IDs
   const genreIds: number[] = [];
   for (const gName of criteria.genres) {
-    if (gName.toLowerCase().includes('ecchi') || gName.toLowerCase().includes('etchi')) {
+    if (
+      gName.toLowerCase().includes('ecchi') ||
+      gName.toLowerCase().includes('etchi') ||
+      gName.toLowerCase().includes('hentai')
+    ) {
       continue;
     }
     const found = ADVANCED_GENRES.find(
       (ag) => ag.nameEn.toLowerCase() === gName.toLowerCase() || ag.nameId.toLowerCase() === gName.toLowerCase()
     );
     if (found) {
-      if (found.id !== 'ecchi') {
+      if (found.id !== 'ecchi' && found.id !== 'hentai') {
         genreIds.push(found.tmdbId);
       }
     } else {
@@ -342,8 +360,8 @@ export async function searchAdvanced(
     }
   }
 
-  // When Ecchi is requested, ensure Animation (16) is present
-  if (isEcchiRequested && !genreIds.includes(16)) {
+  // When Ecchi or Hentai is requested, ensure Animation (16) is present
+  if ((isEcchiRequested || isHentaiRequested) && !genreIds.includes(16)) {
     genreIds.unshift(16);
   }
 
@@ -392,12 +410,14 @@ export async function searchAdvanced(
   const shouldQueryMovie =
     criteria.mediaType === 'all' ||
     criteria.mediaType === 'movie' ||
-    criteria.mediaType === 'anime-ecchi';
+    criteria.mediaType === 'anime-ecchi' ||
+    criteria.mediaType === 'anime-hentai';
   const shouldQueryTv =
     criteria.mediaType === 'all' ||
     criteria.mediaType === 'series' ||
     criteria.mediaType === 'anime' ||
     criteria.mediaType === 'anime-ecchi' ||
+    criteria.mediaType === 'anime-hentai' ||
     criteria.mediaType === 'drama';
 
   const fetchedItems: MediaItem[] = [];
@@ -409,8 +429,9 @@ export async function searchAdvanced(
     // If query text is provided, use TMDB search endpoint instead of discover
     if (criteria.query && criteria.query.trim()) {
       const q = encodeURIComponent(criteria.query.trim());
+      const adultParam = isHentaiRequested ? '&include_adult=true' : '';
       promises.push(
-        fetch(`${BASE_URL}/search/multi?api_key=${apiKey}&language=${tmdbLang}&query=${q}&page=${page}&include_image_language=${lang},null,en`)
+        fetch(`${BASE_URL}/search/multi?api_key=${apiKey}&language=${tmdbLang}&query=${q}&page=${page}&include_image_language=${lang},null,en${adultParam}`)
           .then((r) => (r.ok ? r.json() : { results: [], total_pages: 1, total_results: 0 }))
           .then((data) => ({
             type: 'multi',
@@ -421,7 +442,7 @@ export async function searchAdvanced(
       );
       if (lang === 'id') {
         promises.push(
-          fetch(`${BASE_URL}/search/multi?api_key=${apiKey}&language=en-US&query=${q}&page=${page}&include_image_language=en,null`)
+          fetch(`${BASE_URL}/search/multi?api_key=${apiKey}&language=en-US&query=${q}&page=${page}&include_image_language=en,null${adultParam}`)
             .then((r) => (r.ok ? r.json() : { results: [] }))
             .then((data) => ({
               type: 'multi-en',
@@ -435,7 +456,9 @@ export async function searchAdvanced(
       // TMDB Discover Movie
       if (shouldQueryMovie) {
         let movieUrl = `${BASE_URL}/discover/movie?api_key=${apiKey}&language=${tmdbLang}&sort_by=${tmdbSortMap[criteria.sortBy]}&page=${page}&include_image_language=${lang},null,en`;
-        if (isEcchiRequested) {
+        if (isHentaiRequested) {
+          movieUrl += `&include_adult=true&with_genres=${withGenres || '16'}&with_original_language=ja&with_keywords=198385|384581`;
+        } else if (isEcchiRequested) {
           movieUrl += `&with_genres=${withGenres || '16'}&with_original_language=ja&with_keywords=195669|285672`;
         } else {
           if (withGenres) movieUrl += `&with_genres=${withGenres}`;
@@ -471,14 +494,16 @@ export async function searchAdvanced(
       // TMDB Discover TV
       if (shouldQueryTv) {
         let tvUrl = `${BASE_URL}/discover/tv?api_key=${apiKey}&language=${tmdbLang}&sort_by=${tmdbTvSortMap[criteria.sortBy]}&page=${page}&include_image_language=${lang},null,en`;
-        if (isEcchiRequested) {
+        if (isHentaiRequested) {
+          tvUrl += `&include_adult=true&with_genres=${withGenres || '16'}&with_original_language=ja&with_keywords=198385|384581`;
+        } else if (isEcchiRequested) {
           tvUrl += `&with_genres=${withGenres || '16'}&with_original_language=ja&with_keywords=195669|285672`;
         } else if (criteria.mediaType === 'anime') {
           tvUrl += `&with_genres=16&with_original_language=ja`;
         } else if (criteria.mediaType === 'drama') {
           tvUrl += `&with_origin_country=KR|JP|CN|TH`;
         }
-        if (!isEcchiRequested) {
+        if (!isEcchiRequested && !isHentaiRequested) {
           if (withGenres && criteria.mediaType !== 'anime') tvUrl += `&with_genres=${withGenres}`;
           if (withCountries && criteria.mediaType !== 'drama') tvUrl += `&with_origin_country=${withCountries}`;
         }
@@ -625,6 +650,7 @@ export async function searchAdvanced(
         // Detect type
         let detectedType: MediaItem['type'] = isTv ? 'series' : 'movie';
         if (
+          isHentaiRequested ||
           isEcchiRequested ||
           (item.original_language === 'ja' && (genres.includes('Animation') || item.genre_ids?.includes(16)))
         ) {
@@ -633,7 +659,10 @@ export async function searchAdvanced(
           detectedType = 'drama';
         }
 
-        // Prominently attach Ecchi genre badge to the item
+        // Prominently attach Hentai / Ecchi genre badge to the item
+        if (isHentaiRequested && !genres.some((g) => g.toLowerCase() === 'hentai')) {
+          genres.unshift('Hentai');
+        }
         if (isEcchiRequested && !genres.some((g) => g.toLowerCase() === 'ecchi')) {
           genres.unshift('Ecchi');
         }
