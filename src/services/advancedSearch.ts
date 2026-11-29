@@ -6,6 +6,7 @@
 
 import type { MediaItem, Server, NextEpisodeAirInfo } from '../types/media';
 import { createMovieServers, createTvServers, createHentaiServers } from '../data/mockCatalog';
+import { getCachedAniListId } from './animeIdResolver';
 import { isHentaiMedia } from '../utils/formatters';
 import { getTmdbApiKey, getTvShowDetailsFast, calculateSeriesStatusFromTmdb } from './tmdb';
 import { GENRE_NAME_TO_ID } from './curation';
@@ -813,12 +814,15 @@ export async function searchAdvanced(
           ? (genres.some((g: string) => g.toLowerCase().includes('ecchi')) ? genres : ['Ecchi', ...genres])
           : (genres.length > 0 ? genres : ['Cinema']);
 
+        const aniListId = isItemHentai ? getCachedAniListId(item.id, title) : undefined;
+
         // Create playable media item
         const servers: Server[] = isItemHentai
           ? createHentaiServers(
               {
                 id: `tmdb-${isTv ? 'tv' : 'movie'}-${item.id}`,
                 tmdbId: item.id,
+                aniListId,
                 title,
                 originalTitle: origTitle,
                 type: 'anime',
@@ -845,6 +849,7 @@ export async function searchAdvanced(
         const mediaItem: MediaItem = {
           id: `tmdb-${isTv ? 'tv' : 'movie'}-${item.id}`,
           tmdbId: item.id,
+          aniListId,
           title,
           titleId,
           titleEn,

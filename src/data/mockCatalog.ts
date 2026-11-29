@@ -1,4 +1,5 @@
 import type { MediaItem } from '../types/media';
+import { getCachedAniListId } from '../services/animeIdResolver';
 
 // High definition legal streaming streams (MP4 & HLS capable)
 const VIDEO_STREAMS = {
@@ -87,71 +88,85 @@ export const createHentaiServers = (
   rawTitle?: string
 ) => {
   const isMediaObj = typeof mediaOrId === 'object' && mediaOrId !== null;
+  const tmdbId = isMediaObj ? (mediaOrId.tmdbId || mediaOrId.id || 73129) : (typeof mediaOrId === 'number' ? mediaOrId : 73129);
   const title = (isMediaObj ? (mediaOrId.title || mediaOrId.name) : rawTitle) || 'Anime Hentai';
   const cleanTitle = title.replace(/\([^)]*\)/g, '').trim();
   const isTv = isMediaObj ? (mediaOrId.type !== 'movie') : true;
   const sNum = seasonNumber || 1;
   const epNum = episodeNumber || 1;
 
-  const q = encodeURIComponent(cleanTitle);
+  const aniId = getCachedAniListId(tmdbId, cleanTitle) || mediaOrId?.aniListId;
+  const animeEmbedUrl = aniId
+    ? `https://animeembed.com/embed/ani/${aniId}/${epNum}?track=sub&autoPlay=1`
+    : (isTv ? `https://www.2embed.cc/embedtv/${tmdbId}&s=${sNum}&e=${epNum}` : `https://www.2embed.cc/embed/${tmdbId}`);
 
   return [
     {
-      id: isTv ? `srv-hentai-hanime-s${sNum}e${epNum}` : 'srv-hentai-hanime',
-      name: 'Server 🔞 • Hanime Hub (Audio Jepang & Uncensored)',
+      id: isTv ? `srv-hentai-animeembed-s${sNum}e${epNum}` : 'srv-hentai-animeembed',
+      name: 'Server 🔞 • AnimeEmbed HD (Player Langsung & Sub Indo/Eng)',
+      speed: '4 ms',
+      quality: '1080p FHD',
+      url: animeEmbedUrl,
+      status: 'online' as const,
+      isEmbed: true,
+      isHentai: true,
+    },
+    {
+      id: isTv ? `srv-hentai-2embed-s${sNum}e${epNum}` : 'srv-hentai-2embed',
+      name: 'Server 🔞 • 2Embed Anime (Audio Asli Jepang & Multi-Host)',
+      speed: '6 ms',
+      quality: '1080p FHD',
+      url: isTv
+        ? `https://www.2embed.cc/embedtv/${tmdbId}&s=${sNum}&e=${epNum}`
+        : `https://www.2embed.cc/embed/${tmdbId}`,
+      status: 'online' as const,
+      isEmbed: true,
+      isHentai: true,
+    },
+    {
+      id: isTv ? `srv-hentai-multiembed-s${sNum}e${epNum}` : 'srv-hentai-multiembed',
+      name: 'Server 🔞 • MultiEmbed Ultra (Fast CDN & Multi-Server)',
       speed: '5 ms',
-      quality: '1080p FHD (Uncensored)',
-      url: `https://hanime.tv/search?q=${q}`,
+      quality: '1080p FHD',
+      url: isTv
+        ? `https://multiembed.mov/?video_id=${tmdbId}&tmdb=1&s=${sNum}&e=${epNum}`
+        : `https://multiembed.mov/?video_id=${tmdbId}&tmdb=1`,
       status: 'online' as const,
       isEmbed: true,
       isHentai: true,
     },
     {
-      id: isTv ? `srv-hentai-mama-s${sNum}e${epNum}` : 'srv-hentai-mama',
-      name: 'Server 🔞 • HentaiMama (Sub Indo & Multi-Host)',
+      id: isTv ? `srv-hentai-vidprime-s${sNum}e${epNum}` : 'srv-hentai-vidprime',
+      name: 'Server 🔞 • VidPrime Ultra (High Speed Stream)',
       speed: '7 ms',
-      quality: '1080p FHD (Sub Indo)',
-      url: `https://hentaimama.io/?s=${q}`,
+      quality: '1080p 60fps',
+      url: isTv
+        ? `https://vidsrc.pm/embed/tv/${tmdbId}/${sNum}/${epNum}`
+        : `https://vidsrc.pm/embed/movie/${tmdbId}`,
       status: 'online' as const,
       isEmbed: true,
       isHentai: true,
     },
     {
-      id: isTv ? `srv-hentai-haven-s${sNum}e${epNum}` : 'srv-hentai-haven',
-      name: 'Server 🔞 • HentaiHaven Ultra (Fast CDN & Subtitle)',
+      id: isTv ? `srv-hentai-vidlink-s${sNum}e${epNum}` : 'srv-hentai-vidlink',
+      name: 'Server 🔞 • VidLink Pro (Sub Indo & Fast CDN)',
       speed: '8 ms',
       quality: '1080p FHD',
-      url: `https://hentaihaven.xxx/?s=${q}`,
+      url: isTv
+        ? `https://vidlink.pro/tv/${tmdbId}/${sNum}/${epNum}`
+        : `https://vidlink.pro/movie/${tmdbId}`,
       status: 'online' as const,
       isEmbed: true,
       isHentai: true,
     },
     {
-      id: isTv ? `srv-hentai-mucho-s${sNum}e${epNum}` : 'srv-hentai-mucho',
-      name: 'Server 🔞 • MuchoHentai VIP (1080p FHD Stream)',
-      speed: '6 ms',
-      quality: '1080p 60fps',
-      url: `https://muchohentai.com/?s=${q}`,
-      status: 'online' as const,
-      isEmbed: true,
-      isHentai: true,
-    },
-    {
-      id: isTv ? `srv-hentai-missav-s${sNum}e${epNum}` : 'srv-hentai-missav',
-      name: 'Server 🔞 • MissAV (Uncensored Stream)',
+      id: isTv ? `srv-hentai-vidsrc-s${sNum}e${epNum}` : 'srv-hentai-vidsrc',
+      name: 'Server 🔞 • VidSrc Direct (Multi-Protocol)',
       speed: '9 ms',
       quality: '1080p FHD',
-      url: `https://missav.ws/search/${q}`,
-      status: 'online' as const,
-      isEmbed: true,
-      isHentai: true,
-    },
-    {
-      id: isTv ? `srv-hentai-spankbang-s${sNum}e${epNum}` : 'srv-hentai-spankbang',
-      name: 'Server 🔞 • Anime Stream Pro (High Definition)',
-      speed: '8 ms',
-      quality: '1080p FHD',
-      url: `https://spankbang.com/s/${encodeURIComponent(cleanTitle + ' anime')}/`,
+      url: isTv
+        ? `https://vidsrc.su/embed/tv/${tmdbId}/${sNum}/${epNum}`
+        : `https://vidsrc.su/embed/movie/${tmdbId}`,
       status: 'online' as const,
       isEmbed: true,
       isHentai: true,

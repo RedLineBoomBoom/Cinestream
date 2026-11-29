@@ -130,6 +130,7 @@ export interface MediaItem {
   isSpotlight?: boolean;
   isHentai?: boolean;
   isEcchi?: boolean;
+  aniListId?: number;
   customBadge?: string;
   customBadgeColor?: string;
   customTagline?: string;
