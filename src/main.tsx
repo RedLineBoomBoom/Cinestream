@@ -138,6 +138,16 @@ if (typeof window !== 'undefined') {
   });
 }
 
+// Anti-Frame Loop Guard: If accidentally mounted inside an iframe with hentai queries, stop execution
+if (typeof window !== 'undefined' && window.self !== window.top) {
+  try {
+    if (window.location.pathname.includes('hentai') || window.location.search.includes('server=')) {
+      document.body.innerHTML = '';
+      window.stop?.();
+    }
+  } catch {}
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>

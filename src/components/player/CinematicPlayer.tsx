@@ -35,7 +35,7 @@ import {
   Zap,
 } from 'lucide-react';
 import type { MediaItem, Server, Episode } from '../../types/media';
-import { formatTime, parseDurationToSeconds, formatServerName, formatServerQuality, formatHlsQualityLabel, getDefaultServer, ensureDirectHlsServer, extractTmdbId, isIndonesianMedia, isAnimeMedia, getLocalizedEpisodeTitle } from '../../utils/formatters';
+import { formatTime, parseDurationToSeconds, formatServerName, formatServerQuality, formatHlsQualityLabel, getDefaultServer, ensureDirectHlsServer, extractTmdbId, isIndonesianMedia, isAnimeMedia, isHentaiMedia, getLocalizedEpisodeTitle } from '../../utils/formatters';
 import { useWatchlist } from '../../context/WatchlistContext';
 import { useSound } from '../../context/SoundContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -109,17 +109,16 @@ export function appendSubtitleParams(rawUrl: string, lang: 'id' | 'en', autoPlay
     }
   }
 
-  // Dedicated Hentai Player: Keep clean and preserve internal engine parameters
-  if (rawUrl.includes('hentai-player.html')) {
-    try {
-      const base = typeof window !== 'undefined' ? window.location.origin : 'https://cinestream.vercel.app';
-      const parsed = new URL(rawUrl, base);
-      parsed.searchParams.set('sub_lang', lang);
-      if (autoPlay) parsed.searchParams.set('autoplay', '1');
-      return parsed.pathname + parsed.search;
-    } catch {
-      return rawUrl;
-    }
+  // Dedicated adult anime engines: preserve clean search / stream URL without movie-embed param noise
+  if (
+    rawUrl.includes('hanime.tv') ||
+    rawUrl.includes('hentaimama.io') ||
+    rawUrl.includes('hentaihaven.xxx') ||
+    rawUrl.includes('muchohentai.com') ||
+    rawUrl.includes('missav.ws') ||
+    rawUrl.includes('spankbang.com')
+  ) {
+    return rawUrl;
   }
 
   // VidSrc supports clean routing and native sub_lang / autoplay flags;
@@ -351,6 +350,18 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
   });
 
   const isAutoNext = propIsAutoNext !== undefined ? propIsAutoNext : localIsAutoNext;
+
+  const isHentaiActive = Boolean(
+    isHentaiMedia(media) ||
+    activeServer?.isHentai ||
+    activeServer?.id?.includes('hentai') ||
+    activeServer?.name?.includes('🔞')
+  );
+  const [forceHentaiEmbed, setForceHentaiEmbed] = useState(false);
+
+  useEffect(() => {
+    setForceHentaiEmbed(false);
+  }, [media.id, activeServer?.id, currentEpisode?.id]);
 
   // Next Episode Auto-Prompt and Countdown State
   const [showNextPrompt, setShowNextPrompt] = useState(false);
@@ -4575,32 +4586,141 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
             onTouchEnd={handleScreenTouchEnd}
           />
 
-          <iframe
-            ref={iframeRef}
-            key={videoSource}
-            src={isSleeping ? 'about:blank' : videoSource}
-            title={media.title}
-            className={`border-0 z-0 absolute top-0 left-0 ${isMiniPlayer ? '' : 'w-full h-full'} ${
-              isResizing || isDraggingPlayer || isPageScrolling ? 'pointer-events-none' : ''
-            }`}
-            style={
-              isMiniPlayer
-                ? {
-                    width: `${baseMiniWidth}px`,
-                    height: `${baseMiniHeight}px`,
-                    transform: `scale(${miniScale})`,
-                    transformOrigin: 'top left',
-                    pointerEvents: isResizing || isDraggingPlayer ? 'none' : 'auto',
-                  }
-                : undefined
-            }
-            allow="accelerometer *; autoplay *; clipboard-write *; encrypted-media *; gyroscope *; picture-in-picture *; web-share *; fullscreen *"
-            allowFullScreen
-            // @ts-expect-error - vendor fullscreen attributes
-            webkitallowfullscreen="true"
-            mozallowfullscreen="true"
-            referrerPolicy="origin"
-          />
+          {isHentaiActive && !forceHentaiEmbed ? (
+            <div className="absolute inset-0 z-20 flex flex-col items-center justify-center p-4 sm:p-8 text-center select-none overflow-y-auto bg-gradient-to-b from-black/80 via-[#12060b]/90 to-black/95 backdrop-blur-sm">
+              <div className="max-w-xl mx-auto flex flex-col items-center space-y-4 animate-in fade-in zoom-in-95 duration-300">
+                {/* 18+ VIP Badge */}
+                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-pink-500/20 border border-pink-500/40 text-pink-300 text-xs font-bold tracking-wider uppercase shadow-[0_0_20px_rgba(236,72,153,0.3)]">
+                  <span className="text-sm">🔞</span>
+                  <span>VIP 18+ Hentai Cinema Stream</span>
+                </div>
+
+                {/* Title & Episode info */}
+                <div className="space-y-1">
+                  <h3 className="text-lg sm:text-2xl font-display font-bold text-white tracking-wide line-clamp-2">
+                    {media.title}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-pink-200/80 font-medium">
+                    {currentEpisode
+                      ? `${getLocalizedEpisodeTitle(currentEpisode, language)}`
+                      : media.year ? `${media.year} • Full HD` : 'Full HD Uncensored'}
+                  </p>
+                </div>
+
+                {/* Stream Characteristics */}
+                <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] text-slate-300">
+                  <span className="px-2.5 py-1 rounded-lg bg-white/[0.06] border border-white/10">🇯🇵 Audio Asli Jepang</span>
+                  <span className="px-2.5 py-1 rounded-lg bg-white/[0.06] border border-white/10">🇮🇩 Sub Indo & English</span>
+                  <span className="px-2.5 py-1 rounded-lg bg-white/[0.06] border border-white/10">✨ 1080p FHD High Bitrate</span>
+                </div>
+
+                {/* Big Glowing Primary Launch CTA */}
+                <div className="pt-2">
+                  <a
+                    href={activeServer?.url || (typeof videoSource === 'string' ? videoSource : '#')}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => playClick()}
+                    className="group relative flex items-center justify-center gap-3 px-8 sm:px-10 py-3.5 sm:py-4 rounded-2xl bg-gradient-to-r from-pink-600 via-rose-600 to-red-600 hover:from-pink-500 hover:to-rose-500 text-white font-display font-bold text-base sm:text-lg shadow-[0_0_35px_rgba(236,72,153,0.45)] hover:shadow-[0_0_50px_rgba(236,72,153,0.7)] hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer border border-pink-400/40"
+                  >
+                    <Play className="w-5 h-5 sm:w-6 sm:h-6 fill-white group-hover:scale-110 transition-transform" />
+                    <span>{language === 'en' ? 'Watch Episode in Full HD' : 'Tonton Episode Full HD di Tab Baru'}</span>
+                    <ExternalLink className="w-4 h-4 sm:w-5 sm:h-5 opacity-80 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                  </a>
+                </div>
+
+                {/* Multi-Host Engine Switcher Pills */}
+                <div className="space-y-2 pt-1 w-full">
+                  <p className="text-[11px] text-slate-400 font-medium">
+                    {language === 'en' ? 'Select Active Streaming Engine:' : 'Pilih Jalur Server Streaming:'}
+                  </p>
+                  <div className="flex flex-wrap items-center justify-center gap-1.5 max-w-xl mx-auto">
+                    {availableServers
+                      .filter((s) => s.id.includes('hentai') || s.name.includes('🔞'))
+                      .map((srv) => {
+                        const isCurrent = srv.id === activeServer?.id;
+                        const cleanSrv = srv.name.split('•')[1]?.trim() || srv.name;
+                        return (
+                          <button
+                            key={srv.id}
+                            type="button"
+                            onClick={() => {
+                              playClick();
+                              onSelectServer?.(srv);
+                            }}
+                            onMouseEnter={playHover}
+                            className={`px-3 py-1.5 rounded-xl text-[11px] font-semibold transition-all cursor-pointer border flex items-center gap-1.5 ${
+                              isCurrent
+                                ? 'bg-pink-500/25 border-pink-400 text-pink-200 shadow-md shadow-pink-500/20 scale-[1.02]'
+                                : 'bg-white/[0.04] border-white/10 text-slate-300 hover:bg-white/[0.08] hover:border-pink-500/30'
+                            }`}
+                          >
+                            <span>{cleanSrv}</span>
+                          </button>
+                        );
+                      })}
+                  </div>
+                </div>
+
+                {/* Experimental Embed Switcher */}
+                <div className="pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playClick();
+                      setForceHentaiEmbed(true);
+                    }}
+                    className="text-[11px] text-slate-400 hover:text-pink-300 underline decoration-slate-600 transition-colors cursor-pointer"
+                  >
+                    {language === 'en' ? 'Try embedded webview mode' : 'Coba putar di dalam frame player'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <>
+              {isHentaiActive && forceHentaiEmbed && (
+                <div className="absolute top-16 right-4 z-40">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playClick();
+                      setForceHentaiEmbed(false);
+                    }}
+                    className="px-3 py-1.5 rounded-xl bg-black/80 hover:bg-black text-pink-300 border border-pink-500/40 text-xs font-semibold backdrop-blur-md shadow-lg cursor-pointer flex items-center gap-1.5 transition-all"
+                  >
+                    <span>✕ {language === 'en' ? 'VIP Gateway' : 'Kembali ke VIP Gateway'}</span>
+                  </button>
+                </div>
+              )}
+              <iframe
+                ref={iframeRef}
+                key={videoSource}
+                src={isSleeping ? 'about:blank' : videoSource}
+                title={media.title}
+                className={`border-0 z-0 absolute top-0 left-0 ${isMiniPlayer ? '' : 'w-full h-full'} ${
+                  isResizing || isDraggingPlayer || isPageScrolling ? 'pointer-events-none' : ''
+                }`}
+                style={
+                  isMiniPlayer
+                    ? {
+                        width: `${baseMiniWidth}px`,
+                        height: `${baseMiniHeight}px`,
+                        transform: `scale(${miniScale})`,
+                        transformOrigin: 'top left',
+                        pointerEvents: isResizing || isDraggingPlayer ? 'none' : 'auto',
+                      }
+                    : undefined
+                }
+                allow="accelerometer *; autoplay *; clipboard-write *; encrypted-media *; gyroscope *; picture-in-picture *; web-share *; fullscreen *"
+                allowFullScreen
+                // @ts-expect-error - vendor fullscreen attributes
+                webkitallowfullscreen="true"
+                mozallowfullscreen="true"
+                referrerPolicy="origin"
+              />
+            </>
+          )}
         </div>
       ) : (
         <>

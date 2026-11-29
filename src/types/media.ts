@@ -8,6 +8,7 @@ export interface Server {
   isEmbed?: boolean;
   isDirectHls?: boolean;
   isLocked?: boolean;
+  isHentai?: boolean;
 }
 
 export interface Episode {

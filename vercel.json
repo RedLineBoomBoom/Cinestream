@@ -5,7 +5,7 @@
       "destination": "/Cinestream.apk"
     },
     {
-      "source": "/((?!assets/|api/|.*\\.(?:js|css|png|jpg|jpeg|svg|webp|ico|json|apk|webmanifest|woff2?|map)).*)",
+      "source": "/((?!assets/|api/|hentai-player|.*\\.(?:html|js|css|png|jpg|jpeg|svg|webp|ico|json|apk|webmanifest|woff2?|map)).*)",
       "destination": "/index.html"
     }
   ],
