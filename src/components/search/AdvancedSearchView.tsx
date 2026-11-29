@@ -408,7 +408,7 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
   };
 
   return (
-    <div className="pt-28 pb-20 px-4 sm:px-8 lg:px-12 3xl:px-16 max-w-[1760px] 2xl:max-w-[1920px] 3xl:max-w-[2200px] 4xl:max-w-[2600px] mx-auto space-y-8 min-h-screen">
+    <div className="pt-[calc(env(safe-area-inset-top,0px)+6rem)] sm:pt-[calc(env(safe-area-inset-top,0px)+6.75rem)] pb-[calc(env(safe-area-inset-bottom,0px)+6rem)] px-4 sm:px-8 lg:px-12 3xl:px-16 max-w-[1760px] 2xl:max-w-[1920px] 3xl:max-w-[2200px] 4xl:max-w-[2600px] mx-auto space-y-8 min-h-screen">
       {/* Studio Banner Header */}
       <div className="relative overflow-hidden rounded-2xl bg-[#141414] border border-white/10 p-6 sm:p-8 shadow-2xl">
         {/* Glow ambient background accents */}

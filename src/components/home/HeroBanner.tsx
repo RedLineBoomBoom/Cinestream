@@ -622,11 +622,11 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
             </button>
           </div>
 
-          {/* Mobile Highlight Thumbnails Strip & Controls (< lg) */}
-          <div className="flex lg:hidden flex-col gap-2 pt-2 sm:pt-3">
+          {/* Mobile & Tablet Highlight Thumbnails Strip & Controls (< 2xl) */}
+          <div className="flex 2xl:hidden flex-col gap-2 pt-2 sm:pt-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="text-[10px] font-mono font-bold tracking-[0.18em] text-[#ff4d57] uppercase">
+                <span className="text-[10px] sm:text-[11px] font-mono font-bold tracking-[0.18em] text-[#ff4d57] uppercase">
                   {t('popularNow')}
                 </span>
                 <div className="flex items-center gap-1">
@@ -649,13 +649,13 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
                 </div>
               </div>
 
-              {/* Trailer Audio Toggle Button on Mobile */}
+              {/* Trailer Audio Toggle Button on Mobile & Tablet */}
               {showTrailer && trailerKey && (
                 <button
                   type="button"
                   onClick={toggleTrailerMute}
                   title={isMuted ? (language === 'en' ? 'Unmute Trailer' : 'Aktifkan Suara') : (language === 'en' ? 'Mute Trailer' : 'Bisukan Suara')}
-                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/75 hover:bg-black border border-white/25 text-white text-[10px] font-semibold backdrop-blur-md shadow-md active:scale-95"
+                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/75 hover:bg-black border border-white/25 text-white text-[10px] font-semibold backdrop-blur-md shadow-md active:scale-95 cursor-pointer"
                 >
                   {isMuted ? <VolumeX className="w-3.5 h-3.5 text-slate-300" /> : <Volume2 className="w-3.5 h-3.5 text-emerald-400" />}
                   <span>{isMuted ? (language === 'en' ? 'Muted' : 'Mute') : (language === 'en' ? 'Sound On' : 'Suara On')}</span>
@@ -663,8 +663,8 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
               )}
             </div>
 
-            {/* Mobile Scrollable Highlight Mini Thumbnails */}
-            <div className="flex items-center gap-2 overflow-x-auto overflow-y-hidden no-scrollbar py-0.5 -mx-1 px-1">
+            {/* Mobile & Tablet Scrollable Highlight Mini Thumbnails */}
+            <div className="flex items-center gap-2 sm:gap-2.5 overflow-x-auto overflow-y-hidden no-scrollbar py-0.5 -mx-1 px-1">
               {featuredItems.map((item, idx) => (
                 <button
                   key={item.id}
@@ -673,7 +673,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
                     stopTrailerPlayback();
                     setCurrentIndex(idx);
                   }}
-                  className={`relative w-24 h-14 rounded-xl overflow-hidden border shrink-0 transition-all duration-300 ${
+                  className={`relative w-24 sm:w-28 md:w-32 h-14 sm:h-16 md:h-18 rounded-xl overflow-hidden border shrink-0 transition-all duration-300 ${
                     currentIndex === idx
                       ? 'border-[#E50914] ring-2 ring-[#E50914]/60 scale-[1.03] shadow-lg shadow-black/80'
                       : 'border-white/15 opacity-60 hover:opacity-100'
@@ -691,10 +691,10 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
                     className="w-full h-full object-cover"
                   />
                   <div className={`absolute inset-0 transition-colors ${currentIndex === idx ? 'bg-black/15' : 'bg-black/45'}`} />
-                  <span className="absolute top-1 left-1.5 text-[7.5px] font-mono font-bold text-red-200 drop-shadow">
+                  <span className="absolute top-1 left-1.5 text-[7.5px] sm:text-[8px] font-mono font-bold text-red-200 drop-shadow">
                     0{idx + 1}
                   </span>
-                  <span className="absolute bottom-1 left-1.5 right-1 text-[8px] font-bold text-white line-clamp-1 drop-shadow-md text-left leading-tight">
+                  <span className="absolute bottom-1 left-1.5 right-1 text-[8px] sm:text-[9px] font-bold text-white line-clamp-1 drop-shadow-md text-left leading-tight">
                     {getMediaTitle(item, language)}
                   </span>
                 </button>
@@ -703,8 +703,8 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
           </div>
         </div>
 
-        {/* Desktop Controls & Numbered Filmstrip Showcase Dock at Bottom Right */}
-        <div className="hidden lg:flex items-center gap-3 absolute bottom-4 sm:bottom-5 lg:bottom-7 3xl:bottom-9 right-4 sm:right-8 lg:right-12 3xl:right-16 z-20">
+        {/* Ultra-Wide Desktop Controls & Numbered Filmstrip Showcase Dock at Bottom Right (>= 2xl) */}
+        <div className="hidden 2xl:flex items-center gap-3 absolute bottom-5 3xl:bottom-9 right-8 lg:right-12 3xl:right-16 z-20">
           {/* Audio Mute / Unmute Button for Trailer */}
           {showTrailer && trailerKey && (
             <button

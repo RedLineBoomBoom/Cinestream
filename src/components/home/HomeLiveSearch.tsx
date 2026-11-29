@@ -218,8 +218,8 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
     const handleScroll = () => {
       if (searchCardRef.current) {
         const rect = searchCardRef.current.getBoundingClientRect();
-        // Trigger as soon as the main search card scrolls behind the sticky navbar (~70px)
-        const isPast = rect.bottom <= 70;
+        // Trigger only after the main search card completely scrolls out of the viewport
+        const isPast = rect.bottom <= 0;
         setShowFloatingBar(isPast);
       }
     };
@@ -554,7 +554,7 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
               }`}
             >
               <div
-                className={`w-full obsidian-dock hover:border-[#E50914]/55 rounded-full px-3 sm:px-4 py-2 sm:py-2.5 flex items-center gap-2 sm:gap-3 transition-all duration-300 ${
+                className={`w-full bg-[#0c0e17]/95 backdrop-blur-2xl border border-white/20 hover:border-[#E50914]/55 rounded-full px-3 sm:px-4 py-2 sm:py-2.5 flex items-center gap-2 sm:gap-3 transition-all duration-300 shadow-2xl ${
                   showFloatingBar && !navOverlayOpen
                     ? 'opacity-100 translate-y-0'
                     : 'opacity-0 -translate-y-6 pointer-events-none'

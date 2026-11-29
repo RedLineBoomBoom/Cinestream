@@ -157,8 +157,8 @@ export const Navbar: React.FC<NavbarProps> = ({
     <header
       className={`fixed z-50 transition-all duration-500 ${
         isScrolled
-          ? 'top-2 sm:top-3 left-1/2 -translate-x-1/2 w-[calc(100vw-1.5rem)] lg:w-max max-w-[96vw] obsidian-dock rounded-2xl lg:rounded-full px-4 sm:px-6 lg:px-7 py-2'
-          : 'top-0 inset-x-0 bg-gradient-to-b from-[#07080c]/90 via-[#07080c]/45 to-transparent pb-4 sm:pb-5'
+          ? 'top-2 sm:top-3 left-1/2 -translate-x-1/2 w-[calc(100vw-1.5rem)] lg:w-max max-w-[96vw] bg-[#090b10]/95 backdrop-blur-2xl border border-white/15 shadow-[0_20px_50px_rgba(0,0,0,0.9),inset_0_1px_1px_rgba(255,255,255,0.2)] rounded-2xl lg:rounded-full px-4 sm:px-6 lg:px-7 py-2'
+          : 'top-0 inset-x-0 bg-gradient-to-b from-[#07080c] via-[#07080c]/90 to-transparent pb-3 sm:pb-4'
       } ${
         isHidden
           ? 'opacity-0 -translate-y-full pointer-events-none'
@@ -168,12 +168,12 @@ export const Navbar: React.FC<NavbarProps> = ({
       }`}
       style={
         !isScrolled
-          ? { paddingTop: 'calc(env(safe-area-inset-top, 0px) + 16px)' }
+          ? { paddingTop: 'calc(env(safe-area-inset-top, 0px) + 14px)' }
           : undefined
       }
     >
       <div
-        className={`w-full lg:w-max max-w-[96vw] mx-auto flex items-center justify-between lg:justify-center gap-2 sm:gap-4 lg:gap-6 xl:gap-8 2xl:gap-10 ${
+        className={`w-full lg:w-max max-w-[96vw] mx-auto flex items-center justify-between lg:justify-center gap-2 sm:gap-4 lg:gap-5 xl:gap-6 2xl:gap-8 ${
           isScrolled ? '' : 'px-4 sm:px-6 lg:px-8'
         }`}
       >
@@ -195,10 +195,10 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
 
             <div className="flex flex-col">
-              <span className="font-display font-black text-xl lg:text-xl xl:text-2xl 2xl:text-[28px] tracking-[0.04em] text-white leading-none uppercase drop-shadow-[0_2px_12px_rgba(0,0,0,0.8)] whitespace-nowrap">
+              <span className="font-display font-black text-lg sm:text-xl xl:text-2xl 2xl:text-[28px] tracking-[0.04em] text-white leading-none uppercase drop-shadow-[0_2px_12px_rgba(0,0,0,0.8)] whitespace-nowrap">
                 CINE<span className="text-[#E50914]">STREAM</span>
               </span>
-              <span className="hidden sm:inline-block text-[8px] font-mono font-semibold tracking-[0.28em] text-[#ff4d57] uppercase mt-0.5">
+              <span className="hidden xl:inline-block text-[8px] font-mono font-semibold tracking-[0.28em] text-[#ff4d57] uppercase mt-0.5">
                 IMAX • CRIMSON EDITION
               </span>
             </div>
@@ -252,8 +252,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             );
           })}
 
-          {/* Secondary Links for Wide Screens (xl and above) */}
-          <div className="hidden xl:flex items-center gap-0.5 xl:gap-1 2xl:gap-1.5 shrink-0">
+          {/* Secondary Links for Ultra-Wide Desktop (2xl and above) */}
+          <div className="hidden 2xl:flex items-center gap-0.5 xl:gap-1 2xl:gap-1.5 shrink-0">
             {secondaryNavLinks.map((link) => {
               const isActive = activeTab === link.id;
               const targetUrl = getTabUrl(link.id);
@@ -306,8 +306,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             })}
           </div>
 
-          {/* Compact "Lainnya / More" Dropdown for Tablets (lg screens between 1024px and 1279px) */}
-          <div ref={moreMenuRef} className="relative xl:hidden flex items-center">
+          {/* Compact "Lainnya / More" Dropdown for Tablets & Standard Desktop (< 2xl) */}
+          <div ref={moreMenuRef} className="relative 2xl:hidden flex items-center">
             <button
               type="button"
               onClick={() => {
@@ -315,10 +315,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                 setIsMoreOpen((prev) => !prev);
               }}
               onMouseEnter={playHover}
-              className={`relative px-2 py-1.5 rounded text-[11.5px] tracking-normal transition-all duration-200 flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0 ${
+              className={`relative px-2.5 py-1.5 rounded-full text-[11.5px] xl:text-xs tracking-normal transition-all duration-200 flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0 ${
                 isSecondaryActive || isMoreOpen
-                  ? 'text-white font-bold bg-white/10 shadow-sm'
-                  : 'text-slate-300 hover:text-white font-normal hover:bg-white/[0.05]'
+                  ? 'text-white font-bold bg-white/15 shadow-sm'
+                  : 'text-slate-300 hover:text-white font-medium hover:bg-white/[0.08]'
               }`}
             >
               <span>{language === 'en' ? 'More' : 'Lainnya'}</span>

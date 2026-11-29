@@ -1183,7 +1183,7 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
   };
 
   return (
-    <div className={isMiniPlayer || isFullscreen ? 'contents' : 'min-h-screen bg-cinema-950 text-white pb-20 pt-16 sm:pt-20 lg:pt-24 animate-in fade-in duration-500 relative'}>
+    <div className={isMiniPlayer || isFullscreen ? 'contents' : 'min-h-screen bg-cinema-950 text-white pb-20 pt-[calc(env(safe-area-inset-top,0px)+5.5rem)] sm:pt-[calc(env(safe-area-inset-top,0px)+6.25rem)] lg:pt-[calc(env(safe-area-inset-top,0px)+6.75rem)] animate-in fade-in duration-500 relative'}>
       {/* Dynamic Ambient Glow from Media Backdrop */}
       {!isMiniPlayer && !isFullscreen && (
         <div
