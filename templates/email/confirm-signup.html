@@ -1,171 +1,191 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
+  <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Konfirmasi Akun Cinestream Anda</title>
+  <title>Konfirmasi Akun Cinestream</title>
   <style>
     body {
       margin: 0;
       padding: 0;
-      background-color: #0b0b0e;
+      background-color: #0c0c0e;
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
       color: #e2e8f0;
       -webkit-font-smoothing: antialiased;
     }
+    table {
+      border-spacing: 0;
+    }
+    td {
+      padding: 0;
+    }
+    img {
+      border: 0;
+    }
     .wrapper {
       width: 100%;
-      background-color: #0b0b0e;
-      padding: 40px 16px;
+      table-layout: fixed;
+      background-color: #0c0c0e;
+      padding-top: 40px;
+      padding-bottom: 40px;
     }
-    .container {
-      max-width: 540px;
+    .main-table {
+      background-color: #16161a;
       margin: 0 auto;
-      background-color: #141418;
-      border-radius: 20px;
+      width: 100%;
+      max-width: 580px;
+      border-radius: 16px;
       overflow: hidden;
       border: 1px solid rgba(255, 255, 255, 0.08);
-      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
     }
-    .top-bar {
+    .accent-bar {
       height: 4px;
-      background: linear-gradient(90deg, #E50914, #ff4d57, #f59e0b);
+      background: linear-gradient(90deg, #E50914 0%, #ff3b47 50%, #f59e0b 100%);
     }
-    .header {
-      padding: 36px 32px 24px;
-      text-align: center;
+    .content-padding {
+      padding: 36px 32px;
     }
-    .logo-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 8px 16px;
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      background-color: rgba(229, 9, 20, 0.15);
+      border: 1px solid rgba(229, 9, 20, 0.35);
       border-radius: 9999px;
-      background: rgba(229, 9, 20, 0.12);
-      border: 1px solid rgba(229, 9, 20, 0.3);
       color: #ff4d57;
-      font-size: 13px;
-      font-weight: 800;
-      letter-spacing: 2px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
       text-transform: uppercase;
+      margin-bottom: 16px;
     }
-    .title {
+    .header-title {
       font-size: 26px;
       font-weight: 900;
       color: #ffffff;
-      margin: 24px 0 8px;
-      letter-spacing: -0.5px;
+      margin: 0 0 12px 0;
+      letter-spacing: 0.5px;
       text-transform: uppercase;
     }
-    .subtitle {
+    .header-desc {
       font-size: 14px;
-      color: #94a3b8;
       line-height: 1.6;
-      margin: 0;
+      color: #94a3b8;
+      margin: 0 0 28px 0;
     }
-    .content {
-      padding: 0 32px 32px;
+    .cta-container {
+      margin: 28px 0;
       text-align: center;
     }
-    .card-info {
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(255, 255, 255, 0.06);
-      border-radius: 14px;
-      padding: 20px;
-      margin: 24px 0;
-      text-align: left;
-    }
-    .card-info-item {
-      font-size: 13px;
-      color: #cbd5e1;
-      margin: 6px 0;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .btn-action {
+    .cta-button {
       display: inline-block;
-      width: 100%;
-      box-sizing: border-box;
-      padding: 16px 24px;
-      background: linear-gradient(135deg, #E50914 0%, #b30710 100%);
+      background: linear-gradient(135deg, #E50914 0%, #b20710 100%);
       color: #ffffff !important;
-      text-decoration: none;
       font-size: 15px;
-      font-weight: 800;
-      letter-spacing: 0.5px;
+      font-weight: 700;
+      text-decoration: none;
+      padding: 14px 32px;
       border-radius: 12px;
-      text-align: center;
-      box-shadow: 0 10px 25px -5px rgba(229, 9, 20, 0.5);
-      margin-top: 8px;
-      transition: all 0.2s ease;
+      box-shadow: 0 10px 25px rgba(229, 9, 20, 0.4);
+      letter-spacing: 0.3px;
     }
     .divider {
-      height: 1px;
-      background: rgba(255, 255, 255, 0.06);
-      margin: 28px 0 20px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      margin: 28px 0;
     }
-    .fallback-text {
+    .security-note {
       font-size: 12px;
+      line-height: 1.6;
       color: #64748b;
-      line-height: 1.6;
-      word-break: break-all;
+      margin: 0;
     }
-    .fallback-link {
-      color: #ff4d57;
-      text-decoration: underline;
-    }
-    .footer {
-      background: #0f0f13;
-      padding: 24px 32px;
+    .footer-table {
+      margin: 24px auto 0 auto;
+      max-width: 580px;
       text-align: center;
-      font-size: 11px;
+    }
+    .footer-text {
+      font-size: 12px;
       color: #475569;
-      line-height: 1.6;
-      border-top: 1px solid rgba(255, 255, 255, 0.04);
+      line-height: 1.5;
     }
   </style>
 </head>
 <body>
-  <div class="wrapper">
-    <div class="container">
-      <div class="top-bar"></div>
-      
-      <div class="header">
-        <div class="logo-badge">
-          🎬 CINESTREAM CLOUD
-        </div>
-        <h1 class="title">Selamat Datang di Cinestream!</h1>
-        <p class="subtitle">
-          Terima kasih telah bergabung. Selesaikan pendaftaran Anda dengan mengonfirmasi alamat email ini untuk mengaktifkan akun dan sinkronisasi tontonan.
-        </p>
-      </div>
+  <center class="wrapper">
+    <table class="main-table" role="presentation">
+      <!-- Accent Top Bar -->
+      <tr>
+        <td class="accent-bar"></td>
+      </tr>
 
-      <div class="content">
-        <div class="card-info">
-          <div class="card-info-item">🍿 <strong>Daftar Tontonan:</strong> Tersinkron di semua perangkat Anda</div>
-          <div class="card-info-item">⚡ <strong>Streaming Instan:</strong> Kualitas Ultra HD 1080p 60FPS</div>
-          <div class="card-info-item">🛡️ <strong>Privasi Terjamin:</strong> Perlindungan akun & data terenkripsi</div>
-        </div>
+      <!-- Content -->
+      <tr>
+        <td class="content-padding">
+          <!-- Logo / Brand Header -->
+          <table width="100%" role="presentation">
+            <tr>
+              <td>
+                <div class="badge">🍿 Cinestream Cloud Sync</div>
+                <h1 class="header-title">Konfirmasi Akun Anda</h1>
+                <p class="header-desc">
+                  Selamat datang di <strong>Cinestream</strong>! Tinggal satu langkah lagi untuk mengaktifkan akun Anda dan menikmati sinkronisasi daftar tontonan, riwayat, serta Watch Party tanpa batas.
+                </p>
+              </td>
+            </tr>
+          </table>
 
-        <a href="{{ .ConfirmationURL }}" class="btn-action" target="_blank">
-          AKTIFKAN AKUN CINESTREAM SAYA
-        </a>
+          <!-- CTA Button -->
+          <table width="100%" role="presentation">
+            <tr>
+              <td class="cta-container">
+                <a href="{{ .ConfirmationURL }}" class="cta-button" target="_blank">
+                  Konfirmasi & Aktifkan Akun Saya
+                </a>
+              </td>
+            </tr>
+          </table>
 
-        <div class="divider"></div>
+          <!-- Fallback Link -->
+          <table width="100%" role="presentation">
+            <tr>
+              <td>
+                <p style="font-size: 12px; color: #64748b; line-height: 1.5; margin: 16px 0 0 0;">
+                  Jika tombol di atas tidak berfungsi, Anda juga dapat menyalin tautan berikut ke peramban web Anda:<br>
+                  <a href="{{ .ConfirmationURL }}" style="color: #ff4d57; word-break: break-all; text-decoration: underline;">
+                    {{ .ConfirmationURL }}
+                  </a>
+                </p>
+              </td>
+            </tr>
+          </table>
 
-        <p class="fallback-text">
-          Jika tombol di atas tidak dapat diklik, salin dan buka tautan berikut di peramban (browser) Anda:<br>
-          <a href="{{ .ConfirmationURL }}" class="fallback-link">{{ .ConfirmationURL }}</a>
-        </p>
-      </div>
+          <!-- Divider -->
+          <div class="divider"></div>
 
-      <div class="footer">
-        Email ini dikirim otomatis oleh <strong>Cinestream Entertainment</strong>.<br>
-        Tautan aktivasi berlaku selama 24 jam. Jika Anda tidak pernah merasa mendaftar di Cinestream, silakan abaikan email ini.<br><br>
-        &copy; 2026 Cinestream Cinema Inc. All rights reserved.
-      </div>
-    </div>
-  </div>
+          <!-- Security Notice -->
+          <table width="100%" role="presentation">
+            <tr>
+              <td>
+                <p class="security-note">
+                  🔒 <strong>Pemberitahuan Keamanan:</strong> Tautan verifikasi ini berlaku selama 24 jam. Jika Anda tidak merasa mendaftar di Cinestream, silakan abaikan email ini dengan aman.
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+
+    <!-- Footer -->
+    <table class="footer-table" role="presentation">
+      <tr>
+        <td class="footer-text">
+          Cinestream — Platform Streaming Sinema & Anime Terbaik.<br>
+          © 2026 Cinestream. Hak cipta dilindungi undang-undang.
+        </td>
+      </tr>
+    </table>
+  </center>
 </body>
 </html>
