@@ -23,6 +23,7 @@ import {
   MoveDiagonal2,
   ExternalLink,
   ShieldAlert,
+  ShieldCheck,
   SkipBack,
   SkipForward,
   Flag,
@@ -4204,70 +4205,77 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                 )}
 
                 {/* Quick Server Switcher Pills */}
-                <div className="flex items-center gap-1 bg-cinema-950/90 backdrop-blur-md p-1 rounded-full border border-white/10 shadow-lg flex-shrink-0">
-                  {availableServers.map((srv, idx) => {
-                    const isActive = srv.id === activeServer?.id;
-                    const isDirect = Boolean(srv.isDirectHls);
-                    const isLocked = Boolean(srv.isLocked || srv.status === 'locked');
-                    const srvNumMatch = srv.name.match(/Server (\d+)/);
-                    const srvNum = srvNumMatch ? srvNumMatch[1] : String(idx);
-                    let label = isLocked ? '🔒 S0 (Maintenance)' : isDirect ? '⚡ Direct' : `S${srvNum}`;
-                    if (isIndo && (srvNum === '5' || srv.id.includes('vidlink') || srv.id.includes('videasy') || srv.name.toLowerCase().includes('vidlink') || srv.name.toLowerCase().includes('videasy') || srv.name.toLowerCase().includes('indonesia'))) {
-                      label = '🇮🇩 S5 Indo';
-                    } else if (isAnime && (srvNum === '6' || srv.id.includes('vidora') || srv.name.toLowerCase().includes('server 6'))) {
-                      label = '🇯🇵 S6 Anime';
-                    }
-                    const localizedName = formatServerName(srv.name, language);
-                    const cleanName = localizedName.split('•')[1]?.trim() || localizedName;
-                    return (
-                      <button
-                        key={srv.id}
-                        onClick={() => {
-                          if (isLocked) {
-                            playHover();
+                {isHentai ? (
+                  <div className="flex items-center gap-1.5 bg-pink-950/80 border border-pink-500/40 text-pink-300 text-[10px] sm:text-[11px] px-3 py-1 rounded-full backdrop-blur-md shadow-md flex-shrink-0 font-medium">
+                    <span>🔞</span>
+                    <span>{language === 'en' ? 'Official Hentai Gateway Active' : 'Gateway Resmi Hentai 18+ Aktif'}</span>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-1 bg-cinema-950/90 backdrop-blur-md p-1 rounded-full border border-white/10 shadow-lg flex-shrink-0">
+                    {availableServers.map((srv, idx) => {
+                      const isActive = srv.id === activeServer?.id;
+                      const isDirect = Boolean(srv.isDirectHls);
+                      const isLocked = Boolean(srv.isLocked || srv.status === 'locked');
+                      const srvNumMatch = srv.name.match(/Server (\d+)/);
+                      const srvNum = srvNumMatch ? srvNumMatch[1] : String(idx);
+                      let label = isLocked ? '🔒 S0 (Maintenance)' : isDirect ? '⚡ Direct' : `S${srvNum}`;
+                      if (isIndo && (srvNum === '5' || srv.id.includes('vidlink') || srv.id.includes('videasy') || srv.name.toLowerCase().includes('vidlink') || srv.name.toLowerCase().includes('videasy') || srv.name.toLowerCase().includes('indonesia'))) {
+                        label = '🇮🇩 S5 Indo';
+                      } else if (isAnime && (srvNum === '6' || srv.id.includes('vidora') || srv.name.toLowerCase().includes('server 6'))) {
+                        label = '🇯🇵 S6 Anime';
+                      }
+                      const localizedName = formatServerName(srv.name, language);
+                      const cleanName = localizedName.split('•')[1]?.trim() || localizedName;
+                      return (
+                        <button
+                          key={srv.id}
+                          onClick={() => {
+                            if (isLocked) {
+                              playHover();
+                              if (theaterToastTimeoutRef.current) clearTimeout(theaterToastTimeoutRef.current);
+                              setTheaterToast(
+                                language === 'en'
+                                  ? '🔒 Maintenance Notice: Server 0 (Direct HLS) is currently under maintenance. Please use Server 2, S5, or S6.'
+                                  : '🔒 Pemberitahuan Maintenance: Server 0 (Direct HLS) sedang dalam pemeliharaan. Silakan gunakan Server 2, S5, atau S6.'
+                              );
+                              theaterToastTimeoutRef.current = setTimeout(() => setTheaterToast(null), 3200);
+                              return;
+                            }
+                            playClick();
+                            onSelectServer?.(srv);
                             if (theaterToastTimeoutRef.current) clearTimeout(theaterToastTimeoutRef.current);
-                            setTheaterToast(
-                              language === 'en'
-                                ? '🔒 Maintenance Notice: Server 0 (Direct HLS) is currently under maintenance. Please use Server 2, S5, or S6.'
-                                : '🔒 Pemberitahuan Maintenance: Server 0 (Direct HLS) sedang dalam pemeliharaan. Silakan gunakan Server 2, S5, atau S6.'
-                            );
-                            theaterToastTimeoutRef.current = setTimeout(() => setTheaterToast(null), 3200);
-                            return;
+                            setTheaterToast(`${t('switchedToServer') || 'Beralih ke'} ${cleanName}`);
+                            theaterToastTimeoutRef.current = setTimeout(() => setTheaterToast(null), 2200);
+                          }}
+                          className={`flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-medium transition-all whitespace-nowrap ${
+                            isLocked
+                              ? 'bg-rose-950/30 border border-rose-500/20 text-slate-500 opacity-60 cursor-not-allowed hover:bg-rose-950/50'
+                              : isActive
+                                ? isDirect
+                                  ? 'bg-emerald-600 text-white font-bold shadow-lg shadow-emerald-500/30 border border-emerald-400/50 cursor-pointer'
+                                  : 'bg-[#E50914] text-white font-bold shadow-glow-red cursor-pointer'
+                                : isDirect
+                                  ? 'bg-emerald-950/40 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/20 cursor-pointer'
+                                  : 'hover:bg-white/15 text-slate-300 cursor-pointer'
+                          }`}
+                          title={
+                            isLocked
+                              ? (language === 'en' ? 'Server 0 is locked for maintenance' : 'Server 0 sedang dikunci untuk pemeliharaan')
+                              : `${formatServerName(srv.name, language)} (${formatServerQuality(srv.quality, language)})`
                           }
-                          playClick();
-                          onSelectServer?.(srv);
-                          if (theaterToastTimeoutRef.current) clearTimeout(theaterToastTimeoutRef.current);
-                          setTheaterToast(`${t('switchedToServer') || 'Beralih ke'} ${cleanName}`);
-                          theaterToastTimeoutRef.current = setTimeout(() => setTheaterToast(null), 2200);
-                        }}
-                        className={`flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-medium transition-all whitespace-nowrap ${
-                          isLocked
-                            ? 'bg-rose-950/30 border border-rose-500/20 text-slate-500 opacity-60 cursor-not-allowed hover:bg-rose-950/50'
-                            : isActive
-                              ? isDirect
-                                ? 'bg-emerald-600 text-white font-bold shadow-lg shadow-emerald-500/30 border border-emerald-400/50 cursor-pointer'
-                                : 'bg-[#E50914] text-white font-bold shadow-glow-red cursor-pointer'
-                              : isDirect
-                                ? 'bg-emerald-950/40 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/20 cursor-pointer'
-                                : 'hover:bg-white/15 text-slate-300 cursor-pointer'
-                        }`}
-                        title={
-                          isLocked
-                            ? (language === 'en' ? 'Server 0 is locked for maintenance' : 'Server 0 sedang dikunci untuk pemeliharaan')
-                            : `${formatServerName(srv.name, language)} (${formatServerQuality(srv.quality, language)})`
-                        }
-                      >
-                        {isActive && <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />}
-                        <span>{label}</span>
-                        {isActive && (
-                          <span className="hidden sm:inline text-[9px] opacity-90 max-w-[130px] truncate font-medium">
-                            • {cleanName.split('(')[0]?.trim()}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
+                        >
+                          {isActive && <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />}
+                          <span>{label}</span>
+                          {isActive && (
+                            <span className="hidden sm:inline text-[9px] opacity-90 max-w-[130px] truncate font-medium">
+                              • {cleanName.split('(')[0]?.trim()}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
 
                 {/* Server 5 PC Browser Quick Tip */}
                 {((activeServer?.id?.includes('vidlink') || activeServer?.id?.includes('videasy') || activeServer?.name?.includes('Server 5') || activeServer?.name?.includes('VidLink') || activeServer?.name?.includes('Videasy'))) && (
@@ -4304,26 +4312,28 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                 )}
 
                 {/* Emergency / Smart Failover Button */}
-                <button
-                  onClick={handleSmartFailover}
-                  disabled={isResolvingServer}
-                  className="flex items-center gap-1.5 bg-amber-500/20 hover:bg-amber-400 text-amber-200 hover:text-cinema-950 backdrop-blur-md px-2.5 sm:px-3 py-1 rounded-full border border-amber-500/40 text-[10px] sm:text-[11px] font-medium transition-all shadow-lg hover:shadow-amber-500/20 cursor-pointer flex-shrink-0 disabled:opacity-75"
-                  title={language === 'en' ? 'Auto-select verified working server' : 'Otomatis memilih server yang lancar & aktif'}
-                >
-                  {isResolvingServer ? (
-                    <>
-                      <Loader2 className="w-3 h-3 text-amber-300 animate-spin" />
-                      <span>{t('findingBestServer')}</span>
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles className="w-3 h-3 text-amber-300" />
-                      <span className="hidden 2xl:inline">{t('switchServerIfError')}</span>
-                      <span className="2xl:hidden">{language === 'en' ? 'Fix 404' : 'Atasi 404'}</span>
-                      <kbd className="hidden md:inline text-[9px] font-mono px-1 rounded bg-black/40 text-amber-200 border border-white/10">S</kbd>
-                    </>
-                  )}
-                </button>
+                {!isHentai && (
+                  <button
+                    onClick={handleSmartFailover}
+                    disabled={isResolvingServer}
+                    className="flex items-center gap-1.5 bg-amber-500/20 hover:bg-amber-400 text-amber-200 hover:text-cinema-950 backdrop-blur-md px-2.5 sm:px-3 py-1 rounded-full border border-amber-500/40 text-[10px] sm:text-[11px] font-medium transition-all shadow-lg hover:shadow-amber-500/20 cursor-pointer flex-shrink-0 disabled:opacity-75"
+                    title={language === 'en' ? 'Auto-select verified working server' : 'Otomatis memilih server yang lancar & aktif'}
+                  >
+                    {isResolvingServer ? (
+                      <>
+                        <Loader2 className="w-3 h-3 text-amber-300 animate-spin" />
+                        <span>{t('findingBestServer')}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="w-3 h-3 text-amber-300" />
+                        <span className="hidden 2xl:inline">{t('switchServerIfError')}</span>
+                        <span className="2xl:hidden">{language === 'en' ? 'Fix 404' : 'Atasi 404'}</span>
+                        <kbd className="hidden md:inline text-[9px] font-mono px-1 rounded bg-black/40 text-amber-200 border border-white/10">S</kbd>
+                      </>
+                    )}
+                  </button>
+                )}
               </div>
 
               {/* Right Action Group for Embed Streams */}
@@ -4690,17 +4700,11 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                   </div>
                 </div>
 
-                {/* Toggle to try embedded iframe */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    playClick();
-                    setHentaiIframeOverride(true);
-                  }}
-                  className="text-xs text-slate-400 hover:text-pink-300 underline underline-offset-4 transition-colors cursor-pointer"
-                >
-                  Coba putar di dalam frame player
-                </button>
+                {/* Security Mode Notice */}
+                <div className="flex items-center gap-1.5 text-[11px] text-pink-300/90 font-medium py-1 px-3 rounded-full bg-pink-950/40 border border-pink-500/20">
+                  <ShieldCheck className="w-3.5 h-3.5 text-pink-400" />
+                  <span>Mode Gateway Resmi Aktif (Proteksi Anti-Blank & Anti-Iframe)</span>
+                </div>
 
                 {/* DNS / Anti-Blokir ISP Notice */}
                 <div className="text-[10px] sm:text-[11px] text-slate-400 font-sans leading-relaxed bg-white/[0.03] border border-white/10 rounded-lg p-2 sm:p-2.5 max-w-md text-left">
@@ -5119,67 +5123,74 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
           )}
 
           {/* Quick Server Switcher Pills in Native Player Header */}
-          <div className="hidden sm:flex items-center gap-1 bg-black/60 backdrop-blur-md p-1 rounded-full border border-white/[0.12] shadow-lg flex-shrink-0">
-            {availableServers.map((srv, idx) => {
-              const isActive = srv.id === activeServer?.id;
-              const isDirect = Boolean(srv.isDirectHls);
-              const isLocked = Boolean(srv.isLocked || srv.status === 'locked');
-              const srvNumMatch = srv.name.match(/Server (\d+)/);
-              const srvNum = srvNumMatch ? srvNumMatch[1] : String(idx);
-              let label = isLocked ? '🔒 S0 (Maintenance)' : isDirect ? '⚡ Direct' : `S${srvNum}`;
-              if (isIndo && (srvNum === '5' || srv.id.includes('vidlink') || srv.id.includes('videasy') || srv.name.toLowerCase().includes('vidlink') || srv.name.toLowerCase().includes('videasy') || srv.name.toLowerCase().includes('indonesia'))) {
-                label = '🇮🇩 S5 Indo';
-              } else if (isAnime && (srvNum === '6' || srv.id.includes('vidora') || srv.name.toLowerCase().includes('server 6'))) {
-                label = '🇯🇵 S6 Anime';
-              }
-              const localizedName = formatServerName(srv.name, language);
-              const cleanName = localizedName.split('•')[1]?.trim() || localizedName;
-              return (
-                <button
-                  key={srv.id}
-                  onClick={() => {
-                    if (isLocked) {
-                      playHover();
+          {isHentai ? (
+            <div className="hidden sm:flex items-center gap-1.5 bg-pink-950/80 border border-pink-500/40 text-pink-300 text-[10px] sm:text-[11px] px-3 py-1 rounded-full backdrop-blur-md shadow-md flex-shrink-0 font-medium">
+              <span>🔞</span>
+              <span>{language === 'en' ? 'Official Hentai Gateway Active' : 'Gateway Resmi Hentai 18+ Aktif'}</span>
+            </div>
+          ) : (
+            <div className="hidden sm:flex items-center gap-1 bg-black/60 backdrop-blur-md p-1 rounded-full border border-white/[0.12] shadow-lg flex-shrink-0">
+              {availableServers.map((srv, idx) => {
+                const isActive = srv.id === activeServer?.id;
+                const isDirect = Boolean(srv.isDirectHls);
+                const isLocked = Boolean(srv.isLocked || srv.status === 'locked');
+                const srvNumMatch = srv.name.match(/Server (\d+)/);
+                const srvNum = srvNumMatch ? srvNumMatch[1] : String(idx);
+                let label = isLocked ? '🔒 S0 (Maintenance)' : isDirect ? '⚡ Direct' : `S${srvNum}`;
+                if (isIndo && (srvNum === '5' || srv.id.includes('vidlink') || srv.id.includes('videasy') || srv.name.toLowerCase().includes('vidlink') || srv.name.toLowerCase().includes('videasy') || srv.name.toLowerCase().includes('indonesia'))) {
+                  label = '🇮🇩 S5 Indo';
+                } else if (isAnime && (srvNum === '6' || srv.id.includes('vidora') || srv.name.toLowerCase().includes('server 6'))) {
+                  label = '🇯🇵 S6 Anime';
+                }
+                const localizedName = formatServerName(srv.name, language);
+                const cleanName = localizedName.split('•')[1]?.trim() || localizedName;
+                return (
+                  <button
+                    key={srv.id}
+                    onClick={() => {
+                      if (isLocked) {
+                        playHover();
+                        if (theaterToastTimeoutRef.current) clearTimeout(theaterToastTimeoutRef.current);
+                        setTheaterToast(
+                          language === 'en'
+                            ? '🔒 Maintenance Notice: Server 0 (Direct HLS) is currently under maintenance. Please use Server 2, S5, or S6.'
+                            : '🔒 Pemberitahuan Maintenance: Server 0 (Direct HLS) sedang dalam pemeliharaan. Silakan gunakan Server 2, S5, atau S6.'
+                        );
+                        theaterToastTimeoutRef.current = setTimeout(() => setTheaterToast(null), 3200);
+                        return;
+                      }
+                      playClick();
+                      onSelectServer?.(srv);
                       if (theaterToastTimeoutRef.current) clearTimeout(theaterToastTimeoutRef.current);
-                      setTheaterToast(
-                        language === 'en'
-                          ? '🔒 Maintenance Notice: Server 0 (Direct HLS) is currently under maintenance. Please use Server 2, S5, or S6.'
-                          : '🔒 Pemberitahuan Maintenance: Server 0 (Direct HLS) sedang dalam pemeliharaan. Silakan gunakan Server 2, S5, atau S6.'
-                      );
-                      theaterToastTimeoutRef.current = setTimeout(() => setTheaterToast(null), 3200);
-                      return;
+                      setTheaterToast(`${t('switchedToServer') || 'Beralih ke'} ${cleanName}`);
+                      theaterToastTimeoutRef.current = setTimeout(() => setTheaterToast(null), 2200);
+                    }}
+                    className={`flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-medium transition-all whitespace-nowrap ${
+                      isLocked
+                        ? 'bg-rose-950/30 border border-rose-500/20 text-slate-500 opacity-60 cursor-not-allowed hover:bg-rose-950/50'
+                        : isActive
+                          ? isDirect
+                            ? 'bg-emerald-600 text-white font-bold shadow-lg shadow-emerald-500/30 border border-emerald-400/50 cursor-pointer'
+                            : 'bg-[#E50914] text-white font-bold shadow-glow-red cursor-pointer'
+                          : isDirect
+                            ? 'bg-emerald-950/40 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/20 cursor-pointer'
+                            : 'hover:bg-white/15 text-slate-300 cursor-pointer'
+                    }`}
+                    title={
+                      isLocked
+                        ? (language === 'en' ? 'Server 0 is locked for maintenance' : 'Server 0 sedang dikunci untuk pemeliharaan')
+                        : `${formatServerName(srv.name, language)} (${formatServerQuality(srv.quality, language)})`
                     }
-                    playClick();
-                    onSelectServer?.(srv);
-                    if (theaterToastTimeoutRef.current) clearTimeout(theaterToastTimeoutRef.current);
-                    setTheaterToast(`${t('switchedToServer') || 'Beralih ke'} ${cleanName}`);
-                    theaterToastTimeoutRef.current = setTimeout(() => setTheaterToast(null), 2200);
-                  }}
-                  className={`flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-medium transition-all whitespace-nowrap ${
-                    isLocked
-                      ? 'bg-rose-950/30 border border-rose-500/20 text-slate-500 opacity-60 cursor-not-allowed hover:bg-rose-950/50'
-                      : isActive
-                        ? isDirect
-                          ? 'bg-emerald-600 text-white font-bold shadow-lg shadow-emerald-500/30 border border-emerald-400/50 cursor-pointer'
-                          : 'bg-[#E50914] text-white font-bold shadow-glow-red cursor-pointer'
-                        : isDirect
-                          ? 'bg-emerald-950/40 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/20 cursor-pointer'
-                          : 'hover:bg-white/15 text-slate-300 cursor-pointer'
-                  }`}
-                  title={
-                    isLocked
-                      ? (language === 'en' ? 'Server 0 is locked for maintenance' : 'Server 0 sedang dikunci untuk pemeliharaan')
-                      : `${formatServerName(srv.name, language)} (${formatServerQuality(srv.quality, language)})`
-                  }
-                >
-                  {isActive && <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />}
-                  <span>{label}</span>
-                </button>
-              );
-            })}
-          </div>
+                  >
+                    {isActive && <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />}
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
-          {onOpenServerModal && (
+          {!isHentai && onOpenServerModal && (
             <button
               onClick={() => {
                 playClick();

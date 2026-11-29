@@ -62,6 +62,7 @@ import {
 } from '../../services/portalReviews';
 import { useAutoTranslateSynopsis, translateText } from '../../services/translator';
 import { getSeriesStatus, formatGenre, getMediaTitle, getDefaultServer, ensureDirectHlsServer, formatServerName, parseDurationToSeconds, formatAudioTracks, formatSubtitles, extractTmdbId, getLocalizedEpisodeTitle, formatAgeRating, isHentaiMedia } from '../../utils/formatters';
+import { HENTAI_CATALOG_REGISTRY, generateHentaiSlug } from '../../services/hentaiEmbedResolver';
 import { createHentaiServers } from '../../data/mockCatalog';
 import { getAbsoluteWatchUrl, getMediaWatchUrl } from '../../utils/navigation';
 import {
@@ -1035,6 +1036,17 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
 
   const handleOpenDirectStream = () => {
     playClick();
+    if (isHentaiMedia(media)) {
+      const cleanT = (media.title || '').replace(/\([^)]*\)/g, '').trim();
+      const fallbackSlug = generateHentaiSlug(cleanT);
+      const tmdbNum = media.tmdbId ? String(media.tmdbId).replace(/^tmdb-(?:movie|tv|series)-/i, '') : '';
+      const entry = HENTAI_CATALOG_REGISTRY[tmdbNum];
+      const slug = entry?.slug || fallbackSlug;
+      const epNum = currentEpisode?.episodeNumber || 1;
+      const targetUrl = `https://hentaihaven.xxx/watch/${entry?.slug || slug}/episode-${epNum}/`;
+      window.open(targetUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
     const raw =
       activeServer?.url ||
       (currentEpisode ? currentEpisode.videoUrl : getDefaultServer(media.servers, undefined, media)?.url);
@@ -1529,7 +1541,9 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
                       {language === 'en' ? '★ Primary Feature' : '★ Fitur Utama'}
                     </span>
                     <span className="text-[11px] font-mono text-amber-300 font-semibold bg-amber-500/20 px-2 py-0.5 rounded-full border border-amber-500/30">
-                      {(() => {
+                      {isHentaiMedia(media) ? (
+                        '🔞 Web Resmi Hentai Haven 1080p'
+                      ) : (() => {
                         const localized = formatServerName(activeServer?.name || '', language);
                         return localized.split('•')[1]?.trim() || localized;
                       })()}
@@ -1574,7 +1588,9 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
               >
                 <ExternalLink className="w-4 h-4 stroke-[2.5]" />
                 <span>
-                  {media.type === 'movie'
+                  {isHentaiMedia(media)
+                    ? (language === 'en' ? 'Open in Official Hentai Haven ↗' : 'Buka di Hentai Haven Resmi (Tab Baru) ↗')
+                    : media.type === 'movie'
                     ? (language === 'en' ? 'Open Film in Full Tab ↗' : 'Buka Film di Tab Penuh ↗')
                     : (language === 'en' ? `Open Episode ${currentEpisode?.episodeNumber || ''} in Full Tab ↗` : `Buka Episode ${currentEpisode?.episodeNumber || ''} di Tab Penuh ↗`)}
                 </span>

@@ -1,9 +1,10 @@
 import React, { useMemo, useRef, useState } from 'react';
 import type { Server, MediaItem, Episode } from '../../types/media';
-import { Server as ServerIcon, ShieldCheck, Loader2, Lock } from 'lucide-react';
+import { Server as ServerIcon, ShieldCheck, Loader2, Lock, ShieldAlert, Play, ExternalLink, Globe } from 'lucide-react';
 import { useSound } from '../../context/SoundContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { resolveBestServer } from '../../services/serverResolver';
+import { HENTAI_CATALOG_REGISTRY, generateHentaiSlug } from '../../services/hentaiEmbedResolver';
 import {
   formatServerName,
   formatServerQuality,
@@ -76,6 +77,213 @@ export const ServerSelector: React.FC<ServerSelectorProps> = ({
       setIsResolving(false);
     }
   };
+
+  // 🔞 SPECIAL HENTAI HANDLING: Remove all embed servers and show official notice + direct gateways
+  if (isHentai) {
+    const cleanT = (media?.title || '').replace(/\([^)]*\)/g, '').trim();
+    const fallbackSlug = generateHentaiSlug(cleanT);
+    const tmdbNum = media?.tmdbId ? String(media.tmdbId).replace(/^tmdb-(?:movie|tv|series)-/i, '') : '';
+    const entry = HENTAI_CATALOG_REGISTRY[tmdbNum];
+    const slug = entry?.slug || fallbackSlug;
+    const epNum = currentEpisode?.episodeNumber || 1;
+    const hentaiHavenUrl = `https://hentaihaven.xxx/watch/${entry?.slug || slug}/episode-${epNum}/`;
+    const hentaiHavenMirrorUrl = `https://hentaihaven.red/${entry?.slug || slug}-episode-${epNum}/`;
+    const hanimeUrl = `https://hanime.tv/videos/hentai/${entry?.slug || slug}-${epNum}`;
+
+    return (
+      <div className="bg-[#181818]/95 border border-pink-500/30 rounded-2xl p-4 sm:p-6 backdrop-blur-xl shadow-2xl shadow-black/60 relative overflow-hidden">
+        {/* Ambient Glow */}
+        <div className="absolute top-0 right-0 w-80 h-80 bg-pink-600/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute bottom-0 left-0 w-64 h-64 bg-rose-600/10 rounded-full blur-3xl pointer-events-none" />
+
+        {/* Top Header */}
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 pb-4 border-b border-white/[0.08]">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-pink-500/20 text-pink-400 border border-pink-500/30 shadow-[0_0_15px_rgba(236,72,153,0.2)]">
+              <ShieldAlert className="w-5 h-5 text-pink-400" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h4 className="font-sans font-bold text-white text-xs sm:text-sm tracking-wide uppercase">
+                  {language === 'en'
+                    ? 'ADULT ANIME (HENTAI 18+) OFFICIAL ACCESS NOTICE'
+                    : 'PEMBERITAHUAN AKSES ANIME DEWASA (HENTAI 18+)'}
+                </h4>
+                <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-pink-500/20 text-pink-300 border border-pink-500/40 font-sans font-semibold">
+                  {language === 'en' ? 'Official Web Gateway Only' : 'Akses Web Resmi Hentai Haven & Hanime'}
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-400 font-normal mt-0.5">
+                {language === 'en'
+                  ? 'Standard embed servers are disabled for this category. Stream directly via official verified gateways below.'
+                  : 'Semua tombol server embed reguler ditiadakan pada kategori ini. Tonton langsung melalui portal resmi terverifikasi di bawah.'}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 self-start sm:self-auto">
+            <div className="flex items-center gap-1.5 text-xs text-pink-300 font-semibold bg-pink-950/60 px-3.5 py-1.5 rounded-full border border-pink-500/40 shadow-sm">
+              <span className="w-2 h-2 rounded-full bg-pink-500 animate-pulse" />
+              <span>{language === 'en' ? 'Protected Official Portal' : 'Portal Resmi Terproteksi'}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Main Explanation Body */}
+        <div className="relative z-10 space-y-4">
+          <div className="p-4 sm:p-5 rounded-xl bg-pink-950/25 border border-pink-500/20 space-y-3.5">
+            <h5 className="text-xs sm:text-sm font-bold text-pink-300 flex items-center gap-2">
+              <span>🔞</span>
+              <span>
+                {language === 'en'
+                  ? 'Why Adult Anime (Hentai) Must Be Opened via Official Websites?'
+                  : 'Mengapa Pemutaran Anime Dewasa (Hentai) Harus Dibuka Melalui Web Resmi?'}
+              </span>
+            </h5>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs leading-relaxed text-slate-300">
+              {/* Reason 1 */}
+              <div className="p-3.5 rounded-xl bg-black/50 border border-white/5 space-y-1.5">
+                <div className="font-semibold text-pink-200 flex items-center gap-1.5">
+                  <span className="text-pink-400 font-mono text-[11px]">01.</span>
+                  <span>{language === 'en' ? 'Anti-Embed Security (X-Frame-Options: SAMEORIGIN)' : 'Proteksi Anti-Embed (X-Frame-Options: SAMEORIGIN)'}</span>
+                </div>
+                <p className="text-[11px] text-slate-400 leading-normal">
+                  {language === 'en'
+                    ? 'Official adult anime servers (Hentai Haven, Hanime, Streamtape) lock video players with SAMEORIGIN headers. Third-party sites are strictly prohibited from embedding players inside iframes to prevent content theft, which causes blank white screens or connection refusals.'
+                    : 'Server penyedia resmi (Hentai Haven, Hanime, Streamtape) mengunci pemutar video dengan header proteksi SAMEORIGIN. Situs luar dilarang menanam (embed) iframe player untuk mencegah pencurian konten, sehingga pemaksaan iframe akan berakibat layar putih kosong (blank screen) atau koneksi ditolak.'}
+                </p>
+              </div>
+
+              {/* Reason 2 */}
+              <div className="p-3.5 rounded-xl bg-black/50 border border-white/5 space-y-1.5">
+                <div className="font-semibold text-pink-200 flex items-center gap-1.5">
+                  <span className="text-pink-400 font-mono text-[11px]">02.</span>
+                  <span>{language === 'en' ? 'Cloudflare Turnstile Anti-Bot Verification' : 'Verifikasi Anti-Bot Cloudflare Turnstile'}</span>
+                </div>
+                <p className="text-[11px] text-slate-400 leading-normal">
+                  {language === 'en'
+                    ? 'Official hosting employs Cloudflare human browser challenges. This verification requires direct browser interaction and automatically blocks embedded frames, ensuring secure direct delivery only.'
+                    : 'Hosting resmi menerapkan verifikasi peramban asli Cloudflare. Validasi ini memerlukan interaksi browser langsung pengguna dan otomatis memblokir frame tersemat, sehingga video hanya dapat diputar dengan sempurna saat dibuka langsung di tab peramban.'}
+                </p>
+              </div>
+
+              {/* Reason 3 */}
+              <div className="p-3.5 rounded-xl bg-black/50 border border-white/5 space-y-1.5">
+                <div className="font-semibold text-pink-200 flex items-center gap-1.5">
+                  <span className="text-pink-400 font-mono text-[11px]">03.</span>
+                  <span>{language === 'en' ? 'Public Embed Networks Reject 18+ Content' : 'Server Embed Reguler Menolak Konten 18+'}</span>
+                </div>
+                <p className="text-[11px] text-slate-400 leading-normal">
+                  {language === 'en'
+                    ? 'Mainstream embed networks (AutoEmbed, 2Embed, VidLink, VidSrc) enforce strict SafeSearch rules and return 404 (Not Found) for all adult anime titles.'
+                    : 'Jaringan embed umum (AutoEmbed, 2Embed, VidLink, VidSrc) mematuhi kebijakan perlindungan konten umum (SafeSearch) sehingga anime kategori dewasa tidak diindeks dan otomatis menghasilkan galat 404 (Not Found).'}
+                </p>
+              </div>
+
+              {/* Reason 4 */}
+              <div className="p-3.5 rounded-xl bg-black/50 border border-white/5 space-y-1.5">
+                <div className="font-semibold text-pink-200 flex items-center gap-1.5">
+                  <span className="text-pink-400 font-mono text-[11px]">04.</span>
+                  <span>{language === 'en' ? 'Maximum 1080p Quality & Original Audio' : 'Kualitas Maksimal 1080p FHD & Audio Asli'}</span>
+                </div>
+                <p className="text-[11px] text-slate-400 leading-normal">
+                  {language === 'en'
+                    ? 'Accessing official web portals gives you uninterrupted 1080p Full HD playback, uncensored original Japanese audio, and subtitles (Sub Indo & English).'
+                    : 'Melalui portal web resmi, Anda mendapatkan video Full HD 1080p murni dengan bitrate tinggi, audio asli bahasa Jepang (Uncensored), serta takarir lengkap (Sub Indo / English) tanpa kendala kompresi.'}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Quick Direct Link Buttons */}
+          <div className="p-4 rounded-xl bg-white/[0.02] border border-white/10 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <span className="text-xs font-bold text-white flex items-center gap-2">
+                <span>🚀</span>
+                <span>
+                  {language === 'en'
+                    ? 'Direct Official Watch Links (Click to Stream):'
+                    : 'Tautan Resmi Nonton Langsung (Klik untuk Memulai):'}
+                </span>
+              </span>
+              <span className="text-[11px] text-pink-300 font-mono">
+                {media?.title} {currentEpisode ? `• Episode ${currentEpisode.episodeNumber}` : ''}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <a
+                href={hentaiHavenUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => playClick()}
+                onMouseEnter={playHover}
+                className="flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-500 hover:to-rose-500 text-white text-xs font-bold shadow-lg shadow-pink-600/30 transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+              >
+                <Play className="w-3.5 h-3.5 fill-current" />
+                <span>Hentai Haven (Resmi)</span>
+                <ExternalLink className="w-3.5 h-3.5 opacity-80" />
+              </a>
+
+              <a
+                href={hanimeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => playClick()}
+                onMouseEnter={playHover}
+                className="flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-white text-xs font-semibold transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+              >
+                <Globe className="w-3.5 h-3.5 text-pink-400" />
+                <span>Hanime.tv</span>
+                <ExternalLink className="w-3.5 h-3.5 opacity-70" />
+              </a>
+
+              <a
+                href={hentaiHavenMirrorUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => playClick()}
+                onMouseEnter={playHover}
+                className="flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-white text-xs font-semibold transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+              >
+                <Globe className="w-3.5 h-3.5 text-rose-400" />
+                <span>Hentai Haven (.red)</span>
+                <ExternalLink className="w-3.5 h-3.5 opacity-70" />
+              </a>
+            </div>
+          </div>
+
+          {/* Anti-Blokir ISP Notice */}
+          <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-2.5 text-xs text-amber-200/90 leading-relaxed">
+            <span className="text-base leading-none shrink-0 mt-0.5">💡</span>
+            <div>
+              <span className="font-bold text-amber-300">
+                {language === 'en' ? 'ISP DNS Anti-Blocking Tip: ' : 'Tips Anti-Blokir ISP Lokal: '}
+              </span>
+              <span>
+                {language === 'en'
+                  ? 'If your local internet provider (MyRepublic, Telkomsel, Indihome, FirstMedia, etc.) displays an Internet Positif page, simply enable Cloudflare DNS (1.1.1.1) or Secure DNS (DoH) in your browser settings (Chrome / Brave / Edge / Firefox) to stream smoothly without VPN apps.'
+                  : 'Jika provider internet Anda (MyRepublic, Telkomsel, Indihome, FirstMedia, dll.) menampilkan halaman blokir Internet Positif saat membuka web resmi di atas, cukup aktifkan DNS Aman (Cloudflare 1.1.1.1 / Google DNS 8.8.8.8) di pengaturan peramban Anda (Chrome / Brave / Edge / Firefox) untuk akses lancar tanpa perlu aplikasi VPN.'}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Footer note */}
+        <div className="mt-4 pt-3 border-t border-white/[0.06] flex items-center justify-between text-[11px] text-slate-400 font-normal">
+          <div className="flex items-center gap-2">
+            <span className="text-pink-400 font-semibold">💡 {t('guide')}:</span>
+            <span>
+              {language === 'en'
+                ? 'Use the official watch buttons on the player screen above or the quick links here to stream in full 1080p.'
+                : 'Gunakan tombol resmi di layar pemutar di atas atau tombol tautan cepat di sini untuk mulai menonton dalam kualitas 1080p.'}
+            </span>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   // If only 1 server exists (Single High-Performance Engine mode requested by user)
   if (effectiveServers.length <= 1 && activeServer) {
