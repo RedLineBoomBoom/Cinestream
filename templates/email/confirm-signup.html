@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Konfirmasi Akun Cinestream</title>
+  <title>Confirm Your Cinestream Account</title>
   <style>
     body {
       margin: 0;
@@ -13,15 +13,8 @@
       color: #e2e8f0;
       -webkit-font-smoothing: antialiased;
     }
-    table {
-      border-spacing: 0;
-    }
-    td {
-      padding: 0;
-    }
-    img {
-      border: 0;
-    }
+    table { border-spacing: 0; }
+    td { padding: 0; }
     .wrapper {
       width: 100%;
       table-layout: fixed;
@@ -43,9 +36,7 @@
       height: 4px;
       background: linear-gradient(90deg, #E50914 0%, #ff3b47 50%, #f59e0b 100%);
     }
-    .content-padding {
-      padding: 36px 32px;
-    }
+    .content-padding { padding: 36px 32px; }
     .badge {
       display: inline-block;
       padding: 4px 12px;
@@ -115,21 +106,18 @@
   <center class="wrapper">
     <table class="main-table" role="presentation">
       <!-- Accent Top Bar -->
-      <tr>
-        <td class="accent-bar"></td>
-      </tr>
+      <tr><td class="accent-bar"></td></tr>
 
       <!-- Content -->
       <tr>
         <td class="content-padding">
-          <!-- Logo / Brand Header -->
           <table width="100%" role="presentation">
             <tr>
               <td>
                 <div class="badge">🍿 Cinestream Cloud Sync</div>
-                <h1 class="header-title">Konfirmasi Akun Anda</h1>
+                <h1 class="header-title">Confirm Your Account</h1>
                 <p class="header-desc">
-                  Selamat datang di <strong>Cinestream</strong>! Tinggal satu langkah lagi untuk mengaktifkan akun Anda dan menikmati sinkronisasi daftar tontonan, riwayat, serta Watch Party tanpa batas.
+                  Welcome to <strong>Cinestream</strong>! You are just one step away from completing your registration and unlocking unlimited sync for your watchlist, viewing history, and Watch Party features.
                 </p>
               </td>
             </tr>
@@ -140,7 +128,7 @@
             <tr>
               <td class="cta-container">
                 <a href="{{ .ConfirmationURL }}" class="cta-button" target="_blank">
-                  Konfirmasi & Aktifkan Akun Saya
+                  Confirm & Activate My Account
                 </a>
               </td>
             </tr>
@@ -151,7 +139,7 @@
             <tr>
               <td>
                 <p style="font-size: 12px; color: #64748b; line-height: 1.5; margin: 16px 0 0 0;">
-                  Jika tombol di atas tidak berfungsi, Anda juga dapat menyalin tautan berikut ke peramban web Anda:<br>
+                  If the button above does not work, copy and paste this link into your web browser:<br>
                   <a href="{{ .ConfirmationURL }}" style="color: #ff4d57; word-break: break-all; text-decoration: underline;">
                     {{ .ConfirmationURL }}
                   </a>
@@ -160,7 +148,6 @@
             </tr>
           </table>
 
-          <!-- Divider -->
           <div class="divider"></div>
 
           <!-- Security Notice -->
@@ -168,7 +155,7 @@
             <tr>
               <td>
                 <p class="security-note">
-                  🔒 <strong>Pemberitahuan Keamanan:</strong> Tautan verifikasi ini berlaku selama 24 jam. Jika Anda tidak merasa mendaftar di Cinestream, silakan abaikan email ini dengan aman.
+                  🔒 <strong>Security Notice:</strong> This confirmation link will expire in 24 hours. If you did not create an account on Cinestream, please disregard this email.
                 </p>
               </td>
             </tr>
@@ -181,8 +168,8 @@
     <table class="footer-table" role="presentation">
       <tr>
         <td class="footer-text">
-          Cinestream — Platform Streaming Sinema & Anime Terbaik.<br>
-          © 2026 Cinestream. Hak cipta dilindungi undang-undang.
+          Cinestream — The Ultimate Cinema & Anime Streaming Experience.<br>
+          © 2026 Cinestream. All rights reserved.
         </td>
       </tr>
     </table>
