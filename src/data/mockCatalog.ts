@@ -1,5 +1,5 @@
 import type { MediaItem } from '../types/media';
-import { getCachedAniListId } from '../services/animeIdResolver';
+import { buildHentaiServerFleet } from '../services/hentaiEmbedResolver';
 
 // High definition legal streaming streams (MP4 & HLS capable)
 const VIDEO_STREAMS = {
@@ -87,91 +87,7 @@ export const createHentaiServers = (
   episodeNumber = 1,
   rawTitle?: string
 ) => {
-  const isMediaObj = typeof mediaOrId === 'object' && mediaOrId !== null;
-  const tmdbId = isMediaObj ? (mediaOrId.tmdbId || mediaOrId.id || 73129) : (typeof mediaOrId === 'number' ? mediaOrId : 73129);
-  const title = (isMediaObj ? (mediaOrId.title || mediaOrId.name) : rawTitle) || 'Anime Hentai';
-  const cleanTitle = title.replace(/\([^)]*\)/g, '').trim();
-  const isTv = isMediaObj ? (mediaOrId.type !== 'movie') : true;
-  const sNum = seasonNumber || 1;
-  const epNum = episodeNumber || 1;
-
-  const aniId = getCachedAniListId(tmdbId, cleanTitle) || mediaOrId?.aniListId;
-  const animeEmbedUrl = aniId
-    ? `https://animeembed.com/embed/ani/${aniId}/${epNum}?track=sub&autoPlay=1`
-    : (isTv ? `https://www.2embed.cc/embedtv/${tmdbId}&s=${sNum}&e=${epNum}` : `https://www.2embed.cc/embed/${tmdbId}`);
-
-  return [
-    {
-      id: isTv ? `srv-hentai-animeembed-s${sNum}e${epNum}` : 'srv-hentai-animeembed',
-      name: 'Server 🔞 • AnimeEmbed HD (Player Langsung & Sub Indo/Eng)',
-      speed: '4 ms',
-      quality: '1080p FHD',
-      url: animeEmbedUrl,
-      status: 'online' as const,
-      isEmbed: true,
-      isHentai: true,
-    },
-    {
-      id: isTv ? `srv-hentai-2embed-s${sNum}e${epNum}` : 'srv-hentai-2embed',
-      name: 'Server 🔞 • 2Embed Anime (Audio Asli Jepang & Multi-Host)',
-      speed: '6 ms',
-      quality: '1080p FHD',
-      url: isTv
-        ? `https://www.2embed.cc/embedtv/${tmdbId}&s=${sNum}&e=${epNum}`
-        : `https://www.2embed.cc/embed/${tmdbId}`,
-      status: 'online' as const,
-      isEmbed: true,
-      isHentai: true,
-    },
-    {
-      id: isTv ? `srv-hentai-multiembed-s${sNum}e${epNum}` : 'srv-hentai-multiembed',
-      name: 'Server 🔞 • MultiEmbed Ultra (Fast CDN & Multi-Server)',
-      speed: '5 ms',
-      quality: '1080p FHD',
-      url: isTv
-        ? `https://multiembed.mov/?video_id=${tmdbId}&tmdb=1&s=${sNum}&e=${epNum}`
-        : `https://multiembed.mov/?video_id=${tmdbId}&tmdb=1`,
-      status: 'online' as const,
-      isEmbed: true,
-      isHentai: true,
-    },
-    {
-      id: isTv ? `srv-hentai-vidprime-s${sNum}e${epNum}` : 'srv-hentai-vidprime',
-      name: 'Server 🔞 • VidPrime Ultra (High Speed Stream)',
-      speed: '7 ms',
-      quality: '1080p 60fps',
-      url: isTv
-        ? `https://vidsrc.pm/embed/tv/${tmdbId}/${sNum}/${epNum}`
-        : `https://vidsrc.pm/embed/movie/${tmdbId}`,
-      status: 'online' as const,
-      isEmbed: true,
-      isHentai: true,
-    },
-    {
-      id: isTv ? `srv-hentai-vidlink-s${sNum}e${epNum}` : 'srv-hentai-vidlink',
-      name: 'Server 🔞 • VidLink Pro (Sub Indo & Fast CDN)',
-      speed: '8 ms',
-      quality: '1080p FHD',
-      url: isTv
-        ? `https://vidlink.pro/tv/${tmdbId}/${sNum}/${epNum}`
-        : `https://vidlink.pro/movie/${tmdbId}`,
-      status: 'online' as const,
-      isEmbed: true,
-      isHentai: true,
-    },
-    {
-      id: isTv ? `srv-hentai-vidsrc-s${sNum}e${epNum}` : 'srv-hentai-vidsrc',
-      name: 'Server 🔞 • VidSrc Direct (Multi-Protocol)',
-      speed: '9 ms',
-      quality: '1080p FHD',
-      url: isTv
-        ? `https://vidsrc.su/embed/tv/${tmdbId}/${sNum}/${epNum}`
-        : `https://vidsrc.su/embed/movie/${tmdbId}`,
-      status: 'online' as const,
-      isEmbed: true,
-      isHentai: true,
-    },
-  ];
+  return buildHentaiServerFleet(mediaOrId, seasonNumber, episodeNumber, rawTitle);
 };
 
 // Multi-Engine High Availability Streaming Servers for TV Series

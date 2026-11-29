@@ -104,19 +104,14 @@ export async function resolveBestServer(options: {
     let baseScore = 50;
 
     if (isHentai) {
-      if (
-        id.includes('animeembed') ||
-        id.includes('2embed') ||
-        id.includes('multiembed') ||
-        id.includes('vidprime') ||
-        id.includes('vidlink') ||
-        id.includes('vidsrc') ||
-        id.includes('hentai') ||
-        srv.name.includes('🔞')
-      ) {
+      if (id.includes('hentai') || srv.name.includes('🔞')) {
         baseScore += 300;
-        if (id.includes('animeembed')) baseScore += 60;
-        if (id.includes('2embed')) baseScore += 50;
+        if (id.includes('ultra')) baseScore += 60;
+        if (id.includes('streamtape')) baseScore += 50;
+        if (id.includes('doodstream')) baseScore += 40;
+        if (id.includes('hanime')) baseScore += 30;
+        if (id.includes('filemoon')) baseScore += 20;
+        if (id.includes('spankbang')) baseScore += 10;
       }
     } else if (srv.isDirectHls || id.includes('direct-m3u8')) {
       // Server 0: Real Native Direct HLS stream (ad-free, 1080p)

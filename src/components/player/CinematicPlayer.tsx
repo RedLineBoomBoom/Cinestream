@@ -35,7 +35,7 @@ import {
   Zap,
 } from 'lucide-react';
 import type { MediaItem, Server, Episode } from '../../types/media';
-import { formatTime, parseDurationToSeconds, formatServerName, formatServerQuality, formatHlsQualityLabel, getDefaultServer, ensureDirectHlsServer, extractTmdbId, isIndonesianMedia, isAnimeMedia, getLocalizedEpisodeTitle } from '../../utils/formatters';
+import { formatTime, parseDurationToSeconds, formatServerName, formatServerQuality, formatHlsQualityLabel, getDefaultServer, ensureDirectHlsServer, extractTmdbId, isIndonesianMedia, isAnimeMedia, isHentaiMedia, getLocalizedEpisodeTitle } from '../../utils/formatters';
 import { useWatchlist } from '../../context/WatchlistContext';
 import { useSound } from '../../context/SoundContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -116,7 +116,11 @@ export function appendSubtitleParams(rawUrl: string, lang: 'id' | 'en', autoPlay
     rawUrl.includes('hentaihaven.xxx') ||
     rawUrl.includes('muchohentai.com') ||
     rawUrl.includes('missav.ws') ||
-    rawUrl.includes('spankbang.com')
+    rawUrl.includes('spankbang.com') ||
+    rawUrl.includes('streamtape.com') ||
+    rawUrl.includes('dood') ||
+    rawUrl.includes('ds2play') ||
+    rawUrl.includes('filemoon')
   ) {
     return rawUrl;
   }
@@ -496,6 +500,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
 
   const isIndo = isIndonesianMedia(media);
   const isAnime = isAnimeMedia(media);
+  const isHentai = isHentaiMedia(media);
 
   // Available servers for failover and quick switching
   const rawAvailableServers = servers || currentEpisode?.servers || media.servers || [activeServer];
@@ -510,6 +515,8 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
   const isEmbedStream =
     !isDirectHlsActive &&
     (Boolean(activeServer?.isEmbed) ||
+    Boolean(activeServer?.isHentai) ||
+    isHentai ||
     (typeof videoSource === 'string' &&
       (videoSource.includes('/embed/') ||
         videoSource.includes('autoembed') ||
@@ -517,7 +524,11 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
         videoSource.includes('vidsrc') ||
         videoSource.includes('vidlink') ||
         videoSource.includes('2embed') ||
-        videoSource.includes('player.'))));
+        videoSource.includes('player.') ||
+        videoSource.includes('streamtape') ||
+        videoSource.includes('dood') ||
+        videoSource.includes('filemoon') ||
+        videoSource.includes('spankbang'))));
 
   const initialDuration = (() => {
     const rawSec = currentEpisode?.duration
@@ -1248,10 +1259,15 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
       const errMsg = reason || (language === 'en' ? 'Direct stream unavailable for this title' : 'Direct stream belum tersedia untuk judul ini');
       setDirectHlsError(errMsg);
 
-      // Smooth auto-failover to best available fallback server (Server 1 / Server 5) so user never gets stuck
+      // Smooth auto-failover to best available fallback server so user never gets stuck
       const isIndo = isIndonesianMedia(media);
       const isAnime = isAnimeMedia(media);
-      const fallbackServer = isIndo
+      const isHentaiItem = isHentaiMedia(media);
+      const fallbackServer = isHentaiItem
+        ? (availableServers.find((s) => s.id !== activeServer?.id && (s.id.includes('hentai') || s.name.includes('🔞')))
+           || availableServers.find((s) => s.id.includes('hentai') || s.name.includes('🔞'))
+           || availableServers[0])
+        : isIndo
         ? (availableServers.find((s) => !s.isDirectHls && (s.id.includes('vidlink') || s.id.includes('videasy') || s.name.toLowerCase().includes('server 5') || s.name.toLowerCase().includes('vidlink') || s.name.toLowerCase().includes('videasy')))
            || availableServers.find((s) => !s.isDirectHls && s.id.includes('vidsrc'))
            || availableServers.find((s) => !s.isDirectHls))
@@ -4598,7 +4614,8 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
             // @ts-expect-error - vendor fullscreen attributes
             webkitallowfullscreen="true"
             mozallowfullscreen="true"
-            referrerPolicy="origin"
+            referrerPolicy={isHentai ? "no-referrer" : "origin"}
+            sandbox={isHentai ? "allow-scripts allow-same-origin allow-forms allow-presentation allow-popups" : undefined}
           />
         </div>
       ) : (
