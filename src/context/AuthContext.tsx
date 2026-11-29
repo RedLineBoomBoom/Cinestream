@@ -8,8 +8,8 @@ interface AuthContextType {
   isLoading: boolean;
   isConfigured: boolean;
   isAuthModalOpen: boolean;
-  authMode: 'signin' | 'signup';
-  openAuthModal: (mode?: 'signin' | 'signup') => void;
+  authMode: 'signin' | 'signup' | 'forgot' | 'update-password';
+  openAuthModal: (mode?: 'signin' | 'signup' | 'forgot' | 'update-password') => void;
   closeAuthModal: () => void;
   signInWithEmail: (email: string, password: string) => Promise<{ error: Error | null }>;
   signUpWithEmail: (
@@ -18,6 +18,8 @@ interface AuthContextType {
     fullName?: string
   ) => Promise<{ error: Error | null }>;
   signInWithGoogle: () => Promise<{ error: Error | null }>;
+  resetPasswordForEmail: (email: string) => Promise<{ error: Error | null }>;
+  updateUserPassword: (password: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
 }
 
@@ -28,7 +30,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [session, setSession] = useState<Session | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
-  const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
+  const [authMode, setAuthMode] = useState<'signin' | 'signup' | 'forgot' | 'update-password'>('signin');
 
   useEffect(() => {
     if (!isSupabaseConfigured) {
@@ -43,13 +45,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setIsLoading(false);
     });
 
-    // 2. Listen to real-time auth state changes
+    // 2. Listen to real-time auth state changes & password recovery events
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, currentSession) => {
+    } = supabase.auth.onAuthStateChange((event, currentSession) => {
       setSession(currentSession);
       setUser(currentSession?.user ?? null);
       setIsLoading(false);
+
+      if (event === 'PASSWORD_RECOVERY') {
+        setAuthMode('update-password');
+        setIsAuthModalOpen(true);
+      }
     });
 
     return () => {
@@ -57,7 +64,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, []);
 
-  const openAuthModal = (mode: 'signin' | 'signup' = 'signin') => {
+  const openAuthModal = (mode: 'signin' | 'signup' | 'forgot' | 'update-password' = 'signin') => {
     setAuthMode(mode);
     setIsAuthModalOpen(true);
   };
@@ -106,6 +113,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const resetPasswordForEmail = async (email: string) => {
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin,
+      });
+      return { error };
+    } catch (err: unknown) {
+      return { error: err as Error };
+    }
+  };
+
+  const updateUserPassword = async (password: string) => {
+    try {
+      const { error } = await supabase.auth.updateUser({ password });
+      return { error };
+    } catch (err: unknown) {
+      return { error: err as Error };
+    }
+  };
+
   const signOut = async () => {
     await supabase.auth.signOut();
   };
@@ -124,6 +151,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         signInWithEmail,
         signUpWithEmail,
         signInWithGoogle,
+        resetPasswordForEmail,
+        updateUserPassword,
         signOut,
       }}
     >
