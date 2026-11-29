@@ -178,3 +178,112 @@ export function checkRateLimit(
 export function resetRateLimit(actionKey: string): void {
   rateLimitStore.delete(actionKey);
 }
+
+export interface PasswordStrengthInfo {
+  score: number; // 0 to 4
+  labelEn: string;
+  labelId: string;
+  color: string;
+  hasMinLength: boolean;
+  hasNumberOrSymbol: boolean;
+  hasUpperLower: boolean;
+}
+
+/**
+ * Computes password strength metrics and visual score for interactive form meters.
+ */
+export function evaluatePasswordStrength(password: string): PasswordStrengthInfo {
+  const hasMinLength = password.length >= 8;
+  const hasNumberOrSymbol = /[0-9!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/.test(password);
+  const hasUpperLower = /[a-z]/.test(password) && /[A-Z]/.test(password);
+  const hasExtraLength = password.length >= 12;
+
+  let score = 0;
+  if (password.length >= 6) score += 1;
+  if (hasMinLength) score += 1;
+  if (hasNumberOrSymbol) score += 1;
+  if (hasUpperLower || hasExtraLength) score += 1;
+
+  if (password.length === 0) {
+    return {
+      score: 0,
+      labelEn: 'Empty',
+      labelId: 'Kosong',
+      color: 'bg-slate-700',
+      hasMinLength: false,
+      hasNumberOrSymbol: false,
+      hasUpperLower: false,
+    };
+  }
+
+  if (score <= 1) {
+    return {
+      score: 1,
+      labelEn: 'Weak',
+      labelId: 'Lemah',
+      color: 'bg-red-500',
+      hasMinLength,
+      hasNumberOrSymbol,
+      hasUpperLower,
+    };
+  } else if (score === 2) {
+    return {
+      score: 2,
+      labelEn: 'Fair',
+      labelId: 'Cukup',
+      color: 'bg-amber-500',
+      hasMinLength,
+      hasNumberOrSymbol,
+      hasUpperLower,
+    };
+  } else if (score === 3) {
+    return {
+      score: 3,
+      labelEn: 'Good',
+      labelId: 'Bagus',
+      color: 'bg-cyan-500',
+      hasMinLength,
+      hasNumberOrSymbol,
+      hasUpperLower,
+    };
+  } else {
+    return {
+      score: 4,
+      labelEn: 'Strong',
+      labelId: 'Kuat',
+      color: 'bg-emerald-500',
+      hasMinLength,
+      hasNumberOrSymbol,
+      hasUpperLower,
+    };
+  }
+}
+
+/**
+ * Validates alphanumeric and safe character format for user handles / usernames.
+ */
+export function validateUsername(username: string): { isValid: boolean; messageId?: string; messageEn?: string } {
+  const trimmed = username.trim();
+  if (trimmed.length < 3) {
+    return {
+      isValid: false,
+      messageId: 'Username minimal 3 karakter.',
+      messageEn: 'Username must be at least 3 characters.',
+    };
+  }
+  if (trimmed.length > 24) {
+    return {
+      isValid: false,
+      messageId: 'Username maksimal 24 karakter.',
+      messageEn: 'Username must be at most 24 characters.',
+    };
+  }
+  if (!/^[a-zA-Z0-9_.]+$/.test(trimmed)) {
+    return {
+      isValid: false,
+      messageId: 'Username hanya boleh berisi huruf, angka, garis bawah (_), atau titik (.).',
+      messageEn: 'Username can only contain letters, numbers, underscores (_), or dots (.).',
+    };
+  }
+  return { isValid: true };
+}

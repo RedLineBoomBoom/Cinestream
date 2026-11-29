@@ -2,6 +2,15 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import type { User, Session } from '@supabase/supabase-js';
 import { supabase, isSupabaseConfigured } from '../services/supabase';
 
+export interface SignUpMetadata {
+  fullName?: string;
+  username?: string;
+  avatarType?: 'monogram' | 'emoji';
+  emoji?: string;
+  paletteId?: string;
+  initials?: string;
+}
+
 interface AuthContextType {
   user: User | null;
   session: Session | null;
@@ -15,7 +24,7 @@ interface AuthContextType {
   signUpWithEmail: (
     email: string,
     password: string,
-    fullName?: string
+    metadata?: string | SignUpMetadata
   ) => Promise<{ error: Error | null }>;
   signInWithGoogle: () => Promise<{ error: Error | null }>;
   resetPasswordForEmail: (email: string) => Promise<{ error: Error | null }>;
@@ -82,14 +91,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const signUpWithEmail = async (email: string, password: string, fullName?: string) => {
+  const signUpWithEmail = async (
+    email: string,
+    password: string,
+    metadata?: string | SignUpMetadata
+  ) => {
+    const meta = typeof metadata === 'string' ? { fullName: metadata } : (metadata || {});
     try {
       const { error } = await supabase.auth.signUp({
         email,
         password,
         options: {
           data: {
-            full_name: fullName,
+            full_name: meta.fullName,
+            username: meta.username,
+            avatar_type: meta.avatarType,
+            emoji: meta.emoji,
+            theme_palette: meta.paletteId,
+            initials: meta.initials,
           },
         },
       });

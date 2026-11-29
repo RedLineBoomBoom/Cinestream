@@ -1,6 +1,32 @@
-import React, { useState } from 'react';
-import { X, Mail, Lock, User, Sparkles, Loader2, CheckCircle2, AlertCircle, KeyRound, ArrowLeft } from 'lucide-react';
+import React, { useState, useMemo } from 'react';
+import {
+  X,
+  Mail,
+  Lock,
+  User,
+  Sparkles,
+  Loader2,
+  CheckCircle2,
+  AlertCircle,
+  KeyRound,
+  ArrowLeft,
+  Eye,
+  EyeOff,
+  AtSign,
+  Dices,
+  Palette,
+  Smile,
+  Type,
+  Check,
+  ShieldCheck,
+} from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import {
+  useUserProfile,
+  PROFILE_PALETTES,
+  PROFILE_EMOJIS,
+  PROFILE_INITIALS,
+} from '../../context/UserProfileContext';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { useLanguage } from '../../context/LanguageContext';
 import { useSound } from '../../context/SoundContext';
@@ -10,6 +36,8 @@ import {
   sanitizeText,
   checkRateLimit,
   resetRateLimit,
+  evaluatePasswordStrength,
+  validateUsername,
 } from '../../utils/security';
 
 export const AuthModal: React.FC = () => {
@@ -24,24 +52,88 @@ export const AuthModal: React.FC = () => {
     resetPasswordForEmail,
     updateUserPassword,
   } = useAuth();
+  const { updateProfile } = useUserProfile();
   const { language } = useLanguage();
   const { playClick, playSuccess } = useSound();
 
+  // Basic Form States
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [fullName, setFullName] = useState('');
+  const [username, setUsername] = useState('');
+
+  // UI Interactive States
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [agreeTerms, setAgreeTerms] = useState(false);
+
+  // Streaming Persona Selection States (for Sign Up)
+  const [selectedAvatarType, setSelectedAvatarType] = useState<'emoji' | 'monogram'>('emoji');
+  const [selectedEmoji, setSelectedEmoji] = useState('🍿');
+  const [selectedInitials, setSelectedInitials] = useState('CS');
+  const [selectedPaletteId, setSelectedPaletteId] = useState('netflix-crimson');
+  const [showAvatarPicker, setShowAvatarPicker] = useState(false);
+
+  // Status States
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   useBodyScrollLock(isAuthModalOpen);
 
+  // Active Selected Color Palette
+  const selectedPalette = useMemo(() => {
+    return PROFILE_PALETTES.find((p) => p.id === selectedPaletteId) || PROFILE_PALETTES[0];
+  }, [selectedPaletteId]);
+
+  // Real-time Password Strength Evaluation
+  const passwordStrength = useMemo(() => {
+    return evaluatePasswordStrength(password);
+  }, [password]);
+
+  // Real-time Password Confirmation Match Status
+  const isPasswordMatch = useMemo(() => {
+    if (!confirmPassword) return null;
+    return password === confirmPassword;
+  }, [password, confirmPassword]);
+
   if (!isAuthModalOpen) return null;
 
   const isSignUp = authMode === 'signup';
   const isForgot = authMode === 'forgot';
   const isUpdatePassword = authMode === 'update-password';
+
+  // Shuffle / Randomize Avatar & Color Persona
+  const handleShufflePersona = () => {
+    playClick();
+    const randomEmoji = PROFILE_EMOJIS[Math.floor(Math.random() * PROFILE_EMOJIS.length)];
+    const randomPalette = PROFILE_PALETTES[Math.floor(Math.random() * PROFILE_PALETTES.length)];
+    const randomInitials = PROFILE_INITIALS[Math.floor(Math.random() * PROFILE_INITIALS.length)];
+    const randomType: 'emoji' | 'monogram' = Math.random() > 0.4 ? 'emoji' : 'monogram';
+
+    setSelectedEmoji(randomEmoji);
+    setSelectedPaletteId(randomPalette.id);
+    setSelectedInitials(randomInitials);
+    setSelectedAvatarType(randomType);
+
+    // Auto-generate a fun username suggestion if field is empty or default
+    if (!username || username.startsWith('cine_')) {
+      const randomTag = Math.floor(100 + Math.random() * 900);
+      setUsername(`cine_${randomTag}`);
+    }
+  };
+
+  const handleSwitchMode = (newMode: 'signin' | 'signup' | 'forgot' | 'update-password') => {
+    playClick();
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    setPassword('');
+    setConfirmPassword('');
+    setShowPassword(false);
+    setShowConfirmPassword(false);
+    openAuthModal(newMode);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -138,7 +230,6 @@ export const AuthModal: React.FC = () => {
     }
 
     // ── CASE 3: SIGN UP OR SIGN IN ──
-    // 1. Rate Limiting Protection against Brute-Force
     const rateCheck = checkRateLimit('auth_form_attempt', 5, 30000, 30000);
     if (!rateCheck.allowed) {
       setErrorMsg(
@@ -149,7 +240,6 @@ export const AuthModal: React.FC = () => {
       return;
     }
 
-    // 2. Validate Email Format
     const cleanEmail = email.trim();
     if (!validateEmail(cleanEmail)) {
       setErrorMsg(
@@ -162,10 +252,24 @@ export const AuthModal: React.FC = () => {
 
     try {
       if (isSignUp) {
+        // 1. Validate Full Name
         const cleanName = sanitizeText(fullName, 100);
         if (!cleanName) {
           setErrorMsg(
-            language === 'en' ? 'Please enter your full name' : 'Silakan masukkan nama lengkap'
+            language === 'en' ? 'Please enter your full name.' : 'Silakan masukkan nama lengkap Anda.'
+          );
+          setIsLoading(false);
+          return;
+        }
+
+        // 2. Validate Username Handle
+        const cleanUsername = sanitizeText(username, 30).toLowerCase().replace(/^@+/, '');
+        const userCheck = validateUsername(cleanUsername);
+        if (!userCheck.isValid) {
+          setErrorMsg(
+            language === 'en'
+              ? userCheck.messageEn || 'Invalid username'
+              : userCheck.messageId || 'Username tidak valid'
           );
           setIsLoading(false);
           return;
@@ -179,16 +283,54 @@ export const AuthModal: React.FC = () => {
           return;
         }
 
-        const { error } = await signUpWithEmail(cleanEmail, password, cleanName);
+        // 4. Password Match Enforcement
+        if (password !== confirmPassword) {
+          setErrorMsg(
+            language === 'en' ? 'Passwords do not match.' : 'Konfirmasi password tidak cocok.'
+          );
+          setIsLoading(false);
+          return;
+        }
+
+        // 5. Terms & Privacy Policy Check
+        if (!agreeTerms) {
+          setErrorMsg(
+            language === 'en'
+              ? 'Please accept the Terms of Service & Privacy Policy to continue.'
+              : 'Harap centang persetujuan Ketentuan Layanan & Kebijakan Privasi untuk melanjutkan.'
+          );
+          setIsLoading(false);
+          return;
+        }
+
+        // 6. Sign Up with Full Profile Metadata
+        const { error } = await signUpWithEmail(cleanEmail, password, {
+          fullName: cleanName,
+          username: cleanUsername,
+          avatarType: selectedAvatarType,
+          emoji: selectedEmoji,
+          paletteId: selectedPaletteId,
+          initials: selectedInitials,
+        });
+
         if (error) {
           setErrorMsg(error.message);
         } else {
+          // Immediately apply chosen persona to current active local profile
+          updateProfile({
+            name: cleanName,
+            avatarType: selectedAvatarType,
+            emoji: selectedEmoji,
+            paletteId: selectedPaletteId,
+            initials: selectedInitials,
+          });
+
           resetRateLimit('auth_form_attempt');
           playSuccess();
           setSuccessMsg(
             language === 'en'
-              ? 'Account created! Please check your email for confirmation if required.'
-              : 'Akun berhasil dibuat! Silakan cek email Anda jika verifikasi diperlukan.'
+              ? 'Account and Cinema Profile created! Please check your email for confirmation if required.'
+              : 'Akun dan Profil Bioskop berhasil dibuat! Silakan cek email Anda jika verifikasi diperlukan.'
           );
           setTimeout(() => {
             closeAuthModal();
@@ -233,7 +375,7 @@ export const AuthModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 sm:p-6 overscroll-contain">
+    <div className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-6 overscroll-contain">
       {/* Backdrop */}
       <div
         onClick={closeAuthModal}
@@ -241,9 +383,9 @@ export const AuthModal: React.FC = () => {
       />
 
       {/* Modal Dialog Card */}
-      <div className="relative w-full max-w-md bg-[#18181c] border border-white/[0.1] rounded-2xl shadow-2xl overflow-hidden z-10 animate-scale-up">
+      <div className="relative w-full max-w-lg max-h-[92vh] flex flex-col bg-[#18181c] border border-white/[0.1] rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden z-10 animate-scale-up">
         {/* Top Accent Glowing Bar */}
-        <div className="h-1 bg-gradient-to-r from-red-600 via-amber-500 to-rose-600" />
+        <div className="h-1 bg-gradient-to-r from-red-600 via-amber-500 to-rose-600 shrink-0" />
 
         {/* Close Button */}
         <button
@@ -251,15 +393,16 @@ export const AuthModal: React.FC = () => {
             playClick();
             closeAuthModal();
           }}
-          className="absolute top-4 right-4 p-1.5 rounded-full text-slate-400 hover:text-white bg-white/[0.06] hover:bg-white/[0.12] transition-colors cursor-pointer"
+          className="absolute top-4 right-4 p-1.5 rounded-full text-slate-400 hover:text-white bg-white/[0.06] hover:bg-white/[0.12] transition-colors cursor-pointer z-20"
           aria-label="Close dialog"
         >
           <X className="w-4 h-4" />
         </button>
 
-        <div className="p-6 sm:p-8 space-y-6">
+        {/* Scrollable Content Container */}
+        <div className="overflow-y-auto custom-scrollbar p-5 sm:p-8 space-y-5 flex-1">
           {/* Header Title */}
-          <div className="text-center space-y-2">
+          <div className="text-center space-y-1.5">
             <div className="inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full bg-red-600/15 border border-red-500/30 text-[11px] font-bold tracking-wider uppercase text-red-400">
               {isForgot ? (
                 <>
@@ -289,13 +432,13 @@ export const AuthModal: React.FC = () => {
                   : 'Buat Password Baru'
                 : isSignUp
                 ? language === 'en'
-                  ? 'Create Account'
-                  : 'Buat Akun'
+                  ? 'Create Cinema Account'
+                  : 'Buat Akun Bioskop'
                 : language === 'en'
                 ? 'Welcome Back'
                 : 'Selamat Datang'}
             </h2>
-            <p className="text-xs sm:text-sm text-slate-400 max-w-xs mx-auto">
+            <p className="text-xs sm:text-sm text-slate-400 max-w-sm mx-auto leading-relaxed">
               {isForgot
                 ? language === 'en'
                   ? 'Enter your registered email to receive a password recovery link.'
@@ -306,8 +449,8 @@ export const AuthModal: React.FC = () => {
                   : 'Masukkan dan konfirmasi kata sandi baru Anda yang aman.'
                 : isSignUp
                 ? language === 'en'
-                  ? 'Sync your watchlist and watch history across all your devices.'
-                  : 'Sinkronkan daftar tontonan dan riwayat Anda di semua perangkat.'
+                  ? 'Customize your personal cinema persona and sync watchlists across devices.'
+                  : 'Pilih persona profil streaming Anda dan nikmati sinkronisasi riwayat tontonan.'
                 : language === 'en'
                 ? 'Sign in to continue watching where you left off.'
                 : 'Masuk untuk melanjutkan tontonan dari perangkat manapun.'}
@@ -329,7 +472,7 @@ export const AuthModal: React.FC = () => {
             </div>
           )}
 
-          {/* Google 1-Click Login (Only on signin/signup) */}
+          {/* Google 1-Click Login (Sign In & Sign Up) */}
           {!isForgot && !isUpdatePassword && (
             <>
               <button
@@ -365,34 +508,247 @@ export const AuthModal: React.FC = () => {
               <div className="flex items-center gap-3">
                 <div className="flex-1 h-[1px] bg-white/[0.08]" />
                 <span className="text-[11px] uppercase tracking-wider text-slate-500 font-bold">
-                  {language === 'en' ? 'or' : 'atau'}
+                  {language === 'en' ? 'or register with email' : 'atau daftar dengan email'}
                 </span>
                 <div className="flex-1 h-[1px] bg-white/[0.08]" />
               </div>
             </>
           )}
 
+          {/* ── PERSONALIZED AVATAR & PERSONA SELECTOR (SIGN UP ONLY) ── */}
+          {isSignUp && (
+            <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.08] space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  {/* Avatar Preview Box */}
+                  <div
+                    className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${selectedPalette.gradient} p-0.5 border-2 border-[#181818] shadow-lg ${selectedPalette.shadow} flex items-center justify-center relative shrink-0 transition-transform hover:scale-105`}
+                  >
+                    <div className="w-full h-full rounded-[14px] flex items-center justify-center bg-black/25 backdrop-blur-xs select-none">
+                      {selectedAvatarType === 'emoji' ? (
+                        <span className="text-2xl filter drop-shadow-md">{selectedEmoji}</span>
+                      ) : (
+                        <span className="font-display font-black text-lg text-white tracking-wider">
+                          {selectedInitials}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-xs font-bold text-white">
+                        {language === 'en' ? 'Streaming Persona' : 'Persona Profil'}
+                      </span>
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-slate-300 font-medium">
+                        {selectedPalette.name}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-400 mt-0.5">
+                      @{username ? username.replace(/^@+/, '') : 'username'} ·{' '}
+                      {selectedAvatarType === 'emoji' ? 'Icon Emoji' : 'Inisial Monogram'}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Persona Action Buttons */}
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleShufflePersona}
+                    className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold text-white transition-all cursor-pointer active:scale-95 shadow-sm"
+                    title={language === 'en' ? 'Shuffle avatar & colors' : 'Acak avatar & warna'}
+                  >
+                    <Dices className="w-3.5 h-3.5 text-amber-400" />
+                    <span className="text-[11px]">{language === 'en' ? 'Shuffle' : 'Acak'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playClick();
+                      setShowAvatarPicker(!showAvatarPicker);
+                    }}
+                    className={`px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold transition-all cursor-pointer ${
+                      showAvatarPicker
+                        ? 'bg-red-600 text-white border-red-500 shadow-md'
+                        : 'bg-white/[0.04] border-white/10 text-slate-300 hover:text-white'
+                    }`}
+                  >
+                    {showAvatarPicker
+                      ? language === 'en' ? 'Close' : 'Tutup'
+                      : language === 'en' ? 'Edit' : 'Ubah'}
+                  </button>
+                </div>
+              </div>
+
+              {/* Expandable Avatar & Palette Customizer */}
+              {showAvatarPicker && (
+                <div className="pt-3 border-t border-white/[0.08] space-y-3 animate-fade-in">
+                  {/* Avatar Type Switcher */}
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playClick();
+                        setSelectedAvatarType('emoji');
+                      }}
+                      className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg border text-xs font-semibold transition-all cursor-pointer ${
+                        selectedAvatarType === 'emoji'
+                          ? 'bg-white/15 border-white text-white'
+                          : 'bg-white/[0.02] border-white/10 text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      <Smile className="w-3.5 h-3.5 text-amber-400" />
+                      <span>Emoji</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playClick();
+                        setSelectedAvatarType('monogram');
+                      }}
+                      className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg border text-xs font-semibold transition-all cursor-pointer ${
+                        selectedAvatarType === 'monogram'
+                          ? 'bg-white/15 border-white text-white'
+                          : 'bg-white/[0.02] border-white/10 text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      <Type className="w-3.5 h-3.5 text-cyan-400" />
+                      <span>Monogram</span>
+                    </button>
+                  </div>
+
+                  {/* Emoji Quick Picker */}
+                  {selectedAvatarType === 'emoji' ? (
+                    <div>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1.5">
+                        {language === 'en' ? 'Choose Emoji' : 'Pilih Ikon Emoji'}
+                      </span>
+                      <div className="grid grid-cols-8 gap-1">
+                        {PROFILE_EMOJIS.slice(0, 16).map((em) => (
+                          <button
+                            key={em}
+                            type="button"
+                            onClick={() => {
+                              playClick();
+                              setSelectedEmoji(em);
+                            }}
+                            className={`h-7 rounded-lg flex items-center justify-center text-base hover:bg-white/20 transition-all cursor-pointer ${
+                              selectedEmoji === em ? 'bg-white/25 scale-110 shadow-sm' : 'bg-white/[0.03]'
+                            }`}
+                          >
+                            {em}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <div>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1.5">
+                        {language === 'en' ? 'Choose Initials' : 'Pilih Inisial'}
+                      </span>
+                      <div className="grid grid-cols-5 gap-1">
+                        {PROFILE_INITIALS.slice(0, 10).map((init) => (
+                          <button
+                            key={init}
+                            type="button"
+                            onClick={() => {
+                              playClick();
+                              setSelectedInitials(init);
+                            }}
+                            className={`h-7 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                              selectedInitials === init
+                                ? 'bg-white/25 text-white border border-white/40'
+                                : 'bg-white/[0.03] text-slate-400 hover:text-white'
+                            }`}
+                          >
+                            {init}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Color Palette Row */}
+                  <div>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1.5 flex items-center gap-1">
+                      <Palette className="w-3 h-3 text-rose-400" />
+                      <span>{language === 'en' ? 'Color Theme' : 'Tema Warna'}</span>
+                    </span>
+                    <div className="grid grid-cols-6 gap-1.5">
+                      {PROFILE_PALETTES.slice(0, 6).map((p) => {
+                        const isSelected = selectedPaletteId === p.id;
+                        return (
+                          <button
+                            key={p.id}
+                            type="button"
+                            onClick={() => {
+                              playClick();
+                              setSelectedPaletteId(p.id);
+                            }}
+                            className={`h-6 rounded-lg bg-gradient-to-br ${p.gradient} flex items-center justify-center transition-all cursor-pointer hover:scale-105 ${
+                              isSelected ? 'ring-2 ring-white scale-105' : 'opacity-80 hover:opacity-100'
+                            }`}
+                            title={p.name}
+                          >
+                            {isSelected && <Check className="w-3 h-3 text-white stroke-[3]" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Dynamic Form */}
           <form onSubmit={handleSubmit} className="space-y-4">
+            {/* Full Name & Username in 2 Columns on desktop when isSignUp */}
             {isSignUp && (
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-300">
-                  {language === 'en' ? 'Full Name' : 'Nama Lengkap'}
-                </label>
-                <div className="relative">
-                  <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
-                  <input
-                    type="text"
-                    required
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    placeholder={language === 'en' ? 'John Doe' : 'Budi Pratama'}
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white/[0.05] border border-white/[0.1] focus:border-red-500 focus:ring-1 focus:ring-red-500 text-sm text-white placeholder:text-slate-500 outline-none transition-all"
-                  />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                {/* Full Name */}
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-slate-300">
+                    {language === 'en' ? 'Full Name' : 'Nama Lengkap'}
+                  </label>
+                  <div className="relative">
+                    <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                    <input
+                      type="text"
+                      required
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      placeholder={language === 'en' ? 'John Doe' : 'Budi Pratama'}
+                      className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white/[0.05] border border-white/[0.1] focus:border-red-500 focus:ring-1 focus:ring-red-500 text-sm text-white placeholder:text-slate-500 outline-none transition-all"
+                    />
+                  </div>
+                </div>
+
+                {/* Username */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-semibold text-slate-300">Username</label>
+                    <span className="text-[10px] text-slate-500">
+                      {language === 'en' ? 'Public ID' : 'ID Publik'}
+                    </span>
+                  </div>
+                  <div className="relative">
+                    <AtSign className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                    <input
+                      type="text"
+                      required
+                      value={username}
+                      onChange={(e) => setUsername(e.target.value)}
+                      placeholder="cinefan_01"
+                      className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white/[0.05] border border-white/[0.1] focus:border-red-500 focus:ring-1 focus:ring-red-500 text-sm text-white placeholder:text-slate-500 outline-none transition-all"
+                    />
+                  </div>
                 </div>
               </div>
             )}
 
+            {/* Email Address */}
             {!isUpdatePassword && (
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-slate-300">Email</label>
@@ -410,6 +766,7 @@ export const AuthModal: React.FC = () => {
               </div>
             )}
 
+            {/* Primary Password Input */}
             {!isForgot && (
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
@@ -421,12 +778,7 @@ export const AuthModal: React.FC = () => {
                   {!isSignUp && !isUpdatePassword && (
                     <button
                       type="button"
-                      onClick={() => {
-                        playClick();
-                        setErrorMsg(null);
-                        setSuccessMsg(null);
-                        openAuthModal('forgot');
-                      }}
+                      onClick={() => handleSwitchMode('forgot')}
                       className="text-[11px] text-red-400 hover:text-red-300 font-semibold cursor-pointer transition-colors"
                     >
                       {language === 'en' ? 'Forgot password?' : 'Lupa password?'}
@@ -436,42 +788,181 @@ export const AuthModal: React.FC = () => {
                 <div className="relative">
                   <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                   <input
-                    type="password"
+                    type={showPassword ? 'text' : 'password'}
                     required
                     minLength={6}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white/[0.05] border border-white/[0.1] focus:border-red-500 focus:ring-1 focus:ring-red-500 text-sm text-white placeholder:text-slate-500 outline-none transition-all"
+                    className="w-full pl-10 pr-11 py-2.5 rounded-xl bg-white/[0.05] border border-white/[0.1] focus:border-red-500 focus:ring-1 focus:ring-red-500 text-sm text-white placeholder:text-slate-500 outline-none transition-all"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition-colors cursor-pointer"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
                 </div>
+
+                {/* Real-time Password Strength Meter (Shown on Sign Up & Update Password) */}
+                {(isSignUp || isUpdatePassword) && password.length > 0 && (
+                  <div className="pt-1.5 space-y-1.5 animate-fade-in">
+                    {/* Visual Segmented Strength Bar */}
+                    <div className="flex items-center gap-1.5">
+                      {[1, 2, 3, 4].map((seg) => (
+                        <div
+                          key={seg}
+                          className={`h-1 flex-1 rounded-full transition-all duration-300 ${
+                            passwordStrength.score >= seg
+                              ? passwordStrength.color
+                              : 'bg-white/10'
+                          }`}
+                        />
+                      ))}
+                      <span className="text-[10px] font-bold text-slate-400 ml-1.5">
+                        {language === 'en' ? passwordStrength.labelEn : passwordStrength.labelId}
+                      </span>
+                    </div>
+
+                    {/* Requirements Micro Checklist */}
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-slate-400 pt-0.5">
+                      <span className={`flex items-center gap-1 ${passwordStrength.hasMinLength ? 'text-emerald-400' : ''}`}>
+                        {passwordStrength.hasMinLength ? (
+                          <Check className="w-3 h-3 stroke-[3]" />
+                        ) : (
+                          <span className="w-1.5 h-1.5 rounded-full bg-slate-500" />
+                        )}
+                        <span>{language === 'en' ? '8+ chars' : 'Min 8 karakter'}</span>
+                      </span>
+                      <span className={`flex items-center gap-1 ${passwordStrength.hasNumberOrSymbol ? 'text-emerald-400' : ''}`}>
+                        {passwordStrength.hasNumberOrSymbol ? (
+                          <Check className="w-3 h-3 stroke-[3]" />
+                        ) : (
+                          <span className="w-1.5 h-1.5 rounded-full bg-slate-500" />
+                        )}
+                        <span>{language === 'en' ? 'Number / Symbol' : 'Angka / Simbol'}</span>
+                      </span>
+                      <span className={`flex items-center gap-1 ${passwordStrength.hasUpperLower ? 'text-emerald-400' : ''}`}>
+                        {passwordStrength.hasUpperLower ? (
+                          <Check className="w-3 h-3 stroke-[3]" />
+                        ) : (
+                          <span className="w-1.5 h-1.5 rounded-full bg-slate-500" />
+                        )}
+                        <span>{language === 'en' ? 'Uppercase & lowercase' : 'Huruf besar & kecil'}</span>
+                      </span>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
-            {isUpdatePassword && (
+            {/* Confirm Password Input (Shown on Sign Up & Update Password) */}
+            {(isSignUp || isUpdatePassword) && (
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-300">
-                  {language === 'en' ? 'Confirm New Password' : 'Konfirmasi Password Baru'}
-                </label>
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-semibold text-slate-300">
+                    {language === 'en' ? 'Confirm Password' : 'Konfirmasi Password'}
+                  </label>
+                  {isPasswordMatch !== null && (
+                    <span
+                      className={`text-[11px] font-semibold flex items-center gap-1 animate-fade-in ${
+                        isPasswordMatch ? 'text-emerald-400' : 'text-amber-400'
+                      }`}
+                    >
+                      {isPasswordMatch ? (
+                        <>
+                          <ShieldCheck className="w-3.5 h-3.5" />
+                          <span>{language === 'en' ? 'Passwords match' : 'Password cocok'}</span>
+                        </>
+                      ) : (
+                        <span>
+                          {language === 'en' ? 'Does not match yet' : 'Konfirmasi belum cocok'}
+                        </span>
+                      )}
+                    </span>
+                  )}
+                </div>
                 <div className="relative">
                   <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                   <input
-                    type="password"
+                    type={showConfirmPassword ? 'text' : 'password'}
                     required
                     minLength={6}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white/[0.05] border border-white/[0.1] focus:border-red-500 focus:ring-1 focus:ring-red-500 text-sm text-white placeholder:text-slate-500 outline-none transition-all"
+                    className="w-full pl-10 pr-11 py-2.5 rounded-xl bg-white/[0.05] border border-white/[0.1] focus:border-red-500 focus:ring-1 focus:ring-red-500 text-sm text-white placeholder:text-slate-500 outline-none transition-all"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition-colors cursor-pointer"
+                    aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                  >
+                    {showConfirmPassword ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
                 </div>
               </div>
             )}
 
+            {/* Terms of Service & Privacy Policy Checkbox (Sign Up Only) */}
+            {isSignUp && (
+              <div className="pt-1">
+                <label className="flex items-start gap-2.5 cursor-pointer select-none group">
+                  <div className="relative flex items-center mt-0.5">
+                    <input
+                      type="checkbox"
+                      required
+                      checked={agreeTerms}
+                      onChange={(e) => setAgreeTerms(e.target.checked)}
+                      className="sr-only peer"
+                    />
+                    <div className="w-4 h-4 rounded-md border border-white/20 bg-white/5 peer-checked:bg-red-600 peer-checked:border-red-500 flex items-center justify-center transition-all">
+                      {agreeTerms && <Check className="w-3 h-3 text-white stroke-[3]" />}
+                    </div>
+                  </div>
+                  <span className="text-xs text-slate-400 group-hover:text-slate-300 leading-snug">
+                    {language === 'en' ? (
+                      <>
+                        I agree to the{' '}
+                        <span className="text-red-400 font-semibold hover:underline">
+                          Terms of Service
+                        </span>{' '}
+                        and{' '}
+                        <span className="text-red-400 font-semibold hover:underline">
+                          Privacy Policy
+                        </span>
+                        .
+                      </>
+                    ) : (
+                      <>
+                        Saya menyetujui{' '}
+                        <span className="text-red-400 font-semibold hover:underline">
+                          Ketentuan Layanan
+                        </span>{' '}
+                        dan{' '}
+                        <span className="text-red-400 font-semibold hover:underline">
+                          Kebijakan Privasi
+                        </span>{' '}
+                        Cinestream.
+                      </>
+                    )}
+                  </span>
+                </label>
+              </div>
+            )}
+
+            {/* Action Submit Button */}
             <button
               type="submit"
-              disabled={isLoading}
-              className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#E50914] hover:bg-[#ff0f1b] text-white font-bold text-sm tracking-wide shadow-lg shadow-red-950/50 hover:shadow-red-900/60 active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50 mt-2"
+              disabled={isLoading || (isSignUp && !agreeTerms)}
+              className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#E50914] hover:bg-[#ff0f1b] text-white font-bold text-sm tracking-wide shadow-lg shadow-red-950/50 hover:shadow-red-900/60 active:scale-[0.98] transition-all cursor-pointer disabled:opacity-40 disabled:pointer-events-none mt-2"
             >
               {isLoading ? (
                 <>
@@ -490,8 +981,8 @@ export const AuthModal: React.FC = () => {
                       : 'Simpan Password Baru'
                     : isSignUp
                     ? language === 'en'
-                      ? 'Create Account'
-                      : 'Daftar Sekarang'
+                      ? 'Create Cinema Account'
+                      : 'Daftar & Buat Profil'
                     : language === 'en'
                     ? 'Sign In'
                     : 'Masuk'}
@@ -505,12 +996,7 @@ export const AuthModal: React.FC = () => {
             {isForgot ? (
               <button
                 type="button"
-                onClick={() => {
-                  playClick();
-                  setErrorMsg(null);
-                  setSuccessMsg(null);
-                  openAuthModal('signin');
-                }}
+                onClick={() => handleSwitchMode('signin')}
                 className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
@@ -538,12 +1024,7 @@ export const AuthModal: React.FC = () => {
                   : 'Belum punya akun?'}
                 <button
                   type="button"
-                  onClick={() => {
-                    playClick();
-                    setErrorMsg(null);
-                    setSuccessMsg(null);
-                    openAuthModal(isSignUp ? 'signin' : 'signup');
-                  }}
+                  onClick={() => handleSwitchMode(isSignUp ? 'signin' : 'signup')}
                   className="ml-1.5 text-red-400 hover:text-red-300 font-bold underline underline-offset-2 cursor-pointer transition-colors"
                 >
                   {isSignUp
