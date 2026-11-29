@@ -94,12 +94,19 @@ export const SUPABASE_PROFILES_SETUP_SQL = `-- =================================
 CREATE TABLE IF NOT EXISTS public.profiles (
     id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
     name text NOT NULL DEFAULT 'CineStream Member',
+    username text,
+    username_last_changed_at timestamptz,
     avatar_type text NOT NULL DEFAULT 'emoji',
     emoji text DEFAULT '🍿',
     initials text DEFAULT 'CS',
     theme_palette text DEFAULT 'netflix-crimson',
     updated_at timestamptz DEFAULT now()
 );
+
+-- Tambahkan kolom username jika tabel profiles sudah ada sebelumnya
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS username text;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS username_last_changed_at timestamptz;
+CREATE UNIQUE INDEX IF NOT EXISTS profiles_username_idx ON public.profiles (LOWER(username)) WHERE username IS NOT NULL;
 
 -- 2. Aktifkan Row Level Security (RLS)
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
@@ -139,7 +146,7 @@ CREATE POLICY "Users can update own profile"
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS TRIGGER AS $$
 BEGIN
-    INSERT INTO public.profiles (id, name, avatar_type, emoji, initials, theme_palette, updated_at)
+    INSERT INTO public.profiles (id, name, username, avatar_type, emoji, initials, theme_palette, updated_at)
     VALUES (
         NEW.id,
         COALESCE(
@@ -150,6 +157,11 @@ BEGIN
             SPLIT_PART(NEW.email, '@', 1),
             'CineStream Member'
         ),
+        LOWER(COALESCE(
+            NEW.raw_user_meta_data->>'username',
+            SPLIT_PART(NEW.email, '@', 1),
+            'member'
+        )),
         'emoji',
         '🍿',
         UPPER(SUBSTRING(COALESCE(NEW.raw_user_meta_data->>'full_name', NEW.raw_user_meta_data->>'name', NEW.raw_user_meta_data->>'display_name', SPLIT_PART(NEW.email, '@', 1), 'CS') FROM 1 FOR 2)),
@@ -158,6 +170,7 @@ BEGIN
     )
     ON CONFLICT (id) DO UPDATE SET
         name = COALESCE(public.profiles.name, EXCLUDED.name),
+        username = COALESCE(public.profiles.username, EXCLUDED.username),
         updated_at = NOW();
     RETURN NEW;
 END;
@@ -169,7 +182,7 @@ CREATE TRIGGER on_auth_user_created
     FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
 
 -- 6. SINKRONISASI SEKARANG: Masukkan semua akun yang sudah ada di auth.users (termasuk Jaeger) ke public.profiles
-INSERT INTO public.profiles (id, name, avatar_type, emoji, initials, theme_palette, updated_at)
+INSERT INTO public.profiles (id, name, username, avatar_type, emoji, initials, theme_palette, updated_at)
 SELECT 
     id,
     COALESCE(
@@ -180,6 +193,11 @@ SELECT
         SPLIT_PART(email, '@', 1),
         'CineStream Member'
     ) AS name,
+    LOWER(COALESCE(
+        raw_user_meta_data->>'username',
+        SPLIT_PART(email, '@', 1),
+        'member'
+    )) AS username,
     'emoji' AS avatar_type,
     '🍿' AS emoji,
     UPPER(SUBSTRING(COALESCE(raw_user_meta_data->>'full_name', raw_user_meta_data->>'name', raw_user_meta_data->>'display_name', SPLIT_PART(email, '@', 1), 'CS') FROM 1 FOR 2)) AS initials,
@@ -188,6 +206,7 @@ SELECT
 FROM auth.users
 ON CONFLICT (id) DO UPDATE SET
     name = EXCLUDED.name,
+    username = COALESCE(public.profiles.username, EXCLUDED.username),
     updated_at = NOW();
 `;
 

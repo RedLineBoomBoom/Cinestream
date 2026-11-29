@@ -31,6 +31,7 @@ import { isAdminUser } from '../../utils/admin';
 import { APP_VERSION, checkForAppUpdate, forceHardRefresh } from '../../utils/pwaUpdate';
 import { Capacitor } from '@capacitor/core';
 import { PublicProfileModal } from './PublicProfileModal';
+import { EditProfileModal } from './EditProfileModal';
 
 interface ProfileDropdownProps {
   isOpen: boolean;
@@ -57,13 +58,11 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
 
   const { user, openAuthModal, signOut } = useAuth();
   const { watchlist, historyItems } = useWatchlist();
-  const { playClick, playHover, playSuccess, playWhoosh } = useSound();
+  const { playClick, playHover, playWhoosh } = useSound();
   const { language, t } = useLanguage();
 
   const isAdmin = isAdminUser(user, profile as any);
 
-  const [isEditingName, setIsEditingName] = useState(false);
-  const [nameInput, setNameInput] = useState(profile.name);
   const [activeTab, setActiveTab] = useState<'overview' | 'customize'>('overview');
   const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth < 1024);
   const [isCheckingUpdate, setIsCheckingUpdate] = useState(false);
@@ -74,8 +73,8 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
     isOffline?: boolean;
   } | null>(null);
   const [showProfileCard, setShowProfileCard] = useState(false);
+  const [showEditProfileModal, setShowEditProfileModal] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
 
   const handleCheckUpdate = async () => {
     playClick();
@@ -131,23 +130,12 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
   const completedCount = historyItems.filter((h) => h.completed).length;
   const inProgressCount = historyItems.filter((h) => !h.completed).length;
 
-  useEffect(() => {
-    setNameInput(profile.name);
-  }, [profile.name]);
-
-  useEffect(() => {
-    if (isEditingName) {
-      inputRef.current?.focus();
-      inputRef.current?.select();
-    }
-  }, [isEditingName]);
-
   // Click outside listener (desktop only; mobile uses the full-viewport portal backdrop)
   useEffect(() => {
     if (!isOpen || isMobile) return;
 
     const handleClickOutside = (e: MouseEvent) => {
-      if (showProfileCard) return;
+      if (showProfileCard || showEditProfileModal) return;
 
       const target = e.target as HTMLElement | null;
       if (!target) return;
@@ -170,26 +158,17 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
-  }, [isOpen, onClose, showProfileCard, triggerRef, isMobile]);
+  }, [isOpen, onClose, showProfileCard, showEditProfileModal, triggerRef, isMobile]);
 
   // Always reset showProfileCard and edit states whenever dropdown closes or is hidden
   useEffect(() => {
     if (!isOpen) {
       setShowProfileCard(false);
-      setIsEditingName(false);
+      setShowEditProfileModal(false);
     }
   }, [isOpen]);
 
   if (!isOpen) return null;
-
-  const handleSaveName = (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    if (nameInput.trim()) {
-      playSuccess();
-      updateProfile({ name: nameInput.trim() });
-    }
-    setIsEditingName(false);
-  };
 
   const handleRandomize = () => {
     playWhoosh();
@@ -275,55 +254,52 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
           </div>
         </div>
 
-        {/* Profile Name (Editable) */}
+        {/* Profile Name & Username (Editable via EditProfileModal) */}
         <div className="mb-4">
-          {isEditingName ? (
-            <form onSubmit={handleSaveName} className="flex items-center gap-2">
-              <input
-                ref={inputRef}
-                type="text"
-                value={nameInput}
-                onChange={(e) => setNameInput(e.target.value)}
-                maxLength={24}
-                className="flex-1 bg-white/10 border border-white/20 rounded-lg px-2.5 py-1 text-sm font-bold text-white focus:outline-none focus:border-[#E50914]"
-              />
-              <button
-                type="submit"
-                className="p-1.5 rounded-lg bg-[#E50914] text-white hover:bg-red-600 transition-colors cursor-pointer"
-              >
-                <Check className="w-4 h-4" />
-              </button>
-            </form>
-          ) : (
-            <div className="flex items-center justify-between group">
-              <div>
-                <h3 className="text-base sm:text-lg font-display font-black text-white tracking-wide truncate max-w-[240px]">
-                  {profile.name}
-                </h3>
+          <div className="flex items-center justify-between group">
+            <div
+              className="cursor-pointer select-none min-w-0"
+              onClick={() => {
+                playClick();
+                setShowEditProfileModal(true);
+              }}
+              title={language === 'en' ? 'Click to edit profile & security' : 'Klik untuk edit profil & kata sandi'}
+            >
+              <h3 className="text-base sm:text-lg font-display font-black text-white tracking-wide truncate max-w-[230px] group-hover:text-red-400 transition-colors">
+                {profile.name}
+              </h3>
+              <div className="flex items-center gap-1.5 text-[11px] font-mono mt-0.5">
+                <span className="text-amber-400 font-semibold tracking-wide">
+                  @{profile.username || 'member'}
+                </span>
                 {user?.email ? (
-                  <p className="text-[11px] font-mono text-emerald-400 truncate max-w-[220px]">
-                    {user.email}
-                  </p>
+                  <>
+                    <span className="text-slate-600">•</span>
+                    <span className="text-emerald-400 truncate max-w-[140px]">{user.email}</span>
+                  </>
                 ) : (
-                  <p className="text-[11px] font-mono text-slate-400">
-                    {activePalette.name} · {profile.avatarType === 'monogram' ? `Initials (${profile.initials})` : 'Emoji Persona'}
-                  </p>
+                  <>
+                    <span className="text-slate-600">•</span>
+                    <span className="text-slate-400">
+                      {activePalette.name} · {profile.avatarType === 'monogram' ? `Initials (${profile.initials})` : 'Emoji'}
+                    </span>
+                  </>
                 )}
               </div>
-
-              <button
-                onClick={() => {
-                  playClick();
-                  setIsEditingName(true);
-                }}
-                onMouseEnter={playHover}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors opacity-80 group-hover:opacity-100 cursor-pointer"
-                title={language === 'en' ? 'Edit Profile Name' : 'Ubah Nama Profil'}
-              >
-                <Pencil className="w-3.5 h-3.5" />
-              </button>
             </div>
-          )}
+
+            <button
+              onClick={() => {
+                playClick();
+                setShowEditProfileModal(true);
+              }}
+              onMouseEnter={playHover}
+              className="p-2 rounded-xl text-slate-400 hover:text-white bg-white/[0.04] hover:bg-white/10 border border-white/[0.08] hover:border-red-500/30 transition-all opacity-90 group-hover:opacity-100 cursor-pointer shadow-sm hover:scale-105 shrink-0"
+              title={language === 'en' ? 'Edit Profile & Account Security' : 'Edit Profil & Keamanan Akun'}
+            >
+              <Pencil className="w-3.5 h-3.5 text-amber-400" />
+            </button>
+          </div>
         </div>
 
         {/* View Switcher Tabs: Overview vs Customize */}
@@ -782,6 +758,13 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
 
       {showProfileCard && (
         <PublicProfileModal onClose={() => setShowProfileCard(false)} />
+      )}
+
+      {showEditProfileModal && (
+        <EditProfileModal
+          isOpen={showEditProfileModal}
+          onClose={() => setShowEditProfileModal(false)}
+        />
       )}
     </>
   );

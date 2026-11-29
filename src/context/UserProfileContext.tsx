@@ -115,11 +115,37 @@ const NAME_SUFFIXES = [
 export interface UserProfile {
   id: string;
   name: string;
+  username?: string;
+  usernameLastChangedAt?: number;
   initials: string;
   emoji: string;
   avatarType: 'monogram' | 'emoji';
   paletteId: string;
   createdAt: number;
+}
+
+export const USERNAME_COOLDOWN_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+
+export function checkUsernameCooldown(lastChangedAt?: number | null): {
+  allowed: boolean;
+  daysRemaining: number;
+  nextAvailableDate?: Date;
+} {
+  if (!lastChangedAt) {
+    return { allowed: true, daysRemaining: 0 };
+  }
+  const elapsed = Date.now() - lastChangedAt;
+  if (elapsed >= USERNAME_COOLDOWN_MS) {
+    return { allowed: true, daysRemaining: 0 };
+  }
+  const remainingMs = USERNAME_COOLDOWN_MS - elapsed;
+  const daysRemaining = Math.max(1, Math.ceil(remainingMs / (24 * 60 * 60 * 1000)));
+  const nextAvailableDate = new Date(lastChangedAt + USERNAME_COOLDOWN_MS);
+  return {
+    allowed: false,
+    daysRemaining,
+    nextAvailableDate,
+  };
 }
 
 const STORAGE_KEY = 'cinestream_user_profile_v1';
@@ -141,12 +167,14 @@ function generateUniqueProfile(): UserProfile {
   const initial = PROFILE_INITIALS[initialsIndex];
   const emoji = PROFILE_EMOJIS[emojiIndex];
   const palette = PROFILE_PALETTES[paletteIndex];
+  const defaultUsername = `${prefix.toLowerCase()}_${suffix.toLowerCase()}${userTag}`;
 
   const avatarType: 'monogram' | 'emoji' = Math.random() > 0.4 ? 'monogram' : 'emoji';
 
   return {
     id: `cinestream_usr_${Date.now().toString(36)}_${Math.random().toString(36).substring(2, 7)}`,
     name: `${prefix}${suffix} #${userTag}`,
+    username: defaultUsername,
     initials: initial,
     emoji,
     avatarType,
@@ -160,6 +188,16 @@ interface UserProfileContextType {
   activePalette: UserColorPalette;
   isCloudSynced: boolean;
   updateProfile: (partial: Partial<UserProfile>) => void;
+  updateAccountDetails: (params: {
+    name?: string;
+    username?: string;
+    newPassword?: string;
+  }) => Promise<{ success: boolean; error?: string }>;
+  checkUsernameCooldown: (lastChangedAt?: number | null) => {
+    allowed: boolean;
+    daysRemaining: number;
+    nextAvailableDate?: Date;
+  };
   randomizeProfile: () => void;
   allPalettes: UserColorPalette[];
   allEmojis: string[];
@@ -227,10 +265,17 @@ export const UserProfileProvider: React.FC<{ children: React.ReactNode }> = ({ c
         if (!error && data) {
           setIsCloudSynced(true);
           setProfile((prev) => {
+            const fallbackUsername =
+              authUser.user_metadata?.username ||
+              (authUser.email ? authUser.email.split('@')[0].replace(/[^a-zA-Z0-9_]/g, '_') : 'member');
             const updated: UserProfile = {
               ...prev,
               id: data.id,
               name: data.name || prev.name,
+              username: data.username || prev.username || fallbackUsername,
+              usernameLastChangedAt: data.username_last_changed_at
+                ? new Date(data.username_last_changed_at).getTime()
+                : prev.usernameLastChangedAt,
               avatarType: (data.avatar_type as 'monogram' | 'emoji') || prev.avatarType,
               initials: data.initials || prev.initials,
               emoji: data.emoji || prev.emoji,
@@ -248,6 +293,9 @@ export const UserProfileProvider: React.FC<{ children: React.ReactNode }> = ({ c
             authUser.user_metadata?.name ||
             authUser.email?.split('@')[0] ||
             'CineStream Member';
+          const defaultUsername =
+            authUser.user_metadata?.username ||
+            (authUser.email ? authUser.email.split('@')[0].replace(/[^a-zA-Z0-9_]/g, '_') : 'member');
           const initials =
             fullName
               .split(' ')
@@ -259,6 +307,8 @@ export const UserProfileProvider: React.FC<{ children: React.ReactNode }> = ({ c
           const newProfileData: UserProfile = {
             id: userId,
             name: fullName,
+            username: defaultUsername,
+            usernameLastChangedAt: undefined,
             initials,
             emoji: '🍿',
             avatarType: 'emoji',
@@ -278,6 +328,7 @@ export const UserProfileProvider: React.FC<{ children: React.ReactNode }> = ({ c
             await supabase.from('profiles').upsert({
               id: userId,
               name: fullName,
+              username: defaultUsername,
               avatar_type: 'emoji',
               emoji: '🍿',
               initials,
@@ -331,18 +382,39 @@ export const UserProfileProvider: React.FC<{ children: React.ReactNode }> = ({ c
       if (isSupabaseConfigured && isCloudSynced) {
         supabase.auth.getUser().then(({ data: { user } }) => {
           if (user) {
+            const payload: Record<string, any> = {
+              name: updated.name,
+              avatar_type: updated.avatarType,
+              initials: updated.initials,
+              emoji: updated.emoji,
+              theme_palette: updated.paletteId,
+              updated_at: new Date().toISOString(),
+            };
+            if (updated.username !== undefined) {
+              payload.username = updated.username;
+            }
+            if (updated.usernameLastChangedAt !== undefined) {
+              payload.username_last_changed_at = updated.usernameLastChangedAt
+                ? new Date(updated.usernameLastChangedAt).toISOString()
+                : null;
+            }
+
             supabase
               .from('profiles')
-              .update({
-                name: updated.name,
-                avatar_type: updated.avatarType,
-                initials: updated.initials,
-                emoji: updated.emoji,
-                theme_palette: updated.paletteId,
-                updated_at: new Date().toISOString(),
-              })
+              .update(payload)
               .eq('id', user.id)
               .then();
+
+            // Also update auth user metadata if name or username changed
+            if (partial.name || partial.username) {
+              supabase.auth.updateUser({
+                data: {
+                  full_name: updated.name,
+                  name: updated.name,
+                  username: updated.username,
+                },
+              }).then();
+            }
           }
         });
       }
@@ -351,10 +423,110 @@ export const UserProfileProvider: React.FC<{ children: React.ReactNode }> = ({ c
     });
   };
 
+  const updateAccountDetails = async (params: {
+    name?: string;
+    username?: string;
+    newPassword?: string;
+  }): Promise<{ success: boolean; error?: string }> => {
+    try {
+      const cleanName = params.name !== undefined ? params.name.trim() : undefined;
+      const cleanUsername = params.username !== undefined ? params.username.trim().toLowerCase().replace(/^@/, '') : undefined;
+
+      // 1. Password change validation & execution
+      if (params.newPassword) {
+        if (params.newPassword.length < 6) {
+          return { success: false, error: 'Kata sandi minimal harus 6 karakter.' };
+        }
+        if (!isSupabaseConfigured) {
+          return { success: false, error: 'Koneksi Supabase belum terkonfigurasi.' };
+        }
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) {
+          return { success: false, error: 'Silakan masuk akun terlebih dahulu untuk mengubah kata sandi.' };
+        }
+        const { error: passErr } = await supabase.auth.updateUser({ password: params.newPassword });
+        if (passErr) {
+          return { success: false, error: passErr.message || 'Gagal memperbarui kata sandi.' };
+        }
+      }
+
+      // 2. Name validation
+      if (cleanName !== undefined) {
+        if (!cleanName || cleanName.length < 2) {
+          return { success: false, error: 'Nama lengkap minimal 2 karakter.' };
+        }
+        if (cleanName.length > 50) {
+          return { success: false, error: 'Nama lengkap maksimal 50 karakter.' };
+        }
+      }
+
+      // 3. Username validation & 30-day cooldown enforcement (1x per bulan)
+      let nextUsernameLastChangedAt = profile.usernameLastChangedAt;
+      if (cleanUsername !== undefined && cleanUsername !== (profile.username || '').toLowerCase()) {
+        if (!/^[a-z0-9_]{3,20}$/.test(cleanUsername)) {
+          return {
+            success: false,
+            error: 'Username hanya boleh berupa huruf kecil (a-z), angka (0-9), garis bawah (_), dan panjang 3-20 karakter.',
+          };
+        }
+
+        const cooldown = checkUsernameCooldown(profile.usernameLastChangedAt);
+        if (!cooldown.allowed) {
+          const dateStr = cooldown.nextAvailableDate ? cooldown.nextAvailableDate.toLocaleDateString() : '';
+          return {
+            success: false,
+            error: `Username hanya dapat diubah 1x per satu bulan (30 hari). Silakan coba lagi dalam ${cooldown.daysRemaining} hari${dateStr ? ` (${dateStr})` : ''}.`,
+          };
+        }
+
+        // Check if username already exists in Supabase
+        if (isSupabaseConfigured) {
+          try {
+            const { data: existingUser } = await supabase
+              .from('profiles')
+              .select('id')
+              .ilike('username', cleanUsername)
+              .neq('id', profile.id)
+              .maybeSingle();
+
+            if (existingUser) {
+              return { success: false, error: `Username @${cleanUsername} sudah digunakan oleh pengguna lain.` };
+            }
+          } catch {
+            // ignore network issues on check
+          }
+        }
+
+        nextUsernameLastChangedAt = Date.now();
+      }
+
+      // 4. Apply updates
+      const updates: Partial<UserProfile> = {};
+      if (cleanName !== undefined) updates.name = cleanName;
+      if (cleanUsername !== undefined && cleanUsername !== profile.username) {
+        updates.username = cleanUsername;
+        updates.usernameLastChangedAt = nextUsernameLastChangedAt;
+      }
+
+      if (Object.keys(updates).length > 0) {
+        updateProfile(updates);
+      }
+
+      return { success: true };
+    } catch (err: any) {
+      return { success: false, error: err?.message || 'Terjadi kesalahan saat menyimpan profil.' };
+    }
+  };
+
   const randomizeProfile = () => {
     const newProfile = generateUniqueProfile();
     newProfile.id = profile.id;
     newProfile.createdAt = profile.createdAt;
+    // preserve custom name & username if already set
+    if (profile.name) newProfile.name = profile.name;
+    if (profile.username) newProfile.username = profile.username;
+    if (profile.usernameLastChangedAt) newProfile.usernameLastChangedAt = profile.usernameLastChangedAt;
+
     setProfile(newProfile);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(newProfile));
@@ -366,7 +538,6 @@ export const UserProfileProvider: React.FC<{ children: React.ReactNode }> = ({ c
           supabase
             .from('profiles')
             .update({
-              name: newProfile.name,
               avatar_type: newProfile.avatarType,
               initials: newProfile.initials,
               emoji: newProfile.emoji,
@@ -390,6 +561,8 @@ export const UserProfileProvider: React.FC<{ children: React.ReactNode }> = ({ c
         activePalette,
         isCloudSynced,
         updateProfile,
+        updateAccountDetails,
+        checkUsernameCooldown,
         randomizeProfile,
         allPalettes: PROFILE_PALETTES,
         allEmojis: PROFILE_EMOJIS,

@@ -95,6 +95,7 @@ interface AdminDashboardProps {
 interface UserProfileRow {
   id: string;
   name: string;
+  username?: string;
   avatar_type: string;
   initials: string;
   emoji: string;
@@ -1109,6 +1110,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     return userList.filter((u) => {
       return (
         u.name?.toLowerCase().includes(q) ||
+        u.username?.toLowerCase().includes(q) ||
         u.id?.toLowerCase().includes(q) ||
         u.initials?.toLowerCase().includes(q)
       );
@@ -1799,9 +1801,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                 </span>
                               )}
                             </div>
-                            <p className="text-[10px] font-mono text-slate-400 truncate max-w-[190px]">
-                              Palette: {palette.name}
-                            </p>
+                            <div className="flex items-center gap-1 text-[10px] font-mono text-slate-400 truncate max-w-[190px]">
+                              {u.username && (
+                                <span className="text-amber-400 font-semibold">@{u.username} ·</span>
+                              )}
+                              <span>{palette.name}</span>
+                            </div>
                           </div>
                         </div>
 
