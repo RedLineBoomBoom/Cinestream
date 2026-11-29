@@ -238,6 +238,50 @@ export const UserProfileProvider: React.FC<{ children: React.ReactNode }> = ({ c
             } catch {}
             return updated;
           });
+        } else {
+          // If profile row doesn't exist yet (e.g. new Google OAuth user), auto-create one
+          const { data: userData } = await supabase.auth.getUser();
+          const authUser = userData?.user;
+          if (authUser && authUser.id === userId) {
+            const fullName =
+              authUser.user_metadata?.full_name ||
+              authUser.user_metadata?.name ||
+              authUser.email?.split('@')[0] ||
+              'CineStream Member';
+            const initials =
+              fullName
+                .split(' ')
+                .map((n: string) => n[0])
+                .join('')
+                .toUpperCase()
+                .slice(0, 2) || 'CS';
+
+            const newProfileData: UserProfile = {
+              id: userId,
+              name: fullName,
+              initials,
+              emoji: '🍿',
+              avatarType: 'emoji',
+              paletteId: 'netflix-crimson',
+              createdAt: Date.now(),
+            };
+
+            await supabase.from('profiles').upsert({
+              id: userId,
+              name: fullName,
+              avatar_type: 'emoji',
+              emoji: '🍿',
+              initials,
+              theme_palette: 'netflix-crimson',
+              updated_at: new Date().toISOString(),
+            });
+
+            setIsCloudSynced(true);
+            setProfile(newProfileData);
+            try {
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(newProfileData));
+            } catch {}
+          }
         }
       } catch (err) {
         console.warn('Error loading cloud profile:', err);
