@@ -1542,7 +1542,7 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
                     </span>
                     <span className="text-[11px] font-mono text-amber-300 font-semibold bg-amber-500/20 px-2 py-0.5 rounded-full border border-amber-500/30">
                       {isHentaiMedia(media) ? (
-                        '🔞 Web Resmi Hentai Haven 1080p'
+                        language === 'en' ? '🔞 Official Hentai Haven 1080p' : '🔞 Web Resmi Hentai Haven 1080p'
                       ) : (() => {
                         const localized = formatServerName(activeServer?.name || '', language);
                         return localized.split('•')[1]?.trim() || localized;

@@ -36,7 +36,7 @@ import {
   Zap,
 } from 'lucide-react';
 import type { MediaItem, Server, Episode } from '../../types/media';
-import { formatTime, parseDurationToSeconds, formatServerName, formatServerQuality, formatHlsQualityLabel, getDefaultServer, ensureDirectHlsServer, extractTmdbId, isIndonesianMedia, isAnimeMedia, isHentaiMedia, getLocalizedEpisodeTitle } from '../../utils/formatters';
+import { formatTime, parseDurationToSeconds, formatServerName, formatServerQuality, formatHlsQualityLabel, getDefaultServer, ensureDirectHlsServer, extractTmdbId, isIndonesianMedia, isAnimeMedia, isHentaiMedia, getLocalizedEpisodeTitle, getMediaTitle } from '../../utils/formatters';
 import { HENTAI_CATALOG_REGISTRY, generateHentaiSlug } from '../../services/hentaiEmbedResolver';
 import { useWatchlist } from '../../context/WatchlistContext';
 import { useSound } from '../../context/SoundContext';
@@ -4644,20 +4644,20 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                 {/* Title & Episode */}
                 <div className="space-y-0.5">
                   <h2 className="text-xl sm:text-2xl lg:text-3xl font-display font-black text-white tracking-wide uppercase drop-shadow-lg line-clamp-2">
-                    {media.title}
+                    {getMediaTitle(media, language) || media.title}
                   </h2>
                   <p className="text-xs sm:text-sm text-pink-200/90 font-sans font-semibold">
-                    {currentEpisode?.title || (currentEpisode ? `Episode ${currentEpisode.episodeNumber}` : media.originalTitle || '')}
+                    {getLocalizedEpisodeTitle(currentEpisode, language) || (currentEpisode ? (language === 'en' ? `Episode ${currentEpisode.episodeNumber}` : `Episode ${currentEpisode.episodeNumber}`) : (media.originalTitle || ''))}
                   </p>
                 </div>
 
                 {/* Feature Pills */}
                 <div className="flex flex-wrap items-center justify-center gap-2 text-[10px] sm:text-[11px] font-sans text-slate-300">
                   <span className="px-2.5 py-0.5 rounded-full bg-white/[0.06] border border-white/10">
-                    🇯🇵 Audio Asli Jepang
+                    {language === 'en' ? '🇯🇵 Original Japanese Audio' : '🇯🇵 Audio Asli Jepang'}
                   </span>
                   <span className="px-2.5 py-0.5 rounded-full bg-white/[0.06] border border-white/10">
-                    🇮🇩 Sub Indo & English
+                    {language === 'en' ? '🇺🇸 English & Sub Indo' : '🇮🇩 Sub Indo & English'}
                   </span>
                   <span className="px-2.5 py-0.5 rounded-full bg-white/[0.06] border border-white/10">
                     ✨ 1080p FHD High Bitrate
@@ -4673,7 +4673,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                     className="w-full flex items-center justify-center gap-2.5 py-3 sm:py-3.5 px-5 rounded-xl bg-gradient-to-r from-pink-600 via-rose-600 to-pink-600 hover:from-pink-500 hover:to-rose-500 text-white font-bold text-xs sm:text-sm tracking-wide shadow-lg shadow-pink-600/35 hover:shadow-pink-600/50 hover:scale-[1.01] active:scale-[0.99] transition-all cursor-pointer"
                   >
                     <Play className="w-4 h-4 sm:w-5 sm:h-5 fill-current" />
-                    <span>TONTON DI HENTAI HAVEN (TAB RESMI)</span>
+                    <span>{language === 'en' ? 'WATCH ON HENTAI HAVEN (OFFICIAL TAB)' : 'TONTON DI HENTAI HAVEN (TAB RESMI)'}</span>
                     <ExternalLink className="w-4 h-4 ml-1 opacity-80" />
                   </a>
 
@@ -4703,12 +4703,27 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                 {/* Security Mode Notice */}
                 <div className="flex items-center gap-1.5 text-[11px] text-pink-300/90 font-medium py-1 px-3 rounded-full bg-pink-950/40 border border-pink-500/20">
                   <ShieldCheck className="w-3.5 h-3.5 text-pink-400" />
-                  <span>Mode Gateway Resmi Aktif (Proteksi Anti-Blank & Anti-Iframe)</span>
+                  <span>
+                    {language === 'en'
+                      ? 'Official Gateway Mode Active (Anti-Blank & Anti-Iframe Protection)'
+                      : 'Mode Gateway Resmi Aktif (Proteksi Anti-Blank & Anti-Iframe)'}
+                  </span>
                 </div>
 
                 {/* DNS / Anti-Blokir ISP Notice */}
                 <div className="text-[10px] sm:text-[11px] text-slate-400 font-sans leading-relaxed bg-white/[0.03] border border-white/10 rounded-lg p-2 sm:p-2.5 max-w-md text-left">
-                  <span className="text-amber-400 font-semibold">💡 Info Penting:</span> Server Hentai Haven memproteksi halamannya dengan <em>X-Frame-Options: SAMEORIGIN</em> (memblokir iframe) & diblokir oleh ISP lokal. Gunakan tombol resmi di atas dan aktifkan <strong>DNS Cloudflare 1.1.1.1</strong> di peramban jika terblokir MyRepublic.
+                  <span className="text-amber-400 font-semibold">
+                    {language === 'en' ? '💡 Important Info:' : '💡 Info Penting:'}
+                  </span>{' '}
+                  {language === 'en' ? (
+                    <>
+                      Hentai Haven servers protect playback with <em>X-Frame-Options: SAMEORIGIN</em> (preventing iframe embed) & are blocked by local ISPs. Use the official buttons above and enable <strong>Cloudflare DNS 1.1.1.1</strong> in your browser if blocked by your internet provider.
+                    </>
+                  ) : (
+                    <>
+                      Server Hentai Haven memproteksi halamannya dengan <em>X-Frame-Options: SAMEORIGIN</em> (memblokir iframe) & diblokir oleh ISP lokal. Gunakan tombol resmi di atas dan aktifkan <strong>DNS Cloudflare 1.1.1.1</strong> di peramban jika terblokir MyRepublic.
+                    </>
+                  )}
                 </div>
               </div>
             </div>
@@ -4724,7 +4739,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                     }}
                     className="px-3 py-1.5 rounded-lg bg-pink-950/85 hover:bg-pink-900 border border-pink-500/40 text-pink-200 text-xs font-semibold flex items-center gap-1.5 transition-all shadow-lg backdrop-blur-md cursor-pointer"
                   >
-                    <span>⬅️ Buka Hentai Haven Hub</span>
+                    <span>{language === 'en' ? '⬅️ Open Hentai Haven Gateway' : '⬅️ Buka Hentai Haven Hub'}</span>
                   </button>
                 </div>
               )}
@@ -5084,7 +5099,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                 )}
               </span>
               <h3 className="text-white font-display font-medium text-xs sm:text-base tracking-wide drop-shadow truncate max-w-[130px] sm:max-w-md">
-                {currentEpisode ? `${media.title} — ${getLocalizedEpisodeTitle(currentEpisode, language)}` : media.title}
+                {currentEpisode ? `${getMediaTitle(media, language) || media.title} — ${getLocalizedEpisodeTitle(currentEpisode, language)}` : (getMediaTitle(media, language) || media.title)}
               </h3>
             </div>
           </div>

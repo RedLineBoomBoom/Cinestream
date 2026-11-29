@@ -14,6 +14,8 @@ import {
   isAnimeMedia,
   isIndonesianMedia,
   isHentaiMedia,
+  getMediaTitle,
+  getLocalizedEpisodeTitle,
 } from '../../utils/formatters';
 
 interface ServerSelectorProps {
@@ -208,7 +210,7 @@ export const ServerSelector: React.FC<ServerSelectorProps> = ({
                 </span>
               </span>
               <span className="text-[11px] text-pink-300 font-mono">
-                {media?.title} {currentEpisode ? `• Episode ${currentEpisode.episodeNumber}` : ''}
+                {getMediaTitle(media as any, language) || media?.title} {currentEpisode ? `• ${getLocalizedEpisodeTitle(currentEpisode as any, language) || (language === 'en' ? `Episode ${currentEpisode.episodeNumber}` : `Episode ${currentEpisode.episodeNumber}`)}` : ''}
               </span>
             </div>
 
@@ -222,7 +224,7 @@ export const ServerSelector: React.FC<ServerSelectorProps> = ({
                 className="flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-500 hover:to-rose-500 text-white text-xs font-bold shadow-lg shadow-pink-600/30 transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
               >
                 <Play className="w-3.5 h-3.5 fill-current" />
-                <span>Hentai Haven (Resmi)</span>
+                <span>{language === 'en' ? 'Hentai Haven (Official)' : 'Hentai Haven (Resmi)'}</span>
                 <ExternalLink className="w-3.5 h-3.5 opacity-80" />
               </a>
 
