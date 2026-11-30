@@ -129,6 +129,25 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
     return password === confirmPassword;
   }, [password, confirmPassword]);
 
+  const handleCloseModal = () => {
+    playClick();
+    clearOAuthError();
+    clearAuthReason();
+    closeAuthModal();
+    onClose?.();
+  };
+
+  useEffect(() => {
+    if (!isAuthModalOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        handleCloseModal();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isAuthModalOpen, onClose]);
+
   if (!isAuthModalOpen) return null;
 
   const isSignUp = authMode === 'signup';
@@ -515,25 +534,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
       setIsLoading(false);
     }
   };
-
-  const handleCloseModal = () => {
-    playClick();
-    clearOAuthError();
-    clearAuthReason();
-    closeAuthModal();
-    onClose?.();
-  };
-
-  useEffect(() => {
-    if (!isAuthModalOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        handleCloseModal();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isAuthModalOpen, onClose]);
 
   return (
     <div className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-6 overscroll-contain">
