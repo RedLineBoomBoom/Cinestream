@@ -384,6 +384,58 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
     }
   };
 
+  if (!isOpen) return null;
+
+  if (!user) {
+    const lockedGuestContent = (
+      <div
+        className="fixed inset-0 z-[10005] flex items-center justify-center p-3 sm:p-5 bg-black/85 backdrop-blur-xl animate-in fade-in duration-200 select-none"
+        onClick={onClose}
+      >
+        <div
+          className="relative w-full max-w-[420px] rounded-[28px] bg-gradient-to-b from-[#131318] via-[#0E0E12] to-[#0A0A0D] border border-white/15 p-6 shadow-2xl text-center space-y-4 ring-1 ring-white/10"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="w-14 h-14 rounded-2xl bg-red-600/20 border border-red-500/30 flex items-center justify-center mx-auto text-red-400">
+            <Lock className="w-7 h-7" />
+          </div>
+          <div>
+            <h3 className="text-lg font-bold text-white mb-1">
+              {language === 'en' ? 'Sign In Required' : 'Masuk Akun Diperlukan'}
+            </h3>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              {language === 'en'
+                ? 'Guest accounts cannot edit profile information or set a custom handle. Please sign in or register to create your custom profile.'
+                : 'Akun tamu tidak dapat mengubah informasi profil atau membuat username. Silakan masuk atau daftar akun terlebih dahulu.'}
+            </p>
+          </div>
+          <div className="flex gap-2 pt-2">
+            <button
+              onClick={() => {
+                playClick();
+                onClose();
+              }}
+              className="flex-1 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white transition-all cursor-pointer"
+            >
+              {language === 'en' ? 'Close' : 'Tutup'}
+            </button>
+            <button
+              onClick={() => {
+                playClick();
+                onClose();
+                openAuthModal('signup');
+              }}
+              className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-xs font-bold text-white transition-all shadow-lg shadow-red-900/40 cursor-pointer"
+            >
+              {language === 'en' ? 'Sign In / Register' : 'Masuk / Daftar'}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+    return typeof document !== 'undefined' ? createPortal(lockedGuestContent, document.body) : null;
+  }
+
   const modalContent = (
     <div
       className="fixed inset-0 z-[10005] flex items-center justify-center p-3 sm:p-5 bg-black/85 backdrop-blur-xl animate-in fade-in duration-200 select-none"

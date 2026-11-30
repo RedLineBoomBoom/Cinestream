@@ -108,11 +108,6 @@ const NAME_PREFIXES = [
   'Hyper', 'Nova', 'Viper', 'Aero', 'Quantum', 'Pixel', 'Echo', 'Vortex',
 ];
 
-const NAME_SUFFIXES = [
-  'Viewer', 'Streamer', 'Explorer', 'Spectator', 'Pilot', 'Watcher',
-  'Voyager', 'Knight', 'Buff', 'Fan', 'Nomad', 'Ranger', 'Captain',
-];
-
 export interface UserProfile {
   id: string;
   name: string;
@@ -156,34 +151,18 @@ export function checkUsernameCooldown(lastChangedAt?: number | null, isAdmin?: b
 const STORAGE_KEY = 'cinestream_user_profile_v1';
 
 /**
- * Deterministically or pseudo-randomly generate a unique profile for this device.
+ * Default clean guest profile for unauthenticated visitors.
+ * Guests do NOT have random generated names, handles, or edit permissions.
  */
-function generateUniqueProfile(): UserProfile {
-  const randomSeed = Math.floor(Math.random() * 10000);
-  const paletteIndex = randomSeed % PROFILE_PALETTES.length;
-  const initialsIndex = (randomSeed + 3) % PROFILE_INITIALS.length;
-  const emojiIndex = (randomSeed + 7) % PROFILE_EMOJIS.length;
-  const prefixIndex = (randomSeed + 5) % NAME_PREFIXES.length;
-  const suffixIndex = (randomSeed + 11) % NAME_SUFFIXES.length;
-  const userTag = Math.floor(100 + Math.random() * 900);
-
-  const prefix = NAME_PREFIXES[prefixIndex];
-  const suffix = NAME_SUFFIXES[suffixIndex];
-  const initial = PROFILE_INITIALS[initialsIndex];
-  const emoji = PROFILE_EMOJIS[emojiIndex];
-  const palette = PROFILE_PALETTES[paletteIndex];
-  const defaultUsername = `${prefix.toLowerCase()}_${suffix.toLowerCase()}${userTag}`;
-
-  const avatarType: 'monogram' | 'emoji' = Math.random() > 0.4 ? 'monogram' : 'emoji';
-
+export function generateGuestProfile(): UserProfile {
   return {
-    id: `cinestream_usr_${Date.now().toString(36)}_${Math.random().toString(36).substring(2, 7)}`,
-    name: `${prefix}${suffix} #${userTag}`,
-    username: defaultUsername,
-    initials: initial,
-    emoji,
-    avatarType,
-    paletteId: palette.id,
+    id: 'guest',
+    name: '',
+    username: undefined,
+    initials: 'CS',
+    emoji: '🍿',
+    avatarType: 'emoji',
+    paletteId: 'netflix-crimson',
     createdAt: Date.now(),
   };
 }
@@ -218,22 +197,28 @@ export const UserProfileProvider: React.FC<{ children: React.ReactNode }> = ({ c
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (parsed && typeof parsed === 'object' && parsed.id && parsed.name) {
-          if (!PROFILE_PALETTES.some((p) => p.id === parsed.paletteId)) {
-            parsed.paletteId = PROFILE_PALETTES[0].id;
+        if (parsed && typeof parsed === 'object') {
+          // If cached data is an old guest persona or starts with cinestream_usr_, reset to clean guest
+          if (!parsed.id || parsed.id === 'guest' || parsed.id.startsWith('cinestream_usr_')) {
+            return generateGuestProfile();
           }
-          return parsed;
+          if (parsed.id && parsed.name) {
+            if (!PROFILE_PALETTES.some((p) => p.id === parsed.paletteId)) {
+              parsed.paletteId = PROFILE_PALETTES[0].id;
+            }
+            return parsed;
+          }
         }
       }
     } catch {
       // ignore
     }
 
-    const generated = generateUniqueProfile();
+    const guest = generateGuestProfile();
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(generated));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(guest));
     } catch {}
-    return generated;
+    return guest;
   });
 
   // Cross-tab synchronization on the same device
@@ -441,7 +426,7 @@ export const UserProfileProvider: React.FC<{ children: React.ReactNode }> = ({ c
         loadCloudProfile(session.user);
       } else {
         setIsCloudSynced(false);
-        const freshGuest = generateUniqueProfile();
+        const freshGuest = generateGuestProfile();
         setProfile(freshGuest);
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(freshGuest));
@@ -455,6 +440,12 @@ export const UserProfileProvider: React.FC<{ children: React.ReactNode }> = ({ c
   }, []);
 
   const updateProfile = (partial: Partial<UserProfile>) => {
+    // Guest accounts cannot update profile information
+    if (!isCloudSynced) {
+      console.warn('[Profile] Guest accounts cannot update profile information.');
+      return;
+    }
+
     setProfile((prev) => {
       const updated: UserProfile = { ...prev, ...partial };
       try {
@@ -515,6 +506,14 @@ export const UserProfileProvider: React.FC<{ children: React.ReactNode }> = ({ c
     username?: string;
     newPassword?: string;
   }): Promise<{ success: boolean; error?: string }> => {
+    // Guest accounts cannot update profile information
+    if (!isCloudSynced) {
+      return {
+        success: false,
+        error: 'Akun tamu tidak dapat mengubah informasi profil. Silakan masuk atau daftar akun terlebih dahulu.',
+      };
+    }
+
     try {
       const cleanName = params.name !== undefined ? params.name.trim() : undefined;
       const cleanUsername = params.username !== undefined ? params.username.trim().toLowerCase().replace(/^@/, '') : undefined;
@@ -652,17 +651,32 @@ export const UserProfileProvider: React.FC<{ children: React.ReactNode }> = ({ c
   };
 
   const randomizeProfile = () => {
-    const newProfile = generateUniqueProfile();
-    newProfile.id = profile.id;
-    newProfile.createdAt = profile.createdAt;
-    // preserve custom name & username if already set
-    if (profile.name) newProfile.name = profile.name;
-    if (profile.username) newProfile.username = profile.username;
-    if (profile.usernameLastChangedAt) newProfile.usernameLastChangedAt = profile.usernameLastChangedAt;
+    // Guest accounts cannot customize or randomize profile
+    if (!isCloudSynced) {
+      console.warn('[Profile] Guest accounts cannot randomize profile.');
+      return;
+    }
+
+    const randomSeed = Math.floor(Math.random() * 10000);
+    const palette = PROFILE_PALETTES[randomSeed % PROFILE_PALETTES.length];
+    const emoji = PROFILE_EMOJIS[(randomSeed + 7) % PROFILE_EMOJIS.length];
+    const initial = PROFILE_INITIALS[(randomSeed + 3) % PROFILE_INITIALS.length];
+    const avatarType: 'monogram' | 'emoji' = Math.random() > 0.4 ? 'monogram' : 'emoji';
+
+    const newProfile: UserProfile = {
+      ...profile,
+      paletteId: palette.id,
+      emoji,
+      initials: initial,
+      avatarType,
+    };
 
     setProfile(newProfile);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(newProfile));
+      if (newProfile.id && !newProfile.id.startsWith('cinestream_usr_')) {
+        localStorage.setItem(`cinestream_user_profile_${newProfile.id}`, JSON.stringify(newProfile));
+      }
     } catch {}
 
     if (isSupabaseConfigured && isCloudSynced) {

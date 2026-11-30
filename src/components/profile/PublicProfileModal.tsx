@@ -274,10 +274,14 @@ export const PublicProfileModal: React.FC<PublicProfileModalProps> = ({ onClose,
               {displayProfile.name || (language === 'en' ? 'Cinephile' : 'Cinephile')}
             </h2>
             <div className="flex items-center gap-2">
-              <span className="text-amber-400 font-mono text-xs font-semibold">
-                @{displayProfile.username || 'member'}
-              </span>
-              <span className="text-slate-600">•</span>
+              {displayProfile.username && (
+                <>
+                  <span className="text-amber-400 font-mono text-xs font-semibold">
+                    @{displayProfile.username}
+                  </span>
+                  <span className="text-slate-600">•</span>
+                </>
+              )}
               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/[0.05] border border-white/[0.08] text-[11px] text-slate-300 font-medium">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                 <span>{language === 'en' ? 'Cinestream Member' : 'Anggota Cinestream'}</span>

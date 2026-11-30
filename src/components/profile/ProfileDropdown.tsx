@@ -219,118 +219,127 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
             className={`-mt-10 w-20 h-20 rounded-2xl bg-gradient-to-br ${activePalette.gradient} p-0.5 border-4 border-[#181818] shadow-2xl ${activePalette.shadow} flex items-center justify-center select-none relative z-20 shrink-0`}
           >
             <div className="w-full h-full rounded-[12px] flex items-center justify-center bg-black/20 backdrop-blur-xs">
-              {profile.avatarType === 'monogram' ? (
+              {profile.avatarType === 'monogram' && profile.initials ? (
                 <span className="font-display font-black text-2xl text-white tracking-wider drop-shadow-md">
                   {profile.initials}
                 </span>
               ) : (
                 <span className="text-3xl filter drop-shadow-md">
-                  {profile.emoji}
+                  {profile.emoji || '🍿'}
                 </span>
               )}
             </div>
           </div>
 
-          {/* Quick Actions - cleanly on dark background below banner */}
-          <div className="flex items-center gap-1.5 pt-3 relative z-20">
-            <button
-              onClick={handleRandomize}
-              onMouseEnter={playHover}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold text-white transition-all cursor-pointer shadow-md active:scale-95"
-              title={language === 'en' ? 'Randomize Avatar & Colors' : 'Acak Avatar & Warna'}
-            >
-              <Dices className="w-3.5 h-3.5 text-amber-400 animate-spin-once" />
-              <span>{language === 'en' ? 'Shuffle' : 'Acak'}</span>
-            </button>
-            <button
-              onClick={() => { playClick(); setShowProfileCard(true); }}
-              onMouseEnter={playHover}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-violet-600/20 hover:bg-violet-600/30 border border-violet-500/30 text-xs font-semibold text-violet-300 transition-all cursor-pointer shadow-md active:scale-95"
-              title={language === 'en' ? 'Share Profile Card' : 'Bagikan Kartu Profil'}
-            >
-              <Share2 className="w-3.5 h-3.5 text-violet-400" />
-              <span>{language === 'en' ? 'Share' : 'Bagikan'}</span>
-            </button>
-          </div>
+          {/* Quick Actions (Authenticated Only) */}
+          {user && (
+            <div className="flex items-center gap-1.5 pt-3 relative z-20">
+              <button
+                onClick={handleRandomize}
+                onMouseEnter={playHover}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold text-white transition-all cursor-pointer shadow-md active:scale-95"
+                title={language === 'en' ? 'Randomize Avatar & Colors' : 'Acak Avatar & Warna'}
+              >
+                <Dices className="w-3.5 h-3.5 text-amber-400 animate-spin-once" />
+                <span>{language === 'en' ? 'Shuffle' : 'Acak'}</span>
+              </button>
+              <button
+                onClick={() => { playClick(); setShowProfileCard(true); }}
+                onMouseEnter={playHover}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-violet-600/20 hover:bg-violet-600/30 border border-violet-500/30 text-xs font-semibold text-violet-300 transition-all cursor-pointer shadow-md active:scale-95"
+                title={language === 'en' ? 'Share Profile Card' : 'Bagikan Kartu Profil'}
+              >
+                <Share2 className="w-3.5 h-3.5 text-violet-400" />
+                <span>{language === 'en' ? 'Share' : 'Bagikan'}</span>
+              </button>
+            </div>
+          )}
         </div>
 
-        {/* Profile Name & Username (Editable via EditProfileModal) */}
+        {/* Profile Name & Username */}
         <div className="mb-4">
           <div className="flex items-center justify-between group">
             <div
-              className="cursor-pointer select-none min-w-0"
+              className={`select-none min-w-0 ${user ? 'cursor-pointer' : ''}`}
               onClick={() => {
-                playClick();
-                setShowEditProfileModal(true);
+                if (user) {
+                  playClick();
+                  setShowEditProfileModal(true);
+                }
               }}
-              title={language === 'en' ? 'Click to edit profile & security' : 'Klik untuk edit profil & kata sandi'}
+              title={user ? (language === 'en' ? 'Click to edit profile & security' : 'Klik untuk edit profil & kata sandi') : undefined}
             >
-              <h3 className="text-base sm:text-lg font-display font-black text-white tracking-wide truncate max-w-[230px] group-hover:text-red-400 transition-colors">
-                {profile.name}
+              <h3 className={`text-base sm:text-lg font-display font-black text-white tracking-wide truncate max-w-[230px] ${user ? 'group-hover:text-red-400 transition-colors' : ''}`}>
+                {user && profile.name ? profile.name : (language === 'en' ? 'Guest' : 'Tamu')}
               </h3>
               <div className="flex items-center gap-1.5 text-[11px] font-mono mt-0.5">
-                <span className="text-amber-400 font-semibold tracking-wide">
-                  @{profile.username || 'member'}
-                </span>
-                {user?.email ? (
+                {user ? (
                   <>
-                    <span className="text-slate-600">•</span>
-                    <span className="text-emerald-400 truncate max-w-[140px]">{user.email}</span>
+                    <span className="text-amber-400 font-semibold tracking-wide">
+                      @{profile.username || 'member'}
+                    </span>
+                    {user?.email && (
+                      <>
+                        <span className="text-slate-600">•</span>
+                        <span className="text-emerald-400 truncate max-w-[140px]">{user.email}</span>
+                      </>
+                    )}
                   </>
                 ) : (
-                  <>
-                    <span className="text-slate-600">•</span>
-                    <span className="text-slate-400">
-                      {activePalette.name} · {profile.avatarType === 'monogram' ? `Initials (${profile.initials})` : 'Emoji'}
-                    </span>
-                  </>
+                  <span className="text-slate-400 text-xs font-sans">
+                    {language === 'en' ? 'Guest Mode · Sign in for custom profile' : 'Mode Tamu · Masuk untuk membuat profil'}
+                  </span>
                 )}
               </div>
             </div>
 
-            <button
-              onClick={() => {
-                playClick();
-                setShowEditProfileModal(true);
-              }}
-              onMouseEnter={playHover}
-              className="p-2 rounded-xl text-slate-400 hover:text-white bg-white/[0.04] hover:bg-white/10 border border-white/[0.08] hover:border-red-500/30 transition-all opacity-90 group-hover:opacity-100 cursor-pointer shadow-sm hover:scale-105 shrink-0"
-              title={language === 'en' ? 'Edit Profile & Account Security' : 'Edit Profil & Keamanan Akun'}
-            >
-              <Pencil className="w-3.5 h-3.5 text-amber-400" />
-            </button>
+            {user && (
+              <button
+                onClick={() => {
+                  playClick();
+                  setShowEditProfileModal(true);
+                }}
+                onMouseEnter={playHover}
+                className="p-2 rounded-xl text-slate-400 hover:text-white bg-white/[0.04] hover:bg-white/10 border border-white/[0.08] hover:border-red-500/30 transition-all opacity-90 group-hover:opacity-100 cursor-pointer shadow-sm hover:scale-105 shrink-0"
+                title={language === 'en' ? 'Edit Profile & Account Security' : 'Edit Profil & Keamanan Akun'}
+              >
+                <Pencil className="w-3.5 h-3.5 text-amber-400" />
+              </button>
+            )}
           </div>
         </div>
 
-        {/* View Switcher Tabs: Overview vs Customize */}
-        <div className="flex rounded-xl bg-white/[0.05] p-1 border border-white/[0.08] mb-4 text-xs font-semibold">
-          <button
-            onClick={() => {
-              playClick();
-              setActiveTab('overview');
-            }}
-            className={`flex-1 py-1.5 rounded-lg transition-all text-center cursor-pointer ${
-              activeTab === 'overview'
-                ? 'bg-white/15 text-white shadow-sm font-bold'
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            {language === 'en' ? 'My Activity' : 'Aktivitas Saya'}
-          </button>
-          <button
-            onClick={() => {
-              playClick();
-              setActiveTab('customize');
-            }}
-            className={`flex-1 py-1.5 rounded-lg transition-all text-center cursor-pointer ${
-              activeTab === 'customize'
-                ? 'bg-white/15 text-white shadow-sm font-bold'
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            {language === 'en' ? 'Customize Avatar' : 'Kustom Avatar'}
-          </button>
-        </div>
+        {/* View Switcher Tabs: Overview vs Customize (Authenticated Users Only) */}
+        {user && (
+          <div className="flex rounded-xl bg-white/[0.05] p-1 border border-white/[0.08] mb-4 text-xs font-semibold">
+            <button
+              onClick={() => {
+                playClick();
+                setActiveTab('overview');
+              }}
+              className={`flex-1 py-1.5 rounded-lg transition-all text-center cursor-pointer ${
+                activeTab === 'overview'
+                  ? 'bg-white/15 text-white shadow-sm font-bold'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              {language === 'en' ? 'My Activity' : 'Aktivitas Saya'}
+            </button>
+            <button
+              onClick={() => {
+                playClick();
+                setActiveTab('customize');
+              }}
+              className={`flex-1 py-1.5 rounded-lg transition-all text-center cursor-pointer ${
+                activeTab === 'customize'
+                  ? 'bg-white/15 text-white shadow-sm font-bold'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              {language === 'en' ? 'Customize Avatar' : 'Kustom Avatar'}
+            </button>
+          </div>
+        )}
 
         {/* TAB 1: OVERVIEW & STATS */}
         {activeTab === 'overview' && (
@@ -582,8 +591,8 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
           </div>
         )}
 
-        {/* TAB 2: CUSTOMIZE AVATAR & COLORS */}
-        {activeTab === 'customize' && (
+        {/* TAB 2: CUSTOMIZE AVATAR & COLORS (Authenticated Users Only) */}
+        {user && activeTab === 'customize' && (
           <div className="space-y-4 pr-1 no-scrollbar">
             {/* Avatar Style Choice (Monogram vs Emoji) */}
             <div>

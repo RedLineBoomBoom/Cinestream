@@ -448,16 +448,16 @@ export const Navbar: React.FC<NavbarProps> = ({
               }}
               onMouseEnter={playHover}
               className={`w-8 h-8 rounded-lg bg-gradient-to-br ${activePalette.gradient} p-0.5 shadow-md ${activePalette.shadow} hover:scale-105 active:scale-95 transition-all cursor-pointer flex items-center justify-center select-none border ${activePalette.border}`}
-              title={`${profile.name} (${language === 'en' ? 'Click to customize profile' : 'Klik untuk kelola profil'})`}
+              title={user ? `${profile.name || 'Member'} (${language === 'en' ? 'Click to manage profile' : 'Klik untuk kelola profil'})` : (language === 'en' ? 'Guest Profile' : 'Profil Tamu')}
             >
               <div className="w-full h-full rounded-[6px] flex items-center justify-center bg-black/15 backdrop-blur-xs text-white">
-                {profile.avatarType === 'monogram' ? (
+                {profile.avatarType === 'monogram' && profile.initials ? (
                   <span className="font-display font-black text-[11px] tracking-wider drop-shadow-xs">
                     {profile.initials}
                   </span>
                 ) : (
                   <span className="text-sm leading-none drop-shadow-xs">
-                    {profile.emoji}
+                    {profile.emoji || '🍿'}
                   </span>
                 )}
               </div>
@@ -506,21 +506,23 @@ export const Navbar: React.FC<NavbarProps> = ({
                 className={`w-10 h-10 rounded-xl bg-gradient-to-br ${activePalette.gradient} p-0.5 shadow-md ${activePalette.shadow} flex items-center justify-center shrink-0 border ${activePalette.border}`}
               >
                 <div className="w-full h-full rounded-[10px] flex items-center justify-center bg-black/20 text-white">
-                  {profile.avatarType === 'monogram' ? (
+                  {profile.avatarType === 'monogram' && profile.initials ? (
                     <span className="font-display font-black text-xs tracking-wider">
                       {profile.initials}
                     </span>
                   ) : (
                     <span className="text-base leading-none">
-                      {profile.emoji}
+                      {profile.emoji || '🍿'}
                     </span>
                   )}
                 </div>
               </div>
               <div className="min-w-0">
-                <div className="text-xs font-bold text-white truncate max-w-[180px]">{profile.name}</div>
+                <div className="text-xs font-bold text-white truncate max-w-[180px]">
+                  {user && profile.name ? profile.name : (language === 'en' ? 'Guest' : 'Tamu')}
+                </div>
                 <div className="text-[10px] text-slate-400 font-mono">
-                  {language === 'en' ? 'Device Profile' : 'Profil Perangkat Ini'}
+                  {user && profile.username ? `@${profile.username}` : (language === 'en' ? 'Guest Mode' : 'Mode Tamu')}
                 </div>
               </div>
             </div>
