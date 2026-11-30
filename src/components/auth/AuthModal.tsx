@@ -40,6 +40,8 @@ import {
   evaluatePasswordStrength,
   validateUsername,
 } from '../../utils/security';
+import { validateAdminUsernameRestrictions } from '../../utils/admin';
+import { LegalModal } from '../common/LegalModal';
 
 export const AuthModal: React.FC = () => {
   const {
@@ -73,6 +75,7 @@ export const AuthModal: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [agreeTerms, setAgreeTerms] = useState(false);
+  const [legalTab, setLegalTab] = useState<'privacy' | 'terms' | null>(null);
 
   // Streaming Persona Selection States (for Sign Up)
   const [selectedAvatarType, setSelectedAvatarType] = useState<'emoji' | 'monogram'>('emoji');
@@ -396,6 +399,14 @@ export const AuthModal: React.FC = () => {
               ? userCheck.messageEn || 'Invalid username'
               : userCheck.messageId || 'Username tidak valid'
           );
+          setIsLoading(false);
+          return;
+        }
+
+        // 2b. Strict Admin Restrictions (Keyword 'admin' and Admin-reserved handles)
+        const adminCheck = validateAdminUsernameRestrictions(cleanUsername, { email: cleanEmail }, false);
+        if (!adminCheck.allowed) {
+          setErrorMsg(adminCheck.message || 'Username tidak diizinkan oleh sistem.');
           setIsLoading(false);
           return;
         }
@@ -850,9 +861,14 @@ export const AuthModal: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 {/* Full Name */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-300">
-                    {language === 'en' ? 'Full Name' : 'Nama Lengkap'}
-                  </label>
+                  <div className="flex items-center justify-between h-4">
+                    <label className="text-xs font-semibold text-slate-300">
+                      {language === 'en' ? 'Full Name' : 'Nama Lengkap'}
+                    </label>
+                    <span className="text-[10px] text-slate-500 font-mono">
+                      {language === 'en' ? 'Display' : 'Tampilan'}
+                    </span>
+                  </div>
                   <div className="relative">
                     <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                     <input
@@ -861,16 +877,16 @@ export const AuthModal: React.FC = () => {
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder={language === 'en' ? 'John Doe' : 'Budi Pratama'}
-                      className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white/[0.05] border border-white/[0.1] focus:border-red-500 focus:ring-1 focus:ring-red-500 text-sm text-white placeholder:text-slate-500 outline-none transition-all"
+                      className="w-full h-10 pl-10 pr-4 py-2.5 rounded-xl bg-white/[0.05] border border-white/[0.1] focus:border-red-500 focus:ring-1 focus:ring-red-500 text-sm text-white placeholder:text-slate-500 outline-none transition-all"
                     />
                   </div>
                 </div>
 
                 {/* Username */}
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between h-4">
                     <label className="text-xs font-semibold text-slate-300">Username</label>
-                    <span className="text-[10px] text-slate-500">
+                    <span className="text-[10px] text-slate-500 font-mono">
                       {language === 'en' ? 'Public ID' : 'ID Publik'}
                     </span>
                   </div>
@@ -880,9 +896,9 @@ export const AuthModal: React.FC = () => {
                       type="text"
                       required
                       value={username}
-                      onChange={(e) => setUsername(e.target.value)}
+                      onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
                       placeholder="cinefan_01"
-                      className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white/[0.05] border border-white/[0.1] focus:border-red-500 focus:ring-1 focus:ring-red-500 text-sm text-white placeholder:text-slate-500 outline-none transition-all"
+                      className="w-full h-10 pl-10 pr-4 py-2.5 rounded-xl bg-white/[0.05] border border-white/[0.1] focus:border-red-500 focus:ring-1 focus:ring-red-500 text-sm text-white placeholder:text-slate-500 outline-none transition-all font-mono"
                     />
                   </div>
                 </div>
@@ -1099,8 +1115,8 @@ export const AuthModal: React.FC = () => {
             {/* Terms of Service & Privacy Policy Checkbox (Sign Up Only) */}
             {isSignUp && (
               <div className="pt-1">
-                <label className="flex items-start gap-2.5 cursor-pointer select-none group">
-                  <div className="relative flex items-center mt-0.5">
+                <div className="flex items-start gap-2.5 select-none">
+                  <label className="relative flex items-center mt-0.5 cursor-pointer">
                     <input
                       type="checkbox"
                       required
@@ -1111,35 +1127,96 @@ export const AuthModal: React.FC = () => {
                     <div className="w-4 h-4 rounded-md border border-white/20 bg-white/5 peer-checked:bg-red-600 peer-checked:border-red-500 flex items-center justify-center transition-all">
                       {agreeTerms && <Check className="w-3 h-3 text-white stroke-[3]" />}
                     </div>
-                  </div>
-                  <span className="text-xs text-slate-400 group-hover:text-slate-300 leading-snug">
+                  </label>
+                  <span className="text-xs text-slate-400 leading-snug">
                     {language === 'en' ? (
                       <>
-                        I agree to the{' '}
-                        <span className="text-red-400 font-semibold hover:underline">
-                          Terms of Service
-                        </span>{' '}
-                        and{' '}
-                        <span className="text-red-400 font-semibold hover:underline">
-                          Privacy Policy
+                        <span
+                          onClick={() => setAgreeTerms(!agreeTerms)}
+                          className="cursor-pointer hover:text-slate-300"
+                        >
+                          I agree to the{' '}
                         </span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            playClick();
+                            setLegalTab('terms');
+                          }}
+                          className="text-red-400 font-semibold hover:underline hover:text-red-300 transition-colors cursor-pointer inline focus:outline-none"
+                        >
+                          Terms of Service
+                        </button>{' '}
+                        <span
+                          onClick={() => setAgreeTerms(!agreeTerms)}
+                          className="cursor-pointer hover:text-slate-300"
+                        >
+                          and{' '}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            playClick();
+                            setLegalTab('privacy');
+                          }}
+                          className="text-red-400 font-semibold hover:underline hover:text-red-300 transition-colors cursor-pointer inline focus:outline-none"
+                        >
+                          Privacy Policy
+                        </button>
                         .
                       </>
                     ) : (
                       <>
-                        Saya menyetujui{' '}
-                        <span className="text-red-400 font-semibold hover:underline">
+                        <span
+                          onClick={() => setAgreeTerms(!agreeTerms)}
+                          className="cursor-pointer hover:text-slate-300"
+                        >
+                          Saya menyetujui{' '}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            playClick();
+                            setLegalTab('terms');
+                          }}
+                          className="text-red-400 font-semibold hover:underline hover:text-red-300 transition-colors cursor-pointer inline focus:outline-none"
+                        >
                           Ketentuan Layanan
-                        </span>{' '}
-                        dan{' '}
-                        <span className="text-red-400 font-semibold hover:underline">
+                        </button>{' '}
+                        <span
+                          onClick={() => setAgreeTerms(!agreeTerms)}
+                          className="cursor-pointer hover:text-slate-300"
+                        >
+                          dan{' '}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            playClick();
+                            setLegalTab('privacy');
+                          }}
+                          className="text-red-400 font-semibold hover:underline hover:text-red-300 transition-colors cursor-pointer inline focus:outline-none"
+                        >
                           Kebijakan Privasi
-                        </span>{' '}
-                        Cinestream.
+                        </button>{' '}
+                        <span
+                          onClick={() => setAgreeTerms(!agreeTerms)}
+                          className="cursor-pointer hover:text-slate-300"
+                        >
+                          Cinestream.
+                        </span>
                       </>
                     )}
                   </span>
-                </label>
+                </div>
               </div>
             )}
 
@@ -1248,6 +1325,15 @@ export const AuthModal: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* ── Interactive Legal Modal (Terms of Service / Privacy Policy) ── */}
+      {legalTab && (
+        <LegalModal
+          isOpen={Boolean(legalTab)}
+          initialTab={legalTab}
+          onClose={() => setLegalTab(null)}
+        />
+      )}
     </div>
   );
 };

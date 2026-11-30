@@ -43,7 +43,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/85 backdrop-blur-md animate-in fade-in duration-200 overscroll-contain">
+    <div className="fixed inset-0 z-[100005] flex items-center justify-center p-3 sm:p-5 bg-black/85 backdrop-blur-md animate-in fade-in duration-200 overscroll-contain">
       {/* Click outside backdrop */}
       <div className="absolute inset-0 touch-none" onClick={onClose} />
 
