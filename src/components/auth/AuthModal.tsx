@@ -283,7 +283,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
       try {
         const { error } = await resetPasswordForEmail(cleanEmail);
         if (error) {
-          setErrorMsg(error.message);
+          const lower = error.message.toLowerCase();
+          if (lower.includes('error sending confirmation email')) {
+            setErrorMsg(
+              language === 'en'
+                ? 'Failed to send confirmation email: Supabase free email rate limit exceeded or custom SMTP required in Supabase Dashboard.'
+                : 'Gagal mengirim email konfirmasi: Layanan pengiriman email Supabase mencapai batas limit per jam atau memerlukan Custom SMTP di dashboard Supabase.'
+            );
+          } else {
+            setErrorMsg(error.message);
+          }
         } else {
           resetRateLimit('auth_forgot_attempt');
           playSuccess();
@@ -395,7 +404,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
       try {
         const { error } = await updateUserPassword(password);
         if (error) {
-          setErrorMsg(error.message);
+          const lower = error.message.toLowerCase();
+          if (lower.includes('error sending confirmation email')) {
+            setErrorMsg(
+              language === 'en'
+                ? 'Failed to send confirmation email: Supabase free email rate limit exceeded or custom SMTP required in Supabase Dashboard.'
+                : 'Gagal mengirim email konfirmasi: Layanan pengiriman email Supabase mencapai batas limit per jam atau memerlukan Custom SMTP di dashboard Supabase.'
+            );
+          } else {
+            setErrorMsg(error.message);
+          }
         } else {
           playSuccess();
           setSuccessMsg(
@@ -512,7 +530,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
         });
 
         if (error) {
-          setErrorMsg(error.message);
+          const lower = error.message.toLowerCase();
+          if (lower.includes('error sending confirmation email')) {
+            setErrorMsg(
+              language === 'en'
+                ? 'Failed to send confirmation email: Supabase free email rate limit exceeded or custom SMTP required in Supabase Dashboard.'
+                : 'Gagal mengirim email konfirmasi: Layanan pengiriman email Supabase mencapai batas limit per jam atau memerlukan Custom SMTP di dashboard Supabase.'
+            );
+          } else {
+            setErrorMsg(error.message);
+          }
         } else {
           updateProfile({
             name: cleanName,

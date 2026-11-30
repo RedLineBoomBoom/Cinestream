@@ -49,6 +49,7 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
   const {
     profile,
     activePalette,
+    isCloudSynced,
     updateProfile,
     randomizeProfile,
     allPalettes,
@@ -61,7 +62,8 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
   const { playClick, playHover, playWhoosh } = useSound();
   const { language, t } = useLanguage();
 
-  const isAdmin = isAdminUser(user, profile as any);
+  const isAuthenticated = Boolean(user && isCloudSynced);
+  const isAdmin = Boolean(isAuthenticated && isAdminUser(user, profile as any));
 
   const [activeTab, setActiveTab] = useState<'overview' | 'customize'>('overview');
   const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth < 1024);
@@ -187,7 +189,7 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
             <Shield className="w-3.5 h-3.5 text-amber-400" />
             <span>Admin Verified</span>
           </div>
-        ) : user ? (
+        ) : isAuthenticated ? (
           <div className="relative z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-950/70 backdrop-blur-md border border-emerald-500/35 text-emerald-300 text-[10px] sm:text-[11px] font-mono font-bold tracking-wider uppercase shadow-sm">
             <Cloud className="w-3.5 h-3.5 text-emerald-400" />
             <span>{language === 'en' ? 'Cloud Synced' : 'Cloud Sync'}</span>
@@ -232,7 +234,7 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
           </div>
 
           {/* Quick Actions (Authenticated Only) */}
-          {user && (
+          {isAuthenticated && (
             <div className="flex items-center gap-1.5 pt-3 relative z-20">
               <button
                 onClick={handleRandomize}
@@ -260,20 +262,20 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
         <div className="mb-4">
           <div className="flex items-center justify-between group">
             <div
-              className={`select-none min-w-0 ${user ? 'cursor-pointer' : ''}`}
+              className={`select-none min-w-0 ${isAuthenticated ? 'cursor-pointer' : ''}`}
               onClick={() => {
-                if (user) {
+                if (isAuthenticated) {
                   playClick();
                   setShowEditProfileModal(true);
                 }
               }}
-              title={user ? (language === 'en' ? 'Click to edit profile & security' : 'Klik untuk edit profil & kata sandi') : undefined}
+              title={isAuthenticated ? (language === 'en' ? 'Click to edit profile & security' : 'Klik untuk edit profil & kata sandi') : undefined}
             >
-              <h3 className={`text-base sm:text-lg font-display font-black text-white tracking-wide truncate max-w-[230px] ${user ? 'group-hover:text-red-400 transition-colors' : ''}`}>
-                {user && profile.name ? profile.name : (language === 'en' ? 'Guest' : 'Tamu')}
+              <h3 className={`text-base sm:text-lg font-display font-black text-white tracking-wide truncate max-w-[230px] ${isAuthenticated ? 'group-hover:text-red-400 transition-colors' : ''}`}>
+                {isAuthenticated && profile.name ? profile.name : (language === 'en' ? 'Guest' : 'Tamu')}
               </h3>
               <div className="flex items-center gap-1.5 text-[11px] font-mono mt-0.5">
-                {user ? (
+                {isAuthenticated ? (
                   <>
                     <span className="text-amber-400 font-semibold tracking-wide">
                       @{profile.username || 'member'}
@@ -293,7 +295,7 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
               </div>
             </div>
 
-            {user && (
+            {isAuthenticated && (
               <button
                 onClick={() => {
                   playClick();
@@ -310,7 +312,7 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
         </div>
 
         {/* View Switcher Tabs: Overview vs Customize (Authenticated Users Only) */}
-        {user && (
+        {isAuthenticated && (
           <div className="flex rounded-xl bg-white/[0.05] p-1 border border-white/[0.08] mb-4 text-xs font-semibold">
             <button
               onClick={() => {
@@ -345,7 +347,7 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
         {activeTab === 'overview' && (
           <div className="space-y-3">
             {/* Cloud Sync Account Banner (If Guest) */}
-            {!user && (
+            {!isAuthenticated && (
               <div className="p-3.5 rounded-xl bg-gradient-to-r from-red-600/20 via-rose-600/15 to-transparent border border-red-500/30 space-y-2">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-red-300">
                   <Sparkles className="w-3.5 h-3.5 text-amber-400" />
@@ -575,7 +577,7 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
             </div>
 
             {/* Sign Out Button if Logged In */}
-            {user && (
+            {isAuthenticated && (
               <button
                 onClick={async () => {
                   playClick();
@@ -592,7 +594,7 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
         )}
 
         {/* TAB 2: CUSTOMIZE AVATAR & COLORS (Authenticated Users Only) */}
-        {user && activeTab === 'customize' && (
+        {isAuthenticated && activeTab === 'customize' && (
           <div className="space-y-4 pr-1 no-scrollbar">
             {/* Avatar Style Choice (Monogram vs Emoji) */}
             <div>

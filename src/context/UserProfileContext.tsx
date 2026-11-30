@@ -429,7 +429,7 @@ export const UserProfileProvider: React.FC<{ children: React.ReactNode }> = ({ c
         const freshGuest = generateGuestProfile();
         setProfile(freshGuest);
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(freshGuest));
+          localStorage.removeItem(STORAGE_KEY);
         } catch {}
       }
     });
@@ -698,13 +698,27 @@ export const UserProfileProvider: React.FC<{ children: React.ReactNode }> = ({ c
     }
   };
 
-  const activePalette =
-    PROFILE_PALETTES.find((p) => p.id === profile.paletteId) || PROFILE_PALETTES[0];
+  const guestFallbackProfile: UserProfile = {
+    id: 'guest',
+    name: '',
+    username: undefined,
+    initials: 'CS',
+    emoji: '🍿',
+    avatarType: 'emoji',
+    paletteId: 'netflix-crimson',
+    createdAt: Date.now(),
+  };
+
+  const effectiveProfile: UserProfile = isCloudSynced ? profile : guestFallbackProfile;
+
+  const activePalette = isCloudSynced
+    ? (PROFILE_PALETTES.find((p) => p.id === effectiveProfile.paletteId) || PROFILE_PALETTES[0])
+    : PROFILE_PALETTES[0];
 
   return (
     <UserProfileContext.Provider
       value={{
-        profile,
+        profile: effectiveProfile,
         activePalette,
         isCloudSynced,
         updateProfile,
