@@ -546,10 +546,30 @@ const MainContent: React.FC = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Back from watching: transition to floating mini player (or close player if unauthenticated adult anime)
+  // Exit from 18+ adult anime page and kick back to main home page when unauthenticated
+  const handleExitRestrictedToHome = useCallback(() => {
+    setSelectedMedia(null);
+    setIsMiniPlayer(false);
+    setIsFullscreen(false);
+    setIsTheaterMode(false);
+    setResumeTime(undefined);
+    setResumeEpisodeId(undefined);
+    setActiveTab('home');
+    try {
+      localStorage.removeItem('cinestream_active_watch_id');
+      localStorage.removeItem('cinestream_pending_adult_watch');
+      localStorage.setItem('cinestream_active_tab', 'home');
+      window.history.replaceState({ type: 'tab', tab: 'home' }, '', '/');
+    } catch {
+      // ignore
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  // Back from watching: transition to floating mini player (or kick to home if unauthenticated adult anime)
   const handleBackFromWatch = () => {
     if (!user && selectedMedia && isRestrictedAdultAnime(selectedMedia)) {
-      handleClosePlayer();
+      handleExitRestrictedToHome();
       return;
     }
     setIsMiniPlayer(true);
@@ -1408,6 +1428,7 @@ const MainContent: React.FC = () => {
             resumeTime={resumeTime}
             resumeEpisodeId={resumeEpisodeId}
             onBack={handleBackFromWatch}
+            onExitToHome={handleExitRestrictedToHome}
             onPlayMedia={handleOpenMedia}
             catalog={fullCatalog}
             onOpenWatchParty={togglePartyOpen}
@@ -1577,6 +1598,14 @@ const MainContent: React.FC = () => {
           <span className="hidden sm:inline">Watch Party</span>
         </button>
       )}
+      {/* ── Universal Auth Modal ── */}
+      <AuthModal
+        onClose={() => {
+          if (selectedMedia && isRestrictedAdultAnime(selectedMedia) && !user) {
+            handleExitRestrictedToHome();
+          }
+        }}
+      />
     </div>
   );
 };
@@ -1590,7 +1619,6 @@ export function App() {
             <SoundProvider>
               <WatchPartyProvider>
                 <MainContent />
-                <AuthModal />
               </WatchPartyProvider>
             </SoundProvider>
           </WatchlistProvider>

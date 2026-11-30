@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import type { User, Session } from '@supabase/supabase-js';
 import { supabase, isSupabaseConfigured } from '../services/supabase';
 
@@ -57,13 +57,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [oauthError, setOauthError] = useState<string | null>(null);
   const [authReason, setAuthReason] = useState<string | null>(null);
 
-  const clearOAuthError = () => {
+  const clearOAuthError = useCallback(() => {
     setOauthError(null);
-  };
+  }, []);
 
-  const clearAuthReason = () => {
+  const clearAuthReason = useCallback(() => {
     setAuthReason(null);
-  };
+  }, []);
 
   useEffect(() => {
     if (!isSupabaseConfigured) {
@@ -166,7 +166,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, []);
 
-  const openAuthModal = (
+  const openAuthModal = useCallback((
     mode: 'signin' | 'signup' | 'forgot' | 'update-password' | 'verify-otp' = 'signin',
     reason?: string | null
   ) => {
@@ -175,12 +175,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setAuthReason(reason);
     }
     setIsAuthModalOpen(true);
-  };
+  }, []);
 
-  const closeAuthModal = () => {
+  const closeAuthModal = useCallback(() => {
     setIsAuthModalOpen(false);
     setAuthReason(null);
-  };
+  }, []);
 
   const signInWithEmail = async (email: string, password: string) => {
     try {

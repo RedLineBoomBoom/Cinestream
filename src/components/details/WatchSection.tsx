@@ -79,6 +79,7 @@ interface WatchSectionProps {
   resumeTime?: number;
   resumeEpisodeId?: string;
   onBack: () => void;
+  onExitToHome?: () => void;
   onPlayMedia: (media: MediaItem) => void;
   catalog: MediaItem[];
   onOpenWatchParty?: () => void;
@@ -95,6 +96,7 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
   resumeTime,
   resumeEpisodeId,
   onBack,
+  onExitToHome,
   onPlayMedia,
   catalog,
   onOpenWatchParty,
@@ -119,10 +121,12 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
 
   const isAdultRestricted = isRestrictedAdultAnime(activeMedia) || isRestrictedAdultAnime(propMedia);
   const isBlockedByAuth = !user && !isAuthLoading && isAdultRestricted;
+  const hasAutoPromptedAuthRef = useRef(false);
 
-  // Automatically prompt login modal when opening restricted adult anime page while unauthenticated
+  // Automatically prompt login modal ONCE when opening restricted adult anime page while unauthenticated
   useEffect(() => {
-    if (isBlockedByAuth) {
+    if (isBlockedByAuth && !hasAutoPromptedAuthRef.current) {
+      hasAutoPromptedAuthRef.current = true;
       openAuthModal(
         'signin',
         language === 'en'
@@ -1453,12 +1457,16 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
                     <button
                       onClick={() => {
                         playClick();
-                        onBack();
+                        if (onExitToHome) {
+                          onExitToHome();
+                        } else {
+                          onBack();
+                        }
                       }}
                       className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-slate-300 hover:text-white font-semibold text-xs sm:text-sm transition-all cursor-pointer active:scale-95"
                     >
                       <ArrowLeft className="w-4 h-4" />
-                      <span>{language === 'en' ? 'Back to Catalog' : 'Kembali ke Katalog'}</span>
+                      <span>{language === 'en' ? 'Exit to Home' : 'Kembali ke Beranda Utama'}</span>
                     </button>
                   </div>
 
