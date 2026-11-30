@@ -299,10 +299,28 @@ export const UserProfileProvider: React.FC<{ children: React.ReactNode }> = ({ c
               });
           }
 
+          const rawMetadata = authUser.user_metadata || {};
+          const metaAvatarType = (rawMetadata.avatar_type as 'monogram' | 'emoji') || undefined;
+          const metaEmoji = rawMetadata.emoji || undefined;
+          const metaPalette = rawMetadata.theme_palette || rawMetadata.paletteId || undefined;
+          const metaInitials = rawMetadata.initials || undefined;
+
           const userFallbackName =
-            authUser.user_metadata?.full_name ||
-            authUser.user_metadata?.name ||
+            rawMetadata.full_name ||
+            rawMetadata.name ||
             (authUser.email ? authUser.email.split('@')[0] : 'CineStream Member');
+
+          // Prioritize user's chosen metadata if DB had fallen back to hardcoded defaults
+          const finalAvatarType =
+            (data.avatar_type as 'monogram' | 'emoji') || metaAvatarType || 'emoji';
+          const finalEmoji =
+            (data.emoji && data.emoji !== '🍿' ? data.emoji : (metaEmoji || data.emoji || '🍿'));
+          const finalPalette =
+            (data.theme_palette && data.theme_palette !== 'netflix-crimson'
+              ? data.theme_palette
+              : (metaPalette || data.theme_palette || 'netflix-crimson'));
+          const finalInitials =
+            data.initials || metaInitials || userFallbackName.slice(0, 2).toUpperCase() || 'CS';
 
           const updated: UserProfile = {
             id: data.id,
@@ -311,10 +329,10 @@ export const UserProfileProvider: React.FC<{ children: React.ReactNode }> = ({ c
             usernameLastChangedAt: data.username_last_changed_at
               ? new Date(data.username_last_changed_at).getTime()
               : undefined,
-            avatarType: (data.avatar_type as 'monogram' | 'emoji') || 'emoji',
-            initials: data.initials || userFallbackName.slice(0, 2).toUpperCase() || 'CS',
-            emoji: data.emoji || '🍿',
-            paletteId: data.theme_palette || 'netflix-crimson',
+            avatarType: finalAvatarType,
+            initials: finalInitials,
+            emoji: finalEmoji,
+            paletteId: finalPalette,
             createdAt: data.created_at ? new Date(data.created_at).getTime() : Date.now(),
           };
 
@@ -323,21 +341,47 @@ export const UserProfileProvider: React.FC<{ children: React.ReactNode }> = ({ c
             localStorage.setItem(`cinestream_user_profile_${userId}`, JSON.stringify(updated));
             localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
           } catch {}
+
+          // If DB had hardcoded popcorn or crimson but user registered with custom choices, heal DB
+          if (
+            (metaEmoji && data.emoji === '🍿' && metaEmoji !== '🍿') ||
+            (metaPalette && data.theme_palette === 'netflix-crimson' && metaPalette !== 'netflix-crimson') ||
+            (metaAvatarType && data.avatar_type !== metaAvatarType)
+          ) {
+            supabase
+              .from('profiles')
+              .update({
+                avatar_type: finalAvatarType,
+                emoji: finalEmoji,
+                theme_palette: finalPalette,
+                initials: finalInitials,
+                updated_at: new Date().toISOString(),
+              })
+              .eq('id', userId)
+              .then();
+          }
         } else {
-          // If profile row doesn't exist yet (e.g. new Google OAuth user), auto-create one
+          // If profile row doesn't exist yet (e.g. new user), create using metadata
+          const rawMetadata = authUser.user_metadata || {};
+          const metaAvatarType = (rawMetadata.avatar_type as 'monogram' | 'emoji') || 'emoji';
+          const metaEmoji = rawMetadata.emoji || '🍿';
+          const metaPalette = rawMetadata.theme_palette || rawMetadata.paletteId || 'netflix-crimson';
+
           const fullName =
-            authUser.user_metadata?.full_name ||
-            authUser.user_metadata?.name ||
+            rawMetadata.full_name ||
+            rawMetadata.name ||
             authUser.email?.split('@')[0] ||
             'CineStream Member';
           const defaultUsername = fallbackUsername;
           const initials =
+            rawMetadata.initials ||
             fullName
               .split(' ')
               .map((n: string) => n[0])
               .join('')
               .toUpperCase()
-              .slice(0, 2) || 'CS';
+              .slice(0, 2) ||
+            'CS';
 
           const newProfileData: UserProfile = {
             id: userId,
@@ -345,9 +389,9 @@ export const UserProfileProvider: React.FC<{ children: React.ReactNode }> = ({ c
             username: defaultUsername,
             usernameLastChangedAt: undefined,
             initials,
-            emoji: '🍿',
-            avatarType: 'emoji',
-            paletteId: 'netflix-crimson',
+            emoji: metaEmoji,
+            avatarType: metaAvatarType,
+            paletteId: metaPalette,
             createdAt: Date.now(),
           };
 
@@ -365,10 +409,10 @@ export const UserProfileProvider: React.FC<{ children: React.ReactNode }> = ({ c
               id: userId,
               name: fullName,
               username: defaultUsername,
-              avatar_type: 'emoji',
-              emoji: '🍿',
+              avatar_type: metaAvatarType,
+              emoji: metaEmoji,
               initials,
-              theme_palette: 'netflix-crimson',
+              theme_palette: metaPalette,
               updated_at: new Date().toISOString(),
             });
           } catch (dbErr) {
