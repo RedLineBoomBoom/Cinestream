@@ -23,8 +23,58 @@ interface ReleaseVersionEntry {
 
 const RELEASE_HISTORY_DATA: ReleaseVersionEntry[] = [
   {
-    version: 'v1.6.3',
+    version: 'v1.6.4',
     isLatest: true,
+    dateId: '30 November 2026',
+    dateEn: 'November 30, 2026',
+    sections: [
+      {
+        category: 'FIXED',
+        items: [
+          {
+            titleId: 'Penguncian Profil Tamu Bersih & Proteksi Akun',
+            titleEn: 'Clean Guest Profile Lock & Account Protection',
+            descId:
+              'Akun tamu (unauthenticated) kini tampil bersih tanpa nama acak maupun username otomatis, dan seluruh akses kustomisasi (tombol edit pensil, tombol acak Shuffle, serta tab kustom avatar) dikunci khusus pengguna terdaftar.',
+            descEn:
+              'Unauthenticated guest profiles now strictly display as clean Guests without generated names or handles, and all profile editing controls (pencil icon, shuffle, and customize avatar tabs) are restricted to signed-in users.',
+          },
+          {
+            titleId: 'Isolasi Mutlak Watchlist & Riwayat Antar-Akun',
+            titleEn: 'Strict User-Scoped Watchlist & History Isolation',
+            descId:
+              'Memperbaiki pemisahan data tontonan, riwayat, dan daftar pantau antar akun pengguna sehingga data akun penonton biasa tidak lagi tercampur dengan akun admin atau akun lain pada perangkat yang sama.',
+            descEn:
+              'Completely separated watchlists, watch histories, and playback progresses per user ID, ensuring individual account activities never cross-contaminate admin or multi-user accounts.',
+          },
+          {
+            titleId: 'Kebebasan Pergantian Username untuk Administrator',
+            titleEn: 'Administrator Cooldown Bypass for Username Updates',
+            descId:
+              'Administrator kini dapat mengganti username handle kapan saja tanpa batasan cooldown 30 hari, sementara proteksi keamanan 30 hari tetap aktif bagi pengguna reguler.',
+            descEn:
+              'Administrators can now update username handles freely without the 30-day cooldown period, while standard monthly cooldown security remains active for regular members.',
+          },
+        ],
+      },
+      {
+        category: 'IMPROVED',
+        items: [
+          {
+            titleId: 'Alur Verifikasi Pendaftaran & Penanganan Layanan Email',
+            titleEn: 'Registration Verification Flow & Email Service Resilience',
+            descId:
+              'Menambahkan layar verifikasi pendaftaran email interaktif dengan pengingat folder spam dan tombol kirim ulang bertimer, serta penanganan informatif batas pengiriman email bawaan cloud.',
+            descEn:
+              'Integrated an interactive email verification screen with spam folder guidance and cooldown timers, alongside informative handling for cloud mail rate limits.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    version: 'v1.6.3',
+    isLatest: false,
     dateId: '28 November 2026',
     dateEn: 'November 28, 2026',
     sections: [
