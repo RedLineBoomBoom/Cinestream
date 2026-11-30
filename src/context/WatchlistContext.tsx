@@ -7,6 +7,7 @@ import {
   fetchWatchlistFromCloud,
   addToCloudWatchlist,
   removeFromCloudWatchlist,
+  clearAllWatchlistFromCloud,
   fetchHistoryFromCloud,
   recordWatchInCloud,
   removeHistoryFromCloud,
@@ -48,6 +49,7 @@ interface WatchlistContextType {
   toggleCompleted: (targetId: string, episodeId?: string, mediaItem?: MediaItem) => void;
   removeHistoryItem: (targetId: string, episodeId?: string) => void;
   clearAllHistory: () => void;
+  clearAllWatchlist: () => void;
 }
 
 const WatchlistContext = createContext<WatchlistContextType | undefined>(undefined);
@@ -59,6 +61,11 @@ const HISTORY_STORAGE_KEY = 'cinestream_history';
 const HISTORY_ITEMS_KEY = 'cinestream_watch_history_v3';
 
 export const WatchlistProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const currentUserIdRef = React.useRef<string | null>(null);
+
+  const getScopedKey = (base: string, userId?: string | null) => {
+    return userId ? `${base}_${userId}` : `${base}_guest`;
+  };
   const [watchlist, setWatchlist] = useState<string[]>(() => {
     try {
       const saved = localStorage.getItem(WATCHLIST_STORAGE_KEY);
@@ -348,6 +355,8 @@ export const WatchlistProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   useEffect(() => {
     try {
+      const uId = currentUserIdRef.current;
+      localStorage.setItem(getScopedKey(WATCHLIST_STORAGE_KEY, uId), JSON.stringify(watchlist));
       localStorage.setItem(WATCHLIST_STORAGE_KEY, JSON.stringify(watchlist));
     } catch {
       // ignore
@@ -356,6 +365,8 @@ export const WatchlistProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   useEffect(() => {
     try {
+      const uId = currentUserIdRef.current;
+      localStorage.setItem(getScopedKey(WATCHLIST_MEDIA_MAP_KEY, uId), JSON.stringify(watchlistMediaMap));
       localStorage.setItem(WATCHLIST_MEDIA_MAP_KEY, JSON.stringify(watchlistMediaMap));
     } catch {
       // ignore
@@ -364,6 +375,8 @@ export const WatchlistProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   useEffect(() => {
     try {
+      const uId = currentUserIdRef.current;
+      localStorage.setItem(getScopedKey(HISTORY_ITEMS_KEY, uId), JSON.stringify(historyItems));
       localStorage.setItem(HISTORY_ITEMS_KEY, JSON.stringify(historyItems));
     } catch {
       // ignore
@@ -372,6 +385,8 @@ export const WatchlistProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   useEffect(() => {
     try {
+      const uId = currentUserIdRef.current;
+      localStorage.setItem(getScopedKey(PROGRESS_STORAGE_KEY, uId), JSON.stringify(continueWatching));
       localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(continueWatching));
     } catch {
       // ignore
@@ -380,57 +395,79 @@ export const WatchlistProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   useEffect(() => {
     try {
+      const uId = currentUserIdRef.current;
+      localStorage.setItem(getScopedKey(HISTORY_STORAGE_KEY, uId), JSON.stringify(history));
       localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(history));
     } catch {
       // ignore
     }
   }, [history]);
 
-  // Supabase Cloud Watchlist & History Sync
+  // Supabase Cloud Watchlist & History Sync with Strict User Isolation
   useEffect(() => {
     if (!isSupabaseConfigured) return;
 
-    const syncWithCloud = async (userId: string) => {
-      // 1. Fetch and merge cloud watchlist
-      const cloudWl = await fetchWatchlistFromCloud(userId);
-      if (cloudWl.ids.length > 0) {
-        setWatchlist((prev) => Array.from(new Set([...cloudWl.ids, ...prev])));
-        setWatchlistMediaMap((prev) => ({ ...cloudWl.mediaMap, ...prev }));
-      } else if (watchlist.length > 0) {
-        // Upload local guest items to cloud
-        watchlist.forEach((id) => {
-          const m = watchlistMediaMap[id.toLowerCase()];
-          if (m) addToCloudWatchlist(userId, m);
-        });
-      }
+    const clearMemoryState = () => {
+      setWatchlist([]);
+      setWatchlistMediaMap({});
+      setHistoryItems([]);
+      setContinueWatching([]);
+      setHistory([]);
+    };
 
-      // 2. Fetch and merge cloud history
+    const syncWithCloud = async (userId: string) => {
+      // 1. Fetch user's own cloud watchlist (never merge with previous user's memory)
+      const cloudWl = await fetchWatchlistFromCloud(userId);
+      setWatchlist(cloudWl.ids);
+      setWatchlistMediaMap(cloudWl.mediaMap);
+
+      // 2. Fetch user's own cloud history
       const cloudHistory = await fetchHistoryFromCloud(userId);
-      if (cloudHistory.length > 0) {
-        setHistoryItems((prev) => {
-          const merged = [...cloudHistory, ...prev];
-          const seen = new Set<string>();
-          return merged.filter((item) => {
-            const k = item.historyId || item.mediaId;
-            if (seen.has(k)) return false;
-            seen.add(k);
-            return true;
-          });
-        });
-      } else if (historyItems.length > 0) {
-        // Upload local history to cloud
-        historyItems.forEach((h) => recordWatchInCloud(userId, h));
-      }
+      setHistoryItems(cloudHistory);
+
+      // 3. Derive user's continue watching row strictly from user's own cloud history
+      const derivedProgress: PlayProgress[] = cloudHistory
+        .filter((h) => !h.completed && h.currentTime > 0)
+        .map((h) => ({
+          mediaId: h.mediaId,
+          currentTime: h.currentTime,
+          duration: h.duration,
+          episodeId: h.episodeId,
+          lastWatched: h.lastWatched,
+        }));
+      setContinueWatching(derivedProgress);
     };
 
     supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session?.user) syncWithCloud(session.user.id);
+      if (session?.user) {
+        currentUserIdRef.current = session.user.id;
+        syncWithCloud(session.user.id);
+      } else {
+        currentUserIdRef.current = null;
+      }
     });
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session?.user) syncWithCloud(session.user.id);
+    } = supabase.auth.onAuthStateChange(async (event, session) => {
+      const newUserId = session?.user?.id || null;
+
+      if (event === 'SIGNED_OUT' || !newUserId) {
+        currentUserIdRef.current = null;
+        clearMemoryState();
+        try {
+          localStorage.removeItem(WATCHLIST_STORAGE_KEY);
+          localStorage.removeItem(WATCHLIST_MEDIA_MAP_KEY);
+          localStorage.removeItem(PROGRESS_STORAGE_KEY);
+          localStorage.removeItem(HISTORY_STORAGE_KEY);
+          localStorage.removeItem(HISTORY_ITEMS_KEY);
+        } catch {}
+      } else if (newUserId !== currentUserIdRef.current) {
+        // Switching to a different user: immediately clear old user's memory before loading new user
+        currentUserIdRef.current = newUserId;
+        clearMemoryState();
+        await syncWithCloud(newUserId);
+      }
     });
 
     return () => {
@@ -753,7 +790,11 @@ export const WatchlistProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setHistoryItems([]);
     setContinueWatching([]);
     setHistory([]);
+    const uId = currentUserIdRef.current;
     try {
+      localStorage.removeItem(getScopedKey(HISTORY_ITEMS_KEY, uId));
+      localStorage.removeItem(getScopedKey(PROGRESS_STORAGE_KEY, uId));
+      localStorage.removeItem(getScopedKey(HISTORY_STORAGE_KEY, uId));
       localStorage.removeItem(HISTORY_ITEMS_KEY);
       localStorage.removeItem(PROGRESS_STORAGE_KEY);
       localStorage.removeItem(HISTORY_STORAGE_KEY);
@@ -769,6 +810,28 @@ export const WatchlistProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
 
     window.dispatchEvent(new Event('cinestream-history-updated'));
+  };
+
+  const clearAllWatchlist = () => {
+    setWatchlist([]);
+    setWatchlistMediaMap({});
+    const uId = currentUserIdRef.current;
+    try {
+      localStorage.removeItem(getScopedKey(WATCHLIST_STORAGE_KEY, uId));
+      localStorage.removeItem(getScopedKey(WATCHLIST_MEDIA_MAP_KEY, uId));
+      localStorage.removeItem(WATCHLIST_STORAGE_KEY);
+      localStorage.removeItem(WATCHLIST_MEDIA_MAP_KEY);
+    } catch {}
+
+    if (isSupabaseConfigured) {
+      supabase.auth.getUser().then(({ data: { user } }) => {
+        if (user) {
+          clearAllWatchlistFromCloud(user.id);
+        }
+      });
+    }
+
+    window.dispatchEvent(new Event('cinestream-watchlist-updated'));
   };
 
   const updateProgress = (newProgress: PlayProgress, media?: MediaItem) => {
@@ -947,6 +1010,7 @@ export const WatchlistProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         toggleCompleted,
         removeHistoryItem,
         clearAllHistory,
+        clearAllWatchlist,
       }}
     >
       {children}

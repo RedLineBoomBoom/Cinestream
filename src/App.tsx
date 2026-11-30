@@ -48,7 +48,7 @@ import {
   getTabUrl,
   VALID_TABS,
 } from './utils/navigation';
-import { Bookmark, Users, ShieldAlert } from 'lucide-react';
+import { Bookmark, Users, ShieldAlert, Trash2 } from 'lucide-react';
 import { initCapacitorApp } from './utils/capacitorApp';
 import { isAdminUser } from './utils/admin';
 import { LegalModal } from './components/common/LegalModal';
@@ -81,7 +81,7 @@ const getInitialTab = (): string => {
 };
 
 const MainContent: React.FC = () => {
-  const { watchlist, watchlistMediaMap, recordWatch, historyItems, continueWatching } = useWatchlist();
+  const { watchlist, watchlistMediaMap, recordWatch, historyItems, continueWatching, clearAllWatchlist } = useWatchlist();
   const { playClick, playHover, playWhoosh } = useSound();
   const { t, language } = useLanguage();
   const {
@@ -1314,9 +1314,26 @@ const MainContent: React.FC = () => {
                   </p>
                 </div>
               </div>
-              <span className="text-xs font-mono font-bold text-white bg-[#E50914]/20 px-3 py-1.5 rounded-full border border-[#E50914]/35">
-                {watchlistItems.length} {language === 'en' ? 'Saved' : 'Tersimpan'}
-              </span>
+              <div className="flex items-center gap-2.5">
+                <span className="text-xs font-mono font-bold text-white bg-[#E50914]/20 px-3 py-1.5 rounded-full border border-[#E50914]/35">
+                  {watchlistItems.length} {language === 'en' ? 'Saved' : 'Tersimpan'}
+                </span>
+                {watchlistItems.length > 0 && (
+                  <button
+                    onClick={() => {
+                      if (window.confirm(language === 'en' ? 'Remove all items from your watchlist?' : 'Hapus semua tayangan dari watchlist Anda?')) {
+                        playClick();
+                        clearAllWatchlist();
+                      }
+                    }}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.04] hover:bg-red-600/20 text-slate-300 hover:text-red-400 border border-white/[0.08] hover:border-red-500/30 text-xs font-medium transition-all cursor-pointer"
+                    title={language === 'en' ? 'Clear Watchlist' : 'Kosongkan Watchlist'}
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>{language === 'en' ? 'Clear All' : 'Hapus Semua'}</span>
+                  </button>
+                )}
+              </div>
             </div>
 
             {watchlistItems.length === 0 ? (

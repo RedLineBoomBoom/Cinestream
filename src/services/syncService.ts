@@ -119,6 +119,16 @@ export async function removeFromCloudWatchlist(userId: string, mediaId: string):
   }
 }
 
+export async function clearAllWatchlistFromCloud(userId: string): Promise<void> {
+  if (!isSupabaseConfigured || !userId) return;
+
+  try {
+    await supabase.from('watchlist').delete().eq('user_id', userId);
+  } catch (err) {
+    console.warn('[Sync] Failed to clear all watchlist from cloud:', err);
+  }
+}
+
 // ── WATCH HISTORY CLOUD SYNC ──────────────────────────────────────
 
 export async function fetchHistoryFromCloud(userId: string): Promise<WatchHistoryItem[]> {
