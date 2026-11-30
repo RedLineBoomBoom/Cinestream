@@ -60,6 +60,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
     closeAuthModal,
     signInWithEmail,
     signUpWithEmail,
+    resendConfirmationEmail,
     signInWithGoogle,
     resetPasswordForEmail,
     updateUserPassword,
@@ -77,6 +78,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
   const [username, setUsername] = useState('');
   const [otpCode, setOtpCode] = useState('');
   const [resendCooldown, setResendCooldown] = useState(0);
+  const [unconfirmedEmail, setUnconfirmedEmail] = useState('');
+  const [isResendingConfirm, setIsResendingConfirm] = useState(false);
 
   // UI Interactive States
   const [showPassword, setShowPassword] = useState(false);
@@ -154,6 +157,39 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
   const isForgot = authMode === 'forgot';
   const isVerifyOtp = authMode === 'verify-otp';
   const isUpdatePassword = authMode === 'update-password';
+  const isConfirmEmail = authMode === 'confirm-email';
+
+  // Resend confirmation email handler
+  const handleResendConfirmation = async () => {
+    const targetEmail = unconfirmedEmail || email;
+    if (!targetEmail) return;
+    setIsResendingConfirm(true);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+
+    try {
+      const { error } = await resendConfirmationEmail(targetEmail);
+      if (error) {
+        setErrorMsg(error.message);
+      } else {
+        playSuccess();
+        setResendCooldown(60);
+        setSuccessMsg(
+          language === 'en'
+            ? 'Verification link resent! Please check your inbox and spam folder.'
+            : 'Tautan verifikasi berhasil dikirim ulang! Silakan periksa kotak masuk dan folder spam Anda.'
+        );
+      }
+    } catch {
+      setErrorMsg(
+        language === 'en'
+          ? 'Failed to resend confirmation email.'
+          : 'Gagal mengirim ulang email verifikasi.'
+      );
+    } finally {
+      setIsResendingConfirm(false);
+    }
+  };
 
   // Shuffle / Randomize Avatar & Color Persona
   const handleShufflePersona = () => {
@@ -176,7 +212,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
   };
 
   const handleSwitchMode = (
-    newMode: 'signin' | 'signup' | 'forgot' | 'update-password' | 'verify-otp'
+    newMode: 'signin' | 'signup' | 'forgot' | 'update-password' | 'verify-otp' | 'confirm-email'
   ) => {
     playClick();
     setErrorMsg(null);
@@ -466,7 +502,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
         }
 
         // 6. Sign Up with Full Profile Metadata
-        const { error } = await signUpWithEmail(cleanEmail, password, {
+        const { data, error } = await signUpWithEmail(cleanEmail, password, {
           fullName: cleanName,
           username: cleanUsername,
           avatarType: selectedAvatarType,
@@ -480,6 +516,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
         } else {
           updateProfile({
             name: cleanName,
+            username: cleanUsername,
             avatarType: selectedAvatarType,
             emoji: selectedEmoji,
             paletteId: selectedPaletteId,
@@ -488,18 +525,32 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
 
           resetRateLimit('auth_form_attempt');
           playSuccess();
-          setSuccessMsg(
-            language === 'en'
-              ? 'Account and Cinema Profile created! Please check your email for confirmation if required.'
-              : 'Akun dan Profil Bioskop berhasil dibuat! Silakan cek email Anda jika verifikasi diperlukan.'
-          );
-          setTimeout(() => {
-            closeAuthModal();
-          }, 2000);
+
+          // Check if Supabase requires email confirmation (data.user exists but data.session is null)
+          if (data?.user && !data?.session) {
+            setUnconfirmedEmail(cleanEmail);
+            setResendCooldown(60);
+            openAuthModal('confirm-email');
+          } else {
+            setSuccessMsg(
+              language === 'en'
+                ? 'Account and Cinema Profile created! Welcome to CineStream.'
+                : 'Akun dan Profil Bioskop berhasil dibuat! Selamat datang di CineStream.'
+            );
+            setTimeout(() => {
+              closeAuthModal();
+            }, 1800);
+          }
         }
       } else {
         const { error } = await signInWithEmail(cleanEmail, password);
         if (error) {
+          if (error.message.toLowerCase().includes('email not confirmed')) {
+            setUnconfirmedEmail(cleanEmail);
+            setResendCooldown(30);
+            openAuthModal('confirm-email');
+            return;
+          }
           setErrorMsg(
             error.message.includes('Invalid login')
               ? language === 'en'
@@ -562,7 +613,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
           {/* Header Title */}
           <div className="text-center space-y-1.5">
             <div className="inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full bg-red-600/15 border border-red-500/30 text-[11px] font-bold tracking-wider uppercase text-red-400">
-              {isVerifyOtp ? (
+              {isConfirmEmail ? (
+                <>
+                  <Mail className="w-3.5 h-3.5" />
+                  <span>Cinestream Email Verification</span>
+                </>
+              ) : isVerifyOtp ? (
                 <>
                   <ShieldCheck className="w-3.5 h-3.5" />
                   <span>2FA Security Verification</span>
@@ -585,7 +641,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
               )}
             </div>
             <h2 className="text-2xl sm:text-3xl font-black font-display text-white tracking-wide uppercase">
-              {isVerifyOtp
+              {isConfirmEmail
+                ? language === 'en'
+                  ? 'Verify Your Email'
+                  : 'Konfirmasi Email Anda'
+                : isVerifyOtp
                 ? language === 'en'
                   ? 'Verify 2FA Code'
                   : 'Verifikasi Kode 2FA'
@@ -606,7 +666,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
                 : 'Selamat Datang'}
             </h2>
             <p className="text-xs sm:text-sm text-slate-400 max-w-sm mx-auto leading-relaxed">
-              {isVerifyOtp
+              {isConfirmEmail
+                ? language === 'en'
+                  ? 'Please check your email inbox to activate your cinema account.'
+                  : 'Silakan periksa kotak masuk email Anda untuk mengaktifkan akun.'
+                : isVerifyOtp
                 ? language === 'en'
                   ? `Enter the 6-digit code sent to ${email} and your new password.`
                   : `Masukkan 6-digit kode OTP yang dikirim ke ${email} dan password baru Anda.`
@@ -651,8 +715,65 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
             </div>
           )}
 
+          {/* Email Confirmation Screen */}
+          {isConfirmEmail && (
+            <div className="text-center py-4 space-y-4 animate-fade-in">
+              <div className="w-16 h-16 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 mx-auto shadow-lg shadow-amber-950/40">
+                <Mail className="w-8 h-8 animate-bounce-subtle" />
+              </div>
+
+              <div className="space-y-1.5">
+                <h3 className="text-lg font-display font-bold text-white tracking-wide">
+                  {language === 'en' ? 'Check Your Inbox' : 'Periksa Kotak Masuk Email'}
+                </h3>
+                <p className="text-xs text-slate-300 max-w-sm mx-auto leading-relaxed">
+                  {language === 'en'
+                    ? 'We have sent an activation link to '
+                    : 'Kami telah mengirimkan tautan aktivasi ke '}
+                  <span className="font-mono font-bold text-amber-400">{unconfirmedEmail || email}</span>.
+                  {language === 'en'
+                    ? ' Please open the link in your email to confirm your account and start streaming.'
+                    : ' Silakan klik tautan di email tersebut untuk mengonfirmasi akun Anda dan mulai menonton.'}
+                </p>
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-[11px] text-slate-400 max-w-sm mx-auto leading-relaxed text-left space-y-1">
+                <p className="font-semibold text-slate-300">💡 {language === 'en' ? 'Helpful Tips:' : 'Tips Bantuan:'}</p>
+                <p>• {language === 'en' ? 'If the email does not appear in your inbox, check Spam / Junk or Promotions folder.' : 'Jika email tidak muncul di kotak masuk utama, periksa folder Spam atau tab Promosi.'}</p>
+                <p>• {language === 'en' ? 'After clicking the confirmation link, return here and sign in.' : 'Setelah mengklik tautan konfirmasi di email, silakan kembali ke sini dan masuk.'}</p>
+              </div>
+
+              <div className="pt-2 space-y-2 max-w-sm mx-auto">
+                <button
+                  type="button"
+                  disabled={resendCooldown > 0 || isResendingConfirm}
+                  onClick={handleResendConfirmation}
+                  className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.1] text-xs font-semibold text-white transition-all cursor-pointer disabled:opacity-50 disabled:pointer-events-none"
+                >
+                  <RotateCw className={`w-3.5 h-3.5 ${isResendingConfirm ? 'animate-spin text-amber-400' : ''}`} />
+                  <span>
+                    {resendCooldown > 0
+                      ? `${language === 'en' ? 'Resend in' : 'Kirim ulang dalam'} ${resendCooldown}s`
+                      : language === 'en' ? 'Resend Confirmation Email' : 'Kirim Ulang Email Konfirmasi'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    playClick();
+                    handleSwitchMode('signin');
+                  }}
+                  className="w-full py-2 px-4 rounded-xl text-xs font-medium text-slate-400 hover:text-white transition-colors cursor-pointer"
+                >
+                  ← {language === 'en' ? 'Back to Sign In' : 'Kembali ke Halaman Masuk'}
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Google 1-Click Login (Sign In & Sign Up) */}
-          {!isForgot && !isVerifyOtp && !isUpdatePassword && (
+          {!isForgot && !isVerifyOtp && !isUpdatePassword && !isConfirmEmail && (
             <>
               <button
                 type="button"
@@ -882,7 +1003,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
           )}
 
           {/* Dynamic Form */}
-          <form onSubmit={handleSubmit} className="space-y-4">
+          {!isConfirmEmail && (
+            <form onSubmit={handleSubmit} className="space-y-4">
             {/* Full Name & Username in 2 Columns on desktop when isSignUp */}
             {isSignUp && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -1283,9 +1405,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
               )}
             </button>
           </form>
+          )}
 
           {/* Footer Navigation Toggles */}
-          <div className="text-center pt-2">
+          {!isConfirmEmail && (
+            <div className="text-center pt-2">
             {isVerifyOtp ? (
               <div className="flex items-center justify-center gap-3 text-xs">
                 <button
@@ -1350,6 +1474,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
               </p>
             )}
           </div>
+          )}
         </div>
       </div>
 

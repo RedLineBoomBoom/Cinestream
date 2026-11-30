@@ -19,11 +19,11 @@ interface AuthContextType {
   isAuthModalOpen: boolean;
   oauthError: string | null;
   clearOAuthError: () => void;
-  authMode: 'signin' | 'signup' | 'forgot' | 'update-password' | 'verify-otp';
+  authMode: 'signin' | 'signup' | 'forgot' | 'update-password' | 'verify-otp' | 'confirm-email';
   authReason: string | null;
   clearAuthReason: () => void;
   openAuthModal: (
-    mode?: 'signin' | 'signup' | 'forgot' | 'update-password' | 'verify-otp',
+    mode?: 'signin' | 'signup' | 'forgot' | 'update-password' | 'verify-otp' | 'confirm-email',
     reason?: string | null
   ) => void;
   closeAuthModal: () => void;
@@ -32,7 +32,8 @@ interface AuthContextType {
     email: string,
     password: string,
     metadata?: string | SignUpMetadata
-  ) => Promise<{ error: Error | null }>;
+  ) => Promise<{ data?: any; error: Error | null }>;
+  resendConfirmationEmail: (email: string) => Promise<{ error: Error | null }>;
   signInWithGoogle: () => Promise<{ error: Error | null }>;
   resetPasswordForEmail: (email: string) => Promise<{ error: Error | null }>;
   updateUserPassword: (password: string) => Promise<{ error: Error | null }>;
@@ -52,7 +53,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isLoading, setIsLoading] = useState(true);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [authMode, setAuthMode] = useState<
-    'signin' | 'signup' | 'forgot' | 'update-password' | 'verify-otp'
+    'signin' | 'signup' | 'forgot' | 'update-password' | 'verify-otp' | 'confirm-email'
   >('signin');
   const [oauthError, setOauthError] = useState<string | null>(null);
   const [authReason, setAuthReason] = useState<string | null>(null);
@@ -167,7 +168,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const openAuthModal = useCallback((
-    mode: 'signin' | 'signup' | 'forgot' | 'update-password' | 'verify-otp' = 'signin',
+    mode: 'signin' | 'signup' | 'forgot' | 'update-password' | 'verify-otp' | 'confirm-email' = 'signin',
     reason?: string | null
   ) => {
     setAuthMode(mode);
@@ -198,10 +199,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   ) => {
     const meta = typeof metadata === 'string' ? { fullName: metadata } : (metadata || {});
     try {
-      const { error } = await supabase.auth.signUp({
+      const redirectUrl = typeof window !== 'undefined' ? window.location.origin : undefined;
+      const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
+          emailRedirectTo: redirectUrl,
           data: {
             full_name: meta.fullName,
             username: meta.username,
@@ -210,6 +213,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             theme_palette: meta.paletteId,
             initials: meta.initials,
           },
+        },
+      });
+      return { data, error };
+    } catch (err: unknown) {
+      return { data: null, error: err as Error };
+    }
+  };
+
+  const resendConfirmationEmail = async (email: string) => {
+    try {
+      const redirectUrl = typeof window !== 'undefined' ? window.location.origin : undefined;
+      const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email: email.trim(),
+        options: {
+          emailRedirectTo: redirectUrl,
         },
       });
       return { error };
@@ -299,6 +318,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         closeAuthModal,
         signInWithEmail,
         signUpWithEmail,
+        resendConfirmationEmail,
         signInWithGoogle,
         resetPasswordForEmail,
         updateUserPassword,
