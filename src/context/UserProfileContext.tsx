@@ -127,11 +127,15 @@ export interface UserProfile {
 
 export const USERNAME_COOLDOWN_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 
-export function checkUsernameCooldown(lastChangedAt?: number | null): {
+export function checkUsernameCooldown(lastChangedAt?: number | null, isAdmin?: boolean): {
   allowed: boolean;
   daysRemaining: number;
   nextAvailableDate?: Date;
 } {
+  // Administrators can change their username freely anytime without 30-day cooldown
+  if (isAdmin) {
+    return { allowed: true, daysRemaining: 0 };
+  }
   if (!lastChangedAt) {
     return { allowed: true, daysRemaining: 0 };
   }
@@ -194,7 +198,7 @@ interface UserProfileContextType {
     username?: string;
     newPassword?: string;
   }) => Promise<{ success: boolean; error?: string }>;
-  checkUsernameCooldown: (lastChangedAt?: number | null) => {
+  checkUsernameCooldown: (lastChangedAt?: number | null, isAdmin?: boolean) => {
     allowed: boolean;
     daysRemaining: number;
     nextAvailableDate?: Date;
@@ -487,13 +491,16 @@ export const UserProfileProvider: React.FC<{ children: React.ReactNode }> = ({ c
           };
         }
 
-        const cooldown = checkUsernameCooldown(profile.usernameLastChangedAt);
-        if (!cooldown.allowed) {
-          const dateStr = cooldown.nextAvailableDate ? cooldown.nextAvailableDate.toLocaleDateString() : '';
-          return {
-            success: false,
-            error: `Username hanya dapat diubah 1x per satu bulan (30 hari). Silakan coba lagi dalam ${cooldown.daysRemaining} hari${dateStr ? ` (${dateStr})` : ''}.`,
-          };
+        // Enforce 30-day cooldown ONLY for regular users (Admins have unlimited bypass)
+        if (!isAdmin) {
+          const cooldown = checkUsernameCooldown(profile.usernameLastChangedAt);
+          if (!cooldown.allowed) {
+            const dateStr = cooldown.nextAvailableDate ? cooldown.nextAvailableDate.toLocaleDateString() : '';
+            return {
+              success: false,
+              error: `Username hanya dapat diubah 1x per satu bulan (30 hari). Silakan coba lagi dalam ${cooldown.daysRemaining} hari${dateStr ? ` (${dateStr})` : ''}.`,
+            };
+          }
         }
 
         // Check if username already exists in Supabase

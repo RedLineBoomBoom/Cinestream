@@ -62,9 +62,9 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
   >('idle');
   const [usernameFeedback, setUsernameFeedback] = useState<string | null>(null);
 
-  // Calculate username cooldown
-  const cooldown = checkUsernameCooldown(profile.usernameLastChangedAt);
-  const isUsernameLocked = !cooldown.allowed;
+  // Calculate username cooldown (Admins have unlimited bypass)
+  const cooldown = checkUsernameCooldown(profile.usernameLastChangedAt, isAdmin);
+  const isUsernameLocked = !isAdmin && !cooldown.allowed;
 
   // Detect OAuth Google Provider
   const isGoogleUser = Boolean(
@@ -600,6 +600,11 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
                       <Check className="w-3 h-3 text-slate-500" />
                       <span>{language === 'en' ? 'Current Handle' : 'Username Saat Ini'}</span>
                     </div>
+                  ) : isAdmin ? (
+                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[10px] font-mono font-bold shadow-sm">
+                      <Shield className="w-3 h-3 text-amber-400" />
+                      <span>{language === 'en' ? 'Admin Bypass' : 'Bebas Ubah (Admin)'}</span>
+                    </div>
                   ) : (
                     <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-slate-300 text-[10px] font-mono font-medium shadow-sm">
                       <Unlock className="w-3 h-3 text-slate-400" />
@@ -714,7 +719,16 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
 
                 {/* Explanatory Policy Box */}
                 <div className="p-3.5 rounded-xl bg-white/[0.02] border border-white/[0.06] text-[11px] leading-relaxed">
-                  {isUsernameLocked ? (
+                  {isAdmin ? (
+                    <div className="flex items-start gap-2.5 text-amber-300/90">
+                      <Shield className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                      <p>
+                        {language === 'en'
+                          ? 'Administrator Privilege: 30-day cooldown bypassed. You can freely change your custom username handle anytime without waiting 30 days.'
+                          : 'Hak Istimewa Administrator: Batas cooldown 30 hari dilewati. Anda dapat mengubah username kustom kapan saja dengan bebas tanpa harus menunggu 30 hari.'}
+                      </p>
+                    </div>
+                  ) : isUsernameLocked ? (
                     <div className="flex items-start gap-2.5 text-amber-300/90">
                       <Calendar className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
                       <p>
