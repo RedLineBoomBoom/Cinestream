@@ -684,7 +684,8 @@ export function isHentaiMedia(media?: any): boolean {
     'sex studies', 'belladonna of sadness', 'kanashimi no belladonna', 'pero pero candy',
     'secret mission', 'harem camp', 'isekai harem', 'kanojo x kanojo', 'mankitsu happening',
     'resort boin', 'tiny evil', 'shoujo ramune', 'oni chichi', 'kuroinu',
-    'boku no pico', 'taimanin', 'rance'
+    'boku no pico', 'taimanin', 'rance', 'otonari no nie', 'saimin seishidou',
+    'ujirane', 'fukushuu saimin', 'nudist beach'
   ];
 
   if (adultKeywords.some((kw) => title.includes(kw) || orig.includes(kw) || synopsis.includes(kw))) {
@@ -699,6 +700,96 @@ export function isHentaiMedia(media?: any): boolean {
   }
 
   return false;
+}
+
+/**
+ * Detects whether a media item belongs to the Ecchi (18+ adult/suggestive anime) category.
+ */
+export function isEcchiMedia(media?: any): boolean {
+  if (!media) return false;
+  if (Boolean(media.isEcchi)) return true;
+
+  const mediaType = String(media.type || media.mediaType || '').toLowerCase();
+  if (mediaType === 'anime-ecchi') return true;
+
+  const tmdbId = media.tmdbId || media.id;
+  const tmdbStr = String(tmdbId || '').replace(/^tmdb-(?:movie|tv|series|anime)-/i, '').trim();
+
+  // Check persistent session memory (preserves status across page reloads/refreshes)
+  try {
+    if (typeof window !== 'undefined' && window.sessionStorage && tmdbStr) {
+      if (sessionStorage.getItem(`ecchi_media_${tmdbStr}`) === 'true') {
+        return true;
+      }
+    }
+  } catch {}
+
+  // 1. Genres check
+  const rawGenres = media.genres || [];
+  const genres = rawGenres.map((g: any) => {
+    if (typeof g === 'string') return g.toLowerCase();
+    if (g && typeof g === 'object' && typeof g.name === 'string') return g.name.toLowerCase();
+    return String(g || '').toLowerCase();
+  });
+  if (genres.some((g: string) => g.includes('ecchi') || g.includes('etchi'))) {
+    if (tmdbStr) {
+      try {
+        if (typeof window !== 'undefined' && window.sessionStorage) {
+          sessionStorage.setItem(`ecchi_media_${tmdbStr}`, 'true');
+        }
+      } catch {}
+    }
+    return true;
+  }
+
+  // 2. Title, Original Title, and Synopsis check (including known ecchi anime titles & keywords)
+  const title = String(media.title || media.name || media.titleEn || media.titleId || '').toLowerCase();
+  const orig = String(media.originalTitle || media.original_name || '').toLowerCase();
+  const synopsis = String(media.synopsis || media.overview || media.synopsisEn || media.synopsisId || '').toLowerCase();
+
+  const ecchiKeywords = [
+    'ecchi', 'etchi', 'high school dxd', 'highschool dxd', 'to love-ru', 'to love ru',
+    'kiss x sis', 'kissxsis', 'interspecies reviewers', 'ishuzoku reviewers',
+    'monster musume', 'redo of healer', 'kaifuku jutsushi', 'yosuga no sora',
+    'shinmai maou no testament', 'testament of sister new devil',
+    'prison school', 'kangoku gakuen', 'seikon no qwaser', 'dakara boku wa',
+    'shimoneta', 'valkyrie drive', 'maken-ki', 'maken ki', 'hyakka ryouran',
+    'masou gakuen hxh', 'hybrid x heart', 'peter grill', 'dokyuu hentai hxeros',
+    'super hxeros', 'world\'s end harem', 'shuumatsu no harem',
+    'gushing over magical girls', 'mahou shoujo ni akogarete', 'tsugumomo',
+    'rosario + vampire', 'rosario to vampire', 'aki sora', 'aki-sora',
+    'kanokon', 'omamori himari', 'ladies versus butlers',
+    'manyuu hikenchou', 'freezing vibration', 'so i can\'t play h',
+    'senran kagura', 'bikini warriors', 'valkyrie drive -mermaid-',
+    'valkyrie drive: mermaid', 'sin: nanatsu no taizai', 'seven mortal sins',
+    'hajimete no gal', 'my first girlfriend is a gal', 'nande koko ni sensei ga',
+    'why the hell are you here, teacher', 'dogeza de tanondemita',
+    'iya na kao sare nagara opantsu misete moraitai', 'megami-ryou no ryoubo-kun',
+    'mother of the goddess\' dormitory', 'ayaka-chan wa hiroko-senpai ni koishiteru',
+    'saimin', 'otonari no nie', 'ujirane', 'nudist beach'
+  ];
+
+  if (ecchiKeywords.some((kw) => title.includes(kw) || orig.includes(kw) || synopsis.includes(kw))) {
+    if (tmdbStr) {
+      try {
+        if (typeof window !== 'undefined' && window.sessionStorage) {
+          sessionStorage.setItem(`ecchi_media_${tmdbStr}`, 'true');
+        }
+      } catch {}
+    }
+    return true;
+  }
+
+  return false;
+}
+
+/**
+ * Detects whether a media item belongs to the 18+ adult anime category (Ecchi or Hentai).
+ * Requires user authentication before accessing its page/watch player.
+ */
+export function isRestrictedAdultAnime(media?: any): boolean {
+  if (!media) return false;
+  return isHentaiMedia(media) || isEcchiMedia(media);
 }
 
 /**

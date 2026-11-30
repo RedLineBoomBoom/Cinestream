@@ -19,6 +19,7 @@ import {
   Type,
   Check,
   ShieldCheck,
+  ShieldAlert,
   RotateCw,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -49,6 +50,8 @@ export const AuthModal: React.FC = () => {
     authMode,
     oauthError,
     clearOAuthError,
+    authReason,
+    clearAuthReason,
     openAuthModal,
     closeAuthModal,
     signInWithEmail,
@@ -530,6 +533,7 @@ export const AuthModal: React.FC = () => {
           onClick={() => {
             playClick();
             clearOAuthError();
+            clearAuthReason();
             closeAuthModal();
           }}
           className="absolute top-4 right-4 p-1.5 rounded-full text-slate-400 hover:text-white bg-white/[0.06] hover:bg-white/[0.12] transition-colors cursor-pointer z-20"
@@ -608,6 +612,14 @@ export const AuthModal: React.FC = () => {
                 : 'Masuk untuk melanjutkan tontonan dari perangkat manapun.'}
             </p>
           </div>
+
+          {/* 18+ Adult Anime or Custom Auth Notice */}
+          {authReason && (
+            <div className="flex items-center gap-2.5 p-3 rounded-xl bg-red-500/15 border border-red-500/35 text-red-200 text-xs leading-relaxed animate-fade-in shadow-inner">
+              <ShieldAlert className="w-4 h-4 shrink-0 text-red-400" />
+              <span className="font-medium">{authReason}</span>
+            </div>
+          )}
 
           {/* Error & Success Alerts */}
           {errorMsg && (

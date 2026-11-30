@@ -20,7 +20,12 @@ interface AuthContextType {
   oauthError: string | null;
   clearOAuthError: () => void;
   authMode: 'signin' | 'signup' | 'forgot' | 'update-password' | 'verify-otp';
-  openAuthModal: (mode?: 'signin' | 'signup' | 'forgot' | 'update-password' | 'verify-otp') => void;
+  authReason: string | null;
+  clearAuthReason: () => void;
+  openAuthModal: (
+    mode?: 'signin' | 'signup' | 'forgot' | 'update-password' | 'verify-otp',
+    reason?: string | null
+  ) => void;
   closeAuthModal: () => void;
   signInWithEmail: (email: string, password: string) => Promise<{ error: Error | null }>;
   signUpWithEmail: (
@@ -50,9 +55,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     'signin' | 'signup' | 'forgot' | 'update-password' | 'verify-otp'
   >('signin');
   const [oauthError, setOauthError] = useState<string | null>(null);
+  const [authReason, setAuthReason] = useState<string | null>(null);
 
   const clearOAuthError = () => {
     setOauthError(null);
+  };
+
+  const clearAuthReason = () => {
+    setAuthReason(null);
   };
 
   useEffect(() => {
@@ -157,14 +167,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const openAuthModal = (
-    mode: 'signin' | 'signup' | 'forgot' | 'update-password' | 'verify-otp' = 'signin'
+    mode: 'signin' | 'signup' | 'forgot' | 'update-password' | 'verify-otp' = 'signin',
+    reason?: string | null
   ) => {
     setAuthMode(mode);
+    if (reason !== undefined) {
+      setAuthReason(reason);
+    }
     setIsAuthModalOpen(true);
   };
 
   const closeAuthModal = () => {
     setIsAuthModalOpen(false);
+    setAuthReason(null);
   };
 
   const signInWithEmail = async (email: string, password: string) => {
@@ -277,6 +292,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isAuthModalOpen,
         oauthError,
         clearOAuthError,
+        authReason,
+        clearAuthReason,
         authMode,
         openAuthModal,
         closeAuthModal,

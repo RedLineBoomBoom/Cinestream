@@ -7,7 +7,7 @@
 import type { MediaItem, Server, NextEpisodeAirInfo } from '../types/media';
 import { createMovieServers, createTvServers, createHentaiServers } from '../data/mockCatalog';
 import { getCachedAniListId } from './animeIdResolver';
-import { isHentaiMedia } from '../utils/formatters';
+import { isHentaiMedia, isEcchiMedia } from '../utils/formatters';
 import { getTmdbApiKey, getTvShowDetailsFast, calculateSeriesStatusFromTmdb } from './tmdb';
 import { GENRE_NAME_TO_ID } from './curation';
 import { translateText } from './translator';
@@ -795,6 +795,12 @@ export async function searchAdvanced(
           }
         }
 
+        const enOverview = (enItem?.overview || '').trim();
+        const idOverview = (item.overview || '').trim();
+        const finalSynopsis = lang === 'en'
+          ? (enOverview || idOverview || 'Official synopsis not available yet.')
+          : (idOverview || enOverview || 'Sinopsis resmi belum tersedia untuk karya ini.');
+
         const isItemHentai = Boolean(
           isHentaiRequested ||
           criteria.mediaType === 'anime-hentai' ||
@@ -803,9 +809,16 @@ export async function searchAdvanced(
           item.id === 209772
         );
 
+        const isItemEcchi = Boolean(
+          !isItemHentai && (
+            isEcchiRequested ||
+            isEcchiMedia({ genres, title, originalTitle: origTitle, type: detectedType, tmdbId: item.id, synopsis: finalSynopsis })
+          )
+        );
+
         const itemGenres = isItemHentai
           ? (genres.some((g: string) => g.toLowerCase().includes('hentai')) ? genres : ['Hentai', ...genres])
-          : isEcchiRequested
+          : isItemEcchi
           ? (genres.some((g: string) => g.toLowerCase().includes('ecchi')) ? genres : ['Ecchi', ...genres])
           : (genres.length > 0 ? genres : ['Cinema']);
 
@@ -835,12 +848,6 @@ export async function searchAdvanced(
         const posterId = posterUrl;
         const posterEn = posterUrl;
 
-        const enOverview = (enItem?.overview || '').trim();
-        const idOverview = (item.overview || '').trim();
-        const finalSynopsis = lang === 'en'
-          ? (enOverview || idOverview || 'Official synopsis not available yet.')
-          : (idOverview || enOverview || 'Sinopsis resmi belum tersedia untuk karya ini.');
-
         const mediaItem: MediaItem = {
           id: `tmdb-${isTv ? 'tv' : 'movie'}-${item.id}`,
           tmdbId: item.id,
@@ -851,7 +858,7 @@ export async function searchAdvanced(
           originalTitle: origTitle,
           type: detectedType,
           isHentai: isItemHentai ? true : undefined,
-          isEcchi: isEcchiRequested ? true : undefined,
+          isEcchi: isItemEcchi ? true : undefined,
           poster: posterUrl,
           posterId,
           posterEn,

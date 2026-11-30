@@ -43,6 +43,7 @@ import { fetchMediaReviews } from '../../services/reviewService';
 import { EpisodeCountdownBadge } from '../common/EpisodeCountdownBadge';
 import { MovieCard } from '../home/MovieCard';
 import { useWatchlist } from '../../context/WatchlistContext';
+import { useAuth } from '../../context/AuthContext';
 import { useSound } from '../../context/SoundContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useWatchParty } from '../../context/WatchPartyContext';
@@ -61,7 +62,7 @@ import {
   type PortalReviewItem,
 } from '../../services/portalReviews';
 import { useAutoTranslateSynopsis, translateText } from '../../services/translator';
-import { getSeriesStatus, formatGenre, getMediaTitle, getDefaultServer, ensureDirectHlsServer, formatServerName, parseDurationToSeconds, formatAudioTracks, formatSubtitles, extractTmdbId, getLocalizedEpisodeTitle, formatAgeRating, isHentaiMedia } from '../../utils/formatters';
+import { getSeriesStatus, formatGenre, getMediaTitle, getDefaultServer, ensureDirectHlsServer, formatServerName, parseDurationToSeconds, formatAudioTracks, formatSubtitles, extractTmdbId, getLocalizedEpisodeTitle, formatAgeRating, isHentaiMedia, isRestrictedAdultAnime } from '../../utils/formatters';
 import { HENTAI_CATALOG_REGISTRY, generateHentaiSlug } from '../../services/hentaiEmbedResolver';
 import { createHentaiServers } from '../../data/mockCatalog';
 import { getAbsoluteWatchUrl, getMediaWatchUrl } from '../../utils/navigation';
@@ -105,6 +106,7 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
   onOpenVpnNotice,
 }) => {
   const { isInWatchlist, toggleWatchlist, historyItems, toggleCompleted, recordWatch, continueWatching } = useWatchlist();
+  const { user, isLoading: isAuthLoading, openAuthModal } = useAuth();
   const [activeMedia, setActiveMedia] = useState<MediaItem>(propMedia);
   const [isHydratingCast, setIsHydratingCast] = useState<boolean>(false);
   const media = activeMedia;
@@ -114,6 +116,21 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
   const { t, language } = useLanguage();
   const { status: partyStatus, isHost, changeMedia } = useWatchParty();
   const displayTitle = getMediaTitle(media, language);
+
+  const isAdultRestricted = isRestrictedAdultAnime(activeMedia) || isRestrictedAdultAnime(propMedia);
+  const isBlockedByAuth = !user && !isAuthLoading && isAdultRestricted;
+
+  // Automatically prompt login modal when opening restricted adult anime page while unauthenticated
+  useEffect(() => {
+    if (isBlockedByAuth) {
+      openAuthModal(
+        'signin',
+        language === 'en'
+          ? '18+ Adult Anime (Ecchi & Hentai) requires an active account login.'
+          : 'Anime kategori Ecchi & Hentai (18+) memerlukan login akun terlebih dahulu.'
+      );
+    }
+  }, [isBlockedByAuth, openAuthModal, language]);
 
   useEffect(() => {
     setActiveMedia(propMedia);
@@ -1383,49 +1400,132 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
               </div>
             )}
 
-            <CinematicPlayer
-              key={activeMedia.id}
-              media={activeMedia}
-              currentEpisode={currentEpisode}
-              activeServer={activeServer}
-              servers={currentServers}
-              onSelectServer={(srv) => {
-                setActiveServer(srv);
-              }}
-              onOpenServerModal={() => {
-                const el = document.getElementById('theatrical-server-selector');
-                el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-              }}
-              onOpenEpisodeDrawer={() => {
-                setActiveTab('episodes');
-                const el = document.getElementById('media-tabs-section');
-                el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-              }}
-              autoPlay={autoPlayNext}
-              resumeTime={!resumeEpisodeId || currentEpisode?.id === resumeEpisodeId ? resumeTime : undefined}
-              isTheaterMode={isTheaterMode}
-              onToggleTheaterMode={() => setIsTheaterMode((prev) => !prev)}
-              onOpenWatchParty={onOpenWatchParty}
-              isMiniPlayer={effectiveMiniPlayer}
-              isDocking={isDocking}
-              onToggleMiniPlayer={handleToggleMini}
-              onCloseMiniPlayer={handleCloseMini}
-              onFullscreenChange={(isFs) => {
-                setIsFullscreen(isFs);
-                onFullscreenChange?.(isFs);
-              }}
-              onOpenVpnNotice={onOpenVpnNotice}
-              onNextEpisode={handleNextEpisode}
-              onPrevEpisode={handlePrevEpisode}
-              nextEpisode={nextEpisode}
-              prevEpisode={prevEpisode}
-              isAutoNext={isAutoNext}
-              onToggleAutoNext={toggleAutoNext}
-            />
+            {isBlockedByAuth ? (
+              <div className="relative w-full aspect-video min-h-[340px] sm:min-h-[460px] md:min-h-[520px] rounded-2xl sm:rounded-3xl overflow-hidden border border-red-500/30 bg-[#0d090a] shadow-[0_0_60px_rgba(239,68,68,0.18)] flex flex-col items-center justify-center p-6 text-center select-none animate-in fade-in zoom-in-95 duration-300">
+                {/* Blurred Backdrop Atmosphere */}
+                <div
+                  className="absolute inset-0 bg-cover bg-center opacity-25 blur-2xl scale-110 pointer-events-none"
+                  style={{ backgroundImage: `url(${media.backdrop || media.poster})` }}
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0d090a] via-[#0d090a]/85 to-[#0d090a]/90 pointer-events-none" />
+                <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(239,68,68,0.14)_0%,transparent_70%)] pointer-events-none" />
+
+                {/* Content Card */}
+                <div className="relative z-10 flex flex-col items-center max-w-lg space-y-4 px-4">
+                  {/* 18+ Warning Badge */}
+                  <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-red-600/20 border border-red-500/40 text-red-400 shadow-lg shadow-red-950/50">
+                    <ShieldAlert className="w-4 h-4 text-red-500 animate-pulse" />
+                    <span className="text-[11px] sm:text-xs font-black tracking-wider uppercase">
+                      {language === 'en' ? '🔞 18+ Adult Content • Login Required' : '🔞 Konten 18+ Dewasa • Login Diperlukan'}
+                    </span>
+                  </div>
+
+                  {/* Title & Description */}
+                  <div className="space-y-1.5">
+                    <h2 className="text-xl sm:text-2xl md:text-3xl font-black text-white tracking-tight leading-tight">
+                      {language === 'en' ? 'Adult Anime Restricted Access' : 'Akses Anime 18+ Dibatasi'}
+                    </h2>
+                    <p className="text-xs sm:text-sm text-slate-300 font-medium leading-relaxed max-w-md">
+                      {language === 'en'
+                        ? `${displayTitle} is categorized as 18+ Adult Anime (Ecchi & Hentai). In accordance with content safety and age compliance policies, please sign in or register to open and watch this anime.`
+                        : `${displayTitle} termasuk dalam kategori Anime 18+ (Ecchi & Hentai). Demi kepatuhan verifikasi usia dan keamanan konten, Anda diwajibkan untuk masuk (login) atau mendaftar akun terlebih dahulu untuk membuka dan menonton anime ini.`}
+                    </p>
+                  </div>
+
+                  {/* Action Buttons */}
+                  <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto pt-2">
+                    <button
+                      onClick={() => {
+                        playClick();
+                        openAuthModal(
+                          'signin',
+                          language === 'en'
+                            ? '18+ Adult Anime (Ecchi & Hentai) requires an active account login.'
+                            : 'Anime kategori Ecchi & Hentai (18+) memerlukan login akun terlebih dahulu.'
+                        );
+                      }}
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-3 rounded-xl bg-gradient-to-r from-red-600 via-rose-600 to-red-600 hover:from-red-500 hover:to-rose-500 text-white font-bold text-xs sm:text-sm shadow-xl shadow-red-600/30 hover:shadow-red-600/50 transition-all cursor-pointer active:scale-95"
+                    >
+                      <span>🔐</span>
+                      <span>{language === 'en' ? 'Sign In / Register Free' : 'Masuk / Daftar Akun Gratis'}</span>
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        playClick();
+                        onBack();
+                      }}
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-slate-300 hover:text-white font-semibold text-xs sm:text-sm transition-all cursor-pointer active:scale-95"
+                    >
+                      <ArrowLeft className="w-4 h-4" />
+                      <span>{language === 'en' ? 'Back to Catalog' : 'Kembali ke Katalog'}</span>
+                    </button>
+                  </div>
+
+                  {/* Trust Footnotes */}
+                  <div className="pt-2 flex flex-wrap items-center justify-center gap-3 text-[11px] text-slate-400">
+                    <span className="flex items-center gap-1">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                      {language === 'en' ? '100% Free Forever' : '100% Gratis Selamanya'}
+                    </span>
+                    <span>•</span>
+                    <span className="flex items-center gap-1">
+                      <span>☁️</span>
+                      {language === 'en' ? 'Cloud Watchlist Sync' : 'Sinkronisasi Cloud'}
+                    </span>
+                    <span>•</span>
+                    <span className="flex items-center gap-1">
+                      <span>🛡️</span>
+                      {language === 'en' ? '256-bit Secure Session' : 'Sesi Aman Terenkripsi'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <CinematicPlayer
+                key={activeMedia.id}
+                media={activeMedia}
+                currentEpisode={currentEpisode}
+                activeServer={activeServer}
+                servers={currentServers}
+                onSelectServer={(srv) => {
+                  setActiveServer(srv);
+                }}
+                onOpenServerModal={() => {
+                  const el = document.getElementById('theatrical-server-selector');
+                  el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }}
+                onOpenEpisodeDrawer={() => {
+                  setActiveTab('episodes');
+                  const el = document.getElementById('media-tabs-section');
+                  el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}
+                autoPlay={autoPlayNext}
+                resumeTime={!resumeEpisodeId || currentEpisode?.id === resumeEpisodeId ? resumeTime : undefined}
+                isTheaterMode={isTheaterMode}
+                onToggleTheaterMode={() => setIsTheaterMode((prev) => !prev)}
+                onOpenWatchParty={onOpenWatchParty}
+                isMiniPlayer={effectiveMiniPlayer}
+                isDocking={isDocking}
+                onToggleMiniPlayer={handleToggleMini}
+                onCloseMiniPlayer={handleCloseMini}
+                onFullscreenChange={(isFs) => {
+                  setIsFullscreen(isFs);
+                  onFullscreenChange?.(isFs);
+                }}
+                onOpenVpnNotice={onOpenVpnNotice}
+                onNextEpisode={handleNextEpisode}
+                onPrevEpisode={handlePrevEpisode}
+                nextEpisode={nextEpisode}
+                prevEpisode={prevEpisode}
+                isAutoNext={isAutoNext}
+                onToggleAutoNext={toggleAutoNext}
+              />
+            )}
           </div>
 
           {/* Series Quick Episode Navigation Bar */}
-          {!isMiniPlayer && !isFullscreen && activeMedia.type !== 'movie' && currentEpisode && (
+          {!isMiniPlayer && !isFullscreen && !isBlockedByAuth && activeMedia.type !== 'movie' && currentEpisode && (
             <div className="flex flex-wrap items-center justify-between gap-2.5 p-3 sm:p-4 rounded-2xl bg-cinema-900/70 border border-white/[0.08] backdrop-blur-xl shadow-lg">
               {/* Left Controls Group: Prev Button & Auto-Next Toggle */}
               <div className="flex items-center gap-2">
@@ -1525,7 +1625,7 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
           )}
 
           {/* 🚀 FITUR UTAMA: Direct Full Tab Cinema Mode Banner */}
-          {!isMiniPlayer && !isFullscreen && (
+          {!isMiniPlayer && !isFullscreen && !isBlockedByAuth && (
             <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-red-950/80 via-[#181818] to-amber-950/60 border border-amber-500/40 shadow-2xl backdrop-blur-xl flex flex-col md:flex-row md:items-center justify-between gap-4 relative overflow-hidden group">
               <div className="absolute -top-12 -right-12 w-48 h-48 rounded-full bg-amber-500/10 blur-3xl pointer-events-none" />
               <div className="flex items-center gap-3.5 min-w-0 relative z-10">
@@ -1599,7 +1699,7 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
           )}
 
           {/* Real Streaming Server Selector */}
-          {!isMiniPlayer && !isFullscreen && (
+          {!isMiniPlayer && !isFullscreen && !isBlockedByAuth && (
             <div
               id="theatrical-server-selector"
               className={`transition-all duration-300 ${
@@ -1862,28 +1962,58 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
           {/* Tab 1: Episode Hub */}
           {activeTab === 'episodes' && activeMedia.seasons && (
             <div className="space-y-4 animate-in fade-in duration-300">
-              <EpisodeList
-                seasons={activeMedia.seasons}
-                activeEpisodeId={currentEpisode?.id}
-                mediaId={activeMedia.id}
-                status={activeMedia.status}
-                isOngoing={activeMedia.isOngoing}
-                totalEpisodes={activeMedia.totalEpisodes}
-                releasedEpisodes={activeMedia.releasedEpisodes}
-                currentSeasonTotalEpisodes={activeMedia.currentSeasonTotalEpisodes}
-                currentSeasonReleasedEpisodes={activeMedia.currentSeasonReleasedEpisodes}
-                completedSeasons={activeMedia.completedSeasons}
-                ongoingSeason={activeMedia.ongoingSeason}
-                nextEpisodeToAir={activeMedia.nextEpisodeToAir}
-                nextEpisodeInfo={activeMedia.nextEpisodeInfo}
-                networks={activeMedia.networks}
-                originCountry={activeMedia.originCountry}
-                originalLanguage={activeMedia.originalLanguage}
-                tmdbId={activeMedia.tmdbId}
-                onSelectEpisode={(ep) => {
-                  handleSelectEpisode(ep, true, true);
-                }}
-              />
+              {isBlockedByAuth ? (
+                <div className="p-8 rounded-2xl bg-red-950/20 border border-red-500/25 flex flex-col items-center justify-center text-center space-y-3">
+                  <ShieldAlert className="w-8 h-8 text-red-500 animate-pulse" />
+                  <p className="text-sm font-bold text-white">
+                    {language === 'en'
+                      ? 'Episodes locked for guest users'
+                      : 'Daftar episode dikunci untuk pengguna tamu'}
+                  </p>
+                  <p className="text-xs text-slate-400 max-w-md">
+                    {language === 'en'
+                      ? 'Please sign in or create an account to access the complete episode list and streaming servers for this adult anime.'
+                      : 'Silakan masuk (login) atau daftar akun terlebih dahulu untuk membuka seluruh episode dan server streaming anime ini.'}
+                  </p>
+                  <button
+                    onClick={() => {
+                      playClick();
+                      openAuthModal(
+                        'signin',
+                        language === 'en'
+                          ? '18+ Adult Anime (Ecchi & Hentai) requires an active account login.'
+                          : 'Anime kategori Ecchi & Hentai (18+) memerlukan login akun terlebih dahulu.'
+                      );
+                    }}
+                    className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-bold text-xs shadow-md transition-all cursor-pointer active:scale-95"
+                  >
+                    🔐 {language === 'en' ? 'Sign In to Unlock' : 'Masuk untuk Buka Kunci'}
+                  </button>
+                </div>
+              ) : (
+                <EpisodeList
+                  seasons={activeMedia.seasons}
+                  activeEpisodeId={currentEpisode?.id}
+                  mediaId={activeMedia.id}
+                  status={activeMedia.status}
+                  isOngoing={activeMedia.isOngoing}
+                  totalEpisodes={activeMedia.totalEpisodes}
+                  releasedEpisodes={activeMedia.releasedEpisodes}
+                  currentSeasonTotalEpisodes={activeMedia.currentSeasonTotalEpisodes}
+                  currentSeasonReleasedEpisodes={activeMedia.currentSeasonReleasedEpisodes}
+                  completedSeasons={activeMedia.completedSeasons}
+                  ongoingSeason={activeMedia.ongoingSeason}
+                  nextEpisodeToAir={activeMedia.nextEpisodeToAir}
+                  nextEpisodeInfo={activeMedia.nextEpisodeInfo}
+                  networks={activeMedia.networks}
+                  originCountry={activeMedia.originCountry}
+                  originalLanguage={activeMedia.originalLanguage}
+                  tmdbId={activeMedia.tmdbId}
+                  onSelectEpisode={(ep) => {
+                    handleSelectEpisode(ep, true, true);
+                  }}
+                />
+              )}
             </div>
           )}
 

@@ -2,7 +2,7 @@ import type { MediaItem, Season, Episode, CastMember, NextEpisodeAirInfo, MediaT
 import { createMovieServers, createTvServers, createHentaiServers } from '../data/mockCatalog';
 import { fetchImdbDetails, getImdbUrl } from './imdb';
 import { translateText } from './translator';
-import { formatSeasonRange, NON_LATIN_REGEX, normalizeSeasonMetadata, isHentaiMedia } from '../utils/formatters';
+import { formatSeasonRange, NON_LATIN_REGEX, normalizeSeasonMetadata, isHentaiMedia, isEcchiMedia } from '../utils/formatters';
 import { isAirDateReleased, isAirDateUnreleased, extractAirTimeOptions } from '../utils/releaseTime';
 
 const DEFAULT_TMDB_API_KEY = '4e44d9029b1270a757cddc766a1bcb63';
@@ -916,7 +916,7 @@ export async function fetchFullMediaItem(
   const apiKey = getTmdbApiKey();
   const endpoint = type === 'movie' ? `/movie/${tmdbId}` : `/tv/${tmdbId}`;
   const creditsAppend = type === 'tv' ? 'credits,aggregate_credits' : 'credits';
-  const url = `${BASE_URL}${endpoint}?api_key=${apiKey}&language=en-US&append_to_response=${creditsAppend},videos,external_ids,images&include_image_language=id,en,null&include_video_language=en,id,null`;
+  const url = `${BASE_URL}${endpoint}?api_key=${apiKey}&language=en-US&append_to_response=${creditsAppend},videos,external_ids,images,keywords&include_image_language=id,en,null&include_video_language=en,id,null`;
 
   try {
     let res = await fetch(url);
@@ -1536,10 +1536,48 @@ export async function fetchFullMediaItem(
       country,
       director,
       cast,
-      isHentai: isHentaiMedia({ genres, title, originalTitle: origTitle, type: isMovie ? 'movie' : 'series', tmdbId }) ? true : undefined,
-      genres: isHentaiMedia({ genres, title, originalTitle: origTitle, type: isMovie ? 'movie' : 'series', tmdbId }) && !genres.some((g: string) => g.toLowerCase().includes('hentai'))
-        ? ['Hentai', ...genres]
-        : genres,
+      isHentai: (() => {
+        const kwList: any[] = data.keywords?.keywords || data.keywords?.results || [];
+        const isHentaiKw = kwList.some((k: any) =>
+          String(k?.name || '').toLowerCase().includes('hentai') ||
+          k?.id === 198385 ||
+          k?.id === 384581
+        );
+        return (isHentaiKw || isHentaiMedia({ genres, title, originalTitle: origTitle, type: isMovie ? 'movie' : 'series', tmdbId, synopsis: idOverview || enOverview })) ? true : undefined;
+      })(),
+      isEcchi: (() => {
+        const kwList: any[] = data.keywords?.keywords || data.keywords?.results || [];
+        const isEcchiKw = kwList.some((k: any) =>
+          String(k?.name || '').toLowerCase().includes('ecchi') ||
+          String(k?.name || '').toLowerCase().includes('etchi') ||
+          k?.id === 195669 ||
+          k?.id === 285672
+        );
+        return (isEcchiKw || isEcchiMedia({ genres, title, originalTitle: origTitle, type: isMovie ? 'movie' : 'series', tmdbId, synopsis: idOverview || enOverview })) ? true : undefined;
+      })(),
+      genres: (() => {
+        const kwList: any[] = data.keywords?.keywords || data.keywords?.results || [];
+        const isHentaiKw = kwList.some((k: any) =>
+          String(k?.name || '').toLowerCase().includes('hentai') ||
+          k?.id === 198385 ||
+          k?.id === 384581
+        );
+        const isHentai = isHentaiKw || isHentaiMedia({ genres, title, originalTitle: origTitle, type: isMovie ? 'movie' : 'series', tmdbId, synopsis: idOverview || enOverview });
+        if (isHentai && !genres.some((g: string) => g.toLowerCase().includes('hentai'))) {
+          return ['Hentai', ...genres];
+        }
+        const isEcchiKw = kwList.some((k: any) =>
+          String(k?.name || '').toLowerCase().includes('ecchi') ||
+          String(k?.name || '').toLowerCase().includes('etchi') ||
+          k?.id === 195669 ||
+          k?.id === 285672
+        );
+        const isEcchi = isEcchiKw || isEcchiMedia({ genres, title, originalTitle: origTitle, type: isMovie ? 'movie' : 'series', tmdbId, synopsis: idOverview || enOverview });
+        if (isEcchi && !genres.some((g: string) => g.toLowerCase().includes('ecchi'))) {
+          return ['Ecchi', ...genres];
+        }
+        return genres;
+      })(),
       servers: isHentaiMedia({ genres, title, originalTitle: origTitle, type: isMovie ? 'movie' : 'series', tmdbId })
         ? createHentaiServers({ tmdbId, title, originalTitle: origTitle, type: isMovie ? 'movie' : 'anime', isHentai: true }, 1, 1)
         : isMovie

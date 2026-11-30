@@ -41,7 +41,7 @@ import { MOCK_CATALOG } from './data/mockCatalog';
 import { CURATED_HIGHLIGHTS_CATALOG } from './data/curatedHighlightsCatalog';
 import type { MediaItem, Episode } from './types/media';
 import { fetchPopularHeroItems, fetchFullMediaItem, fetchDirectHlsCollection } from './services/tmdb';
-import { formatGenre, getMediaTitle, deduplicateCatalog, ensureDirectHlsServer } from './utils/formatters';
+import { formatGenre, getMediaTitle, deduplicateCatalog, ensureDirectHlsServer, isRestrictedAdultAnime } from './utils/formatters';
 import {
   parseCurrentRoute,
   getMediaWatchUrl,
@@ -95,7 +95,7 @@ const MainContent: React.FC = () => {
   } = useWatchParty();
 
   // User Profile & Admin Verification
-  const { user, isLoading: isAuthLoading } = useAuth();
+  const { user, isLoading: isAuthLoading, openAuthModal } = useAuth();
   const { profile } = useUserProfile();
   const isAdmin = isAdminUser(user, profile as any);
 
@@ -489,6 +489,17 @@ const MainContent: React.FC = () => {
     setIsTheaterMode(false);
     setIsMiniPlayer(false);
     setIsFullscreen(false);
+
+    // 18+ Adult Anime Login Guard (Ecchi & Hentai)
+    if (isRestrictedAdultAnime(media) && !user && !isAuthLoading) {
+      openAuthModal(
+        'signin',
+        language === 'en'
+          ? '18+ Adult Anime (Ecchi & Hentai) requires an active account login.'
+          : 'Anime kategori Ecchi & Hentai (18+) memerlukan login akun terlebih dahulu.'
+      );
+    }
+
     const healedMedia = {
       ...media,
       servers: ensureDirectHlsServer(media.servers, media),
@@ -535,8 +546,12 @@ const MainContent: React.FC = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Back from watching: transition to floating mini player
+  // Back from watching: transition to floating mini player (or close player if unauthenticated adult anime)
   const handleBackFromWatch = () => {
+    if (!user && selectedMedia && isRestrictedAdultAnime(selectedMedia)) {
+      handleClosePlayer();
+      return;
+    }
     setIsMiniPlayer(true);
     setIsTheaterMode(false);
     setIsFullscreen(false);
