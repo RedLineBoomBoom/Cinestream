@@ -64,6 +64,8 @@ export const ADVANCED_GENRES: FilterGenreItem[] = [
   { id: 'drama', tmdbId: 18, nameId: 'Drama', nameEn: 'Drama', icon: '🎭' },
   { id: 'ecchi', tmdbId: 195669, nameId: 'Ecchi (Anime 18+)', nameEn: 'Ecchi (Anime 18+)', icon: '🔞' },
   { id: 'hentai', tmdbId: 198385, nameId: 'Hentai (Anime 18+)', nameEn: 'Hentai (Anime 18+)', icon: '🔞' },
+  { id: 'boys-love', tmdbId: 289844, nameId: 'Boys Love (BL)', nameEn: 'Boys Love (BL)', icon: '💙' },
+  { id: 'girls-love', tmdbId: 280003, nameId: 'Girls Love (GL)', nameEn: 'Girls Love (GL)', icon: '💖' },
   { id: 'family', tmdbId: 10751, nameId: 'Keluarga', nameEn: 'Family', icon: '👨‍👩‍👧‍👦' },
   { id: 'fantasy', tmdbId: 14, nameId: 'Fantasi', nameEn: 'Fantasy', icon: '🧙' },
   { id: 'history', tmdbId: 36, nameId: 'Sejarah', nameEn: 'History', icon: '🏛️' },
@@ -172,6 +174,54 @@ const TMDB_GENRE_NAMES: Record<number, string> = {
   10768: 'War & Politics',
 };
 
+// Verified TMDB keyword IDs for strict Boys Love (BL) & Girls Love (GL) discovery
+const BL_TMDB_KEYWORDS = '289844|365317|384569|353318|328728|328692|320085|312166';
+const GL_TMDB_KEYWORDS = '280003|383699|214564|207469';
+const BL_KEYWORD_ID_SET = new Set([289844, 365317, 384569, 353318, 328728, 328692, 320085, 312166]);
+const GL_KEYWORD_ID_SET = new Set([280003, 383699, 214564, 207469]);
+
+function isBoysLoveGenreLabel(g: string): boolean {
+  const lower = g.toLowerCase().trim();
+  return (
+    lower.includes('boys love') ||
+    lower.includes("boys' love") ||
+    lower.includes("boy's love") ||
+    lower.includes('(bl)') ||
+    lower === 'bl' ||
+    lower.includes('yaoi') ||
+    lower.includes('shounen ai') ||
+    lower.includes('shounen-ai')
+  );
+}
+
+function isGirlsLoveGenreLabel(g: string): boolean {
+  const lower = g.toLowerCase().trim();
+  return (
+    lower.includes('girls love') ||
+    lower.includes("girls' love") ||
+    lower.includes("girl's love") ||
+    lower.includes('(gl)') ||
+    lower === 'gl' ||
+    lower.includes('yuri') ||
+    lower.includes('shoujo ai') ||
+    lower.includes('shoujo-ai')
+  );
+}
+
+function isBoysLoveMedia(item: Pick<MediaItem, 'genres' | 'synopsis' | 'title'>): boolean {
+  const genres = (item.genres || []).map((g) => g.toLowerCase());
+  if (genres.some((g) => isBoysLoveGenreLabel(g))) return true;
+  const syn = (item.synopsis || '').toLowerCase();
+  return /\b(boys['’]?\s*love|yaoi|shounen[\s-]ai)\b/i.test(syn);
+}
+
+function isGirlsLoveMedia(item: Pick<MediaItem, 'genres' | 'synopsis' | 'title'>): boolean {
+  const genres = (item.genres || []).map((g) => g.toLowerCase());
+  if (genres.some((g) => isGirlsLoveGenreLabel(g))) return true;
+  const syn = (item.synopsis || '').toLowerCase();
+  return /\b(girls['’]?\s*love|yuri|shoujo[\s-]ai)\b/i.test(syn);
+}
+
 /**
  * Filter local catalog with criteria
  */
@@ -183,6 +233,9 @@ function filterLocalCatalog(items: MediaItem[], criteria: AdvancedFilterCriteria
   const isEcchiRequested =
     criteria.mediaType === 'anime-ecchi' ||
     (criteria.genres || []).some((g) => g.toLowerCase().includes('ecchi') || g.toLowerCase().includes('etchi'));
+
+  const isBoysLoveRequested = (criteria.genres || []).some((g) => isBoysLoveGenreLabel(g));
+  const isGirlsLoveRequested = (criteria.genres || []).some((g) => isGirlsLoveGenreLabel(g));
 
   return items.filter((item) => {
     // 0. Strict 18+ Anime Category Guards (eliminate any non-hentai or non-ecchi media)
@@ -197,6 +250,13 @@ function filterLocalCatalog(items: MediaItem[], criteria: AdvancedFilterCriteria
         genres.some((g) => g.includes('ecchi') || g.includes('etchi')) ||
         (item.synopsis || '').toLowerCase().includes('ecchi');
       if (!isEcchi) return false;
+    }
+
+    // 0b. Strict Boys Love & Girls Love Category Guards
+    if (isBoysLoveRequested || isGirlsLoveRequested) {
+      const matchBl = isBoysLoveRequested && isBoysLoveMedia(item);
+      const matchGl = isGirlsLoveRequested && isGirlsLoveMedia(item);
+      if (!matchBl && !matchGl) return false;
     }
 
     // 1. Keyword query
@@ -257,6 +317,14 @@ function filterLocalCatalog(items: MediaItem[], criteria: AdvancedFilterCriteria
         // Ecchi filter
         if (lowerSel.includes('ecchi') || lowerSel.includes('etchi')) {
           return itemGenres.some((g) => g.includes('ecchi') || g.includes('etchi')) || (item.synopsis || '').toLowerCase().includes('ecchi');
+        }
+        // Boys Love (BL) filter
+        if (isBoysLoveGenreLabel(lowerSel)) {
+          return isBoysLoveMedia(item);
+        }
+        // Girls Love (GL) filter
+        if (isGirlsLoveGenreLabel(lowerSel)) {
+          return isGirlsLoveMedia(item);
         }
         // General genres
         const genreDef = ADVANCED_GENRES.find(
@@ -365,13 +433,27 @@ export async function searchAdvanced(
     criteria.mediaType === 'anime-hentai' ||
     criteria.genres.some((g) => g.toLowerCase().includes('hentai'));
 
+  // Check if Boys Love (BL) or Girls Love (GL) filter is explicitly requested
+  const isBoysLoveRequested = criteria.genres.some((g) => isBoysLoveGenreLabel(g));
+  const isGirlsLoveRequested = criteria.genres.some((g) => isGirlsLoveGenreLabel(g));
+  const blGlKeywordExpr =
+    isBoysLoveRequested && isGirlsLoveRequested
+      ? `${BL_TMDB_KEYWORDS}|${GL_TMDB_KEYWORDS}`
+      : isBoysLoveRequested
+      ? BL_TMDB_KEYWORDS
+      : isGirlsLoveRequested
+      ? GL_TMDB_KEYWORDS
+      : '';
+
   // Convert selected genre names to TMDB genre IDs
   const genreIds: number[] = [];
   for (const gName of criteria.genres) {
     if (
       gName.toLowerCase().includes('ecchi') ||
       gName.toLowerCase().includes('etchi') ||
-      gName.toLowerCase().includes('hentai')
+      gName.toLowerCase().includes('hentai') ||
+      isBoysLoveGenreLabel(gName) ||
+      isGirlsLoveGenreLabel(gName)
     ) {
       continue;
     }
@@ -379,7 +461,7 @@ export async function searchAdvanced(
       (ag) => ag.nameEn.toLowerCase() === gName.toLowerCase() || ag.nameId.toLowerCase() === gName.toLowerCase()
     );
     if (found) {
-      if (found.id !== 'ecchi' && found.id !== 'hentai') {
+      if (found.id !== 'ecchi' && found.id !== 'hentai' && found.id !== 'boys-love' && found.id !== 'girls-love') {
         genreIds.push(found.tmdbId);
       }
     } else {
@@ -439,7 +521,8 @@ export async function searchAdvanced(
     criteria.mediaType === 'all' ||
     criteria.mediaType === 'movie' ||
     criteria.mediaType === 'anime-ecchi' ||
-    criteria.mediaType === 'anime-hentai';
+    criteria.mediaType === 'anime-hentai' ||
+    ((isBoysLoveRequested || isGirlsLoveRequested) && criteria.mediaType === 'anime');
   const shouldQueryTv =
     criteria.mediaType === 'all' ||
     criteria.mediaType === 'series' ||
@@ -488,9 +571,15 @@ export async function searchAdvanced(
           movieUrl += `&include_adult=true&with_genres=${withGenres || '16'}&with_original_language=ja&with_keywords=198385|384581`;
         } else if (isEcchiRequested) {
           movieUrl += `&with_genres=${withGenres || '16'}&with_original_language=ja&with_keywords=195669|285672`;
+        } else if (criteria.mediaType === 'anime') {
+          movieUrl += `&with_genres=${withGenres ? `16,${withGenres}` : '16'}&with_original_language=ja`;
+          if (withCountries) movieUrl += `&with_origin_country=${withCountries}`;
         } else {
           if (withGenres) movieUrl += `&with_genres=${withGenres}`;
           if (withCountries) movieUrl += `&with_origin_country=${withCountries}`;
+        }
+        if (blGlKeywordExpr && !isHentaiRequested && !isEcchiRequested) {
+          movieUrl += `&with_keywords=${encodeURIComponent(blGlKeywordExpr)}`;
         }
         if (movieYearParam) movieUrl += movieYearParam;
         if (ratingParam) movieUrl += ratingParam;
@@ -536,6 +625,7 @@ export async function searchAdvanced(
         if (!isEcchiRequested && !isHentaiRequested) {
           if (withGenres && criteria.mediaType !== 'anime') tvUrl += `&with_genres=${withGenres}`;
           if (withCountries && criteria.mediaType !== 'drama') tvUrl += `&with_origin_country=${withCountries}`;
+          if (blGlKeywordExpr) tvUrl += `&with_keywords=${encodeURIComponent(blGlKeywordExpr)}`;
         }
         if (tvYearParam) tvUrl += tvYearParam;
         if (ratingParam) tvUrl += ratingParam;
@@ -605,6 +695,35 @@ export async function searchAdvanced(
       );
     }
 
+    // When user types a text query AND selected Boys Love / Girls Love, verify TMDB keywords strictly
+    const queryKeywordMatchMap = new Map<string, { isBl: boolean; isGl: boolean }>();
+    if (criteria.query && criteria.query.trim() && (isBoysLoveRequested || isGirlsLoveRequested)) {
+      const candidatesToVerify: Array<{ id: number; kind: 'movie' | 'tv' }> = [];
+      for (const res of primaryResponses) {
+        for (const item of res.results || []) {
+          if (!item?.id) continue;
+          const kind: 'movie' | 'tv' =
+            res.type === 'tv' || item.media_type === 'tv' || !!item.first_air_date ? 'tv' : 'movie';
+          if (!candidatesToVerify.some((c) => c.id === item.id && c.kind === kind)) {
+            candidatesToVerify.push({ id: item.id, kind });
+          }
+        }
+      }
+      await Promise.allSettled(
+        candidatesToVerify.slice(0, 20).map(async ({ id, kind }) => {
+          try {
+            const kwRes = await fetch(`${BASE_URL}/${kind}/${id}/keywords?api_key=${apiKey}`);
+            if (!kwRes.ok) return;
+            const kwData = await kwRes.json();
+            const kwList: Array<{ id: number; name: string }> = kwData.results || kwData.keywords || [];
+            const isBl = kwList.some((k) => BL_KEYWORD_ID_SET.has(k.id) || isBoysLoveGenreLabel(k.name));
+            const isGl = kwList.some((k) => GL_KEYWORD_ID_SET.has(k.id) || isGirlsLoveGenreLabel(k.name));
+            queryKeywordMatchMap.set(`${kind}-${id}`, { isBl, isGl });
+          } catch {}
+        })
+      );
+    }
+
     const currentYear = new Date().getFullYear();
     let totalRawFetched = 0;
     for (const res of primaryResponses) {
@@ -613,6 +732,12 @@ export async function searchAdvanced(
 
       for (const item of results) {
         const isTv = res.type === 'tv' || item.media_type === 'tv' || !!item.first_air_date;
+        if (criteria.query && criteria.query.trim() && (isBoysLoveRequested || isGirlsLoveRequested)) {
+          const kwMatch = queryKeywordMatchMap.get(`${isTv ? 'tv' : 'movie'}-${item.id}`);
+          const okBl = isBoysLoveRequested && kwMatch?.isBl;
+          const okGl = isGirlsLoveRequested && kwMatch?.isGl;
+          if (!okBl && !okGl) continue;
+        }
         const origTitle = ((isTv ? item.original_name : item.original_title) || '').trim();
         const enTitle = ((isTv ? item.name : item.title) || '').trim();
 
@@ -794,11 +919,30 @@ export async function searchAdvanced(
           )
         );
 
-        const itemGenres = isItemHentai
+        const baseGenres = isItemHentai
           ? (genres.some((g: string) => g.toLowerCase().includes('hentai')) ? genres : ['Hentai', ...genres])
           : isItemEcchi
           ? (genres.some((g: string) => g.toLowerCase().includes('ecchi')) ? genres : ['Ecchi', ...genres])
           : (genres.length > 0 ? genres : ['Cinema']);
+
+        const itemGenres = [...baseGenres];
+        const kwMatch = queryKeywordMatchMap.get(`${isTv ? 'tv' : 'movie'}-${item.id}`);
+        const tagAsBl =
+          (isBoysLoveRequested && !isGirlsLoveRequested) ||
+          (isBoysLoveRequested && kwMatch?.isBl);
+        const tagAsGl =
+          (isGirlsLoveRequested && !isBoysLoveRequested) ||
+          (isGirlsLoveRequested && kwMatch?.isGl);
+
+        if (tagAsBl && !itemGenres.some((g) => isBoysLoveGenreLabel(g))) {
+          itemGenres.unshift('Boys Love (BL)');
+        }
+        if (tagAsGl && !itemGenres.some((g) => isGirlsLoveGenreLabel(g))) {
+          itemGenres.unshift('Girls Love (GL)');
+        }
+        if (isBoysLoveRequested && isGirlsLoveRequested && !tagAsBl && !tagAsGl) {
+          itemGenres.unshift('Boys Love (BL)', 'Girls Love (GL)');
+        }
 
         const aniListId = isItemHentai ? getCachedAniListId(item.id, title) : undefined;
 
@@ -904,14 +1048,21 @@ export async function searchAdvanced(
     }
   }
 
-  // Strictly enforce category purity for 18+ Hentai and Ecchi filters
+  // Strictly enforce category purity for 18+ Hentai, Ecchi, Boys Love, and Girls Love filters
   let filteredDeduplicated = deduplicated;
   if (isHentaiRequested) {
-    filteredDeduplicated = deduplicated.filter((item) => isHentaiMedia(item));
+    filteredDeduplicated = filteredDeduplicated.filter((item) => isHentaiMedia(item));
   } else if (isEcchiRequested) {
-    filteredDeduplicated = deduplicated.filter((item) => {
+    filteredDeduplicated = filteredDeduplicated.filter((item) => {
       const g = (item.genres || []).map((x) => x.toLowerCase());
       return item.isEcchi || g.some((x) => x.includes('ecchi') || x.includes('etchi')) || (item.synopsis || '').toLowerCase().includes('ecchi');
+    });
+  }
+  if (isBoysLoveRequested || isGirlsLoveRequested) {
+    filteredDeduplicated = filteredDeduplicated.filter((item) => {
+      const matchBl = isBoysLoveRequested && isBoysLoveMedia(item);
+      const matchGl = isGirlsLoveRequested && isGirlsLoveMedia(item);
+      return matchBl || matchGl;
     });
   }
 
