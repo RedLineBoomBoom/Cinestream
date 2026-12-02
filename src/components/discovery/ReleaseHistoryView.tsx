@@ -32,12 +32,41 @@ const RELEASE_HISTORY_DATA: ReleaseVersionEntry[] = [
         category: 'NEW',
         items: [
           {
-            titleId: 'Tab Halaman Networks (32 Platform Streaming & Jaringan TV)',
-            titleEn: 'Dedicated Networks Tab (32 Streaming Platforms & Broadcasters)',
+            titleId: 'Tab Halaman Networks (32 Platform Streaming Resmi & Jaringan TV)',
+            titleEn: 'Dedicated Networks Tab (32 Official Streaming Platforms & Broadcasters)',
             descId:
-              'Hadir halaman khusus Networks di bilah navigasi utama dengan tampilan kartu Netflix, HBO, Prime Video, Disney+, Apple TV+, Crunchyroll, bilibili, tvN, SBS, TV Tokyo, iQIYI, Tencent Video, dan 20+ jaringan dunia lainnya. Klik platform mana saja untuk menelusuri film, series, dan anime beserta filter genre, tahun, rating, tipe tayangan, dan pengurutan otomatis.',
+              'Hadir halaman khusus Networks di bilah navigasi utama menggunakan logo resmi asli TMDB untuk Netflix, HBO Max, Prime Video, Disney+, Apple TV+, Crunchyroll, bilibili, tvN, SBS, TV Tokyo, iQIYI, Tencent Video, dan 20+ jaringan dunia lainnya. Dilengkapi filter tipe tayangan (Film, Series, Anime), genre, tahun, rating, pencarian judul instan, serta tombol pindah platform yang rapi.',
             descEn:
-              'Added a dedicated Networks hub in the main navigation bar featuring Netflix, HBO, Prime Video, Disney+, Apple TV+, Crunchyroll, bilibili, tvN, SBS, TV Tokyo, iQIYI, Tencent Video, and 20+ global broadcasters. Click any platform to browse, sort, and filter its movies, TV series, and anime.',
+              'Added a dedicated Networks hub in the main navigation bar featuring genuine official TMDB brand logos for Netflix, HBO Max, Prime Video, Disney+, Apple TV+, Crunchyroll, bilibili, tvN, SBS, TV Tokyo, iQIYI, Tencent Video, and 20+ global broadcasters with media type, genre, year, rating, and sorting controls.',
+          },
+          {
+            titleId: 'Kategori Khusus Genre Boys Love (BL) & Girls Love (GL)',
+            titleEn: 'Dedicated Boys Love (BL) & Girls Love (GL) Discovery Categories',
+            descId:
+              'Menambahkan genre khusus Boys Love (BL) dan Girls Love (GL) lengkap dengan preset 1-klik di Pencarian Lanjutan, terhubung langsung dengan penyaringan keyword resmi TMDB sehingga hanya menampilkan film, series/drama, dan anime BL atau GL.',
+            descEn:
+              'Added dedicated Boys Love (BL) and Girls Love (GL) categories and 1-click presets inside Advanced Search powered by verified TMDB keyword filtering to strictly surface BL & GL films, series, and anime.',
+          },
+        ],
+      },
+      {
+        category: 'FIXED',
+        items: [
+          {
+            titleId: 'Judul & Poster Karya Tetap Original Saat Mengganti Bahasa',
+            titleEn: 'Immutable Original Titles & Posters Across Language Switches',
+            descId:
+              'Memperbaiki seluruh halaman penjelajahan dan pemutar agar judul film/series/anime serta posternya tidak ikut diterjemahkan atau berubah saat mengganti bahasa antarmuka (ID ↔ EN), sementara sinopsis tetap menyesuaikan bahasa aktif.',
+            descEn:
+              'Locked canonical original/international titles and posters across all discovery feeds and player views when switching UI languages (ID ↔ EN), keeping synopses localized.',
+          },
+          {
+            titleId: 'Tampilan Tombol Pindah Cepat Platform di Halaman Networks',
+            titleEn: 'Responsive Wrapping for Quick Platform Switcher Chips',
+            descId:
+              'Memperbaiki baris tombol pindah cepat antar-platform di header Networks dengan layout wrap penuh serta pemilih dropdown seluruh 32 platform agar tidak ada label platform yang terpotong.',
+            descEn:
+              'Fixed quick platform switcher chips in the Networks header using full wrapping plus a direct 32-platform selector dropdown so labels never clip horizontally.',
           },
         ],
       },

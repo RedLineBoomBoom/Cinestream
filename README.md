@@ -1,8 +1,8 @@
-# 🎬 CINESTREAM NOVA • [OFFICIAL FULL RELEASE v1.6.3]
+# 🎬 CINESTREAM NOVA • [OFFICIAL FULL RELEASE v1.6.5]
 
 <div align="center">
 
-![CINESTREAM NOVA](https://img.shields.io/badge/CINESTREAM-FULL_RELEASE_v1.6.3-E50914?style=for-the-badge&logo=netflix&logoColor=white)
+![CINESTREAM NOVA](https://img.shields.io/badge/CINESTREAM-FULL_RELEASE_v1.6.5-E50914?style=for-the-badge&logo=netflix&logoColor=white)
 ![React 19](https://img.shields.io/badge/React-19.2.8-61DAFB?style=for-the-badge&logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-8.2.2-646CFF?style=for-the-badge&logo=vite&logoColor=white)
@@ -15,81 +15,80 @@
 </div>
 
 <p align="center">
-  <b>Cinestream Nova</b> is an ultra-modern, high-performance streaming web application & native Android app built with React 19, TypeScript, Vite, Tailwind CSS, Lucide Icons, Capacitor, and Supabase. Engineered to deliver an uncompromising cinema & series streaming experience with zero intrusive popups, seamless automated multi-server failovers, real-time Danmaku bullet comments, and serverless P2P Watch Party rooms.
+  <b>Cinestream Nova</b> is an ultra-modern, high-performance streaming web application & native Android app built with React 19, TypeScript, Vite, Tailwind CSS, Lucide Icons, Capacitor, and Supabase. Engineered to deliver an uncompromising cinema, series & anime streaming experience with zero intrusive popups, multi-server failover, 32+ official streaming network hubs, strict cloud account isolation, real-time Danmaku comments, and serverless P2P Watch Party rooms.
 </p>
 
 ---
 
-## 🌟 Major Release: v1.6.3 (Latest Full Release)
+## 🌟 Major Release: v1.6.5 (Latest Full Release — December 2, 2026)
 
-> **Cinestream v1.6.3** introduces **Server 6 (Vidora Anime Hub)** with authentic original Japanese audio, comprehensive **Server 2 (AutoEmbed Ultra)** subtitle persistence and anti-reset synchronization, the monumental **Grand Crimson & Obsidian Cinema Visual Architecture**, and full **APK v1.6.3 multi-device synchronization**.
+> **Cinestream v1.6.5** introduces the brand-new **Networks Discovery Tab** featuring **32 official streaming platforms & broadcasters**, dedicated **Boys Love (BL)** and **Girls Love (GL)** strict discovery categories inside Advanced Search, **immutable original titles & posters** across UI language switches, and **APK v1.6.5** binary synchronization.
 
----
+### 🚀 What's New in v1.6.5
 
-### 🚀 Key Highlights & New Capabilities in v1.6.3:
+#### 1. 📺 Dedicated `Networks` Discovery Tab (32 Official Platforms)
+- **Complete 32-Platform Directory**: Browse curated tiles using **genuine official TMDB brand logos** for:
+  - **Global & Western**: Netflix, HBO Max, Prime Video, Disney+, Apple TV+, NBC, Paramount+, BBC, FOX, Peacock, CBS, YouTube, Showtime, STARZ, Sky, Channel 4.
+  - **Anime & Animation**: Crunchyroll, bilibili, TV Tokyo, Fuji TV, Cartoon Network.
+  - **Korean Networks (K-Drama)**: tvN, SBS, MBC, KBS, JTBC, TVING, Wavve.
+  - **Asian / Chinese Hubs**: Tencent Video, iQIYI, Youku, Mango TV.
+- **Unified Multi-Format Discovery**: Queries both TMDB TV Networks (`with_networks`) and Watch Providers (`with_watch_providers`) so each platform surfaces **Movies, TV Series, and Anime** released on it.
+- **Granular Platform Sorting & Filtering**: Filter each network's library by Media Type (`All`, `Movies`, `TV Series`, `Anime`), Genre, Release Year, Minimum Rating (`★ 6.0+` to `★ 8.5+`), live title search, and sort by Popularity, Latest Release, Highest Rating, or Title (`A-Z`), with **Load More** pagination.
+- **Responsive Quick Platform Switcher**: Wrapped quick-switch chips and an all-32 platform dropdown selector in the platform header prevent horizontal label clipping on any viewport.
 
-#### 1. 🇯🇵 Server 6 • Vidora Anime Hub (Authentic Japanese Audio Default)
-- **Dedicated Anime Streaming Engine**: Integrates Server 6 (Vidora Anime Hub), automatically prioritized as the default primary player for all Anime titles.
-- **Original Japanese Dubbing**: Prioritizes authentic original Japanese voice acting (preventing unwanted English or foreign audio dubs), paired with complete, responsive multi-language subtitles.
-- **Smart Failover Resilience**: Intelligently falls back to secondary anime-capable mirrors if needed without losing episode progression.
+#### 2. 💙💖 Dedicated `Boys Love (BL)` & `Girls Love (GL)` Categories
+- **Strict Genre & 1-Click Presets**: Added `💙 Boys Love (BL)` and `💖 Girls Love (GL)` filters and quick presets in **Advanced Search** (`/advanced-search`).
+- **Verified TMDB Keyword Enforcement**: Filters `/discover/movie` and `/discover/tv` (plus keyword-verified `/search/multi` checks) strictly using verified TMDB BL/GL/Yaoi/Yuri/Shoujo-ai keyword sets and local catalog guards so **only** genuine BL and GL movies, series, and anime are displayed.
 
-#### 2. 🇮🇩 Server 2 • AutoEmbed Ultra Subtitle Fix & Anti-Reset Guard
-- **ISO 639-2 3-Letter Code Standardization (`ind`)**: Normalizes subtitle language signals to the standard 3-letter format (`ind` for Indonesian, `eng` for English), resolving previous dropdown element mismatches where choices defaulted back to English.
-- **Sync Timer Override Suppression**: Automatically halts postMessage background synchronization timers as soon as the user selects a subtitle, guaranteeing choices **never get forcibly overwritten or reverted during playback**.
-- **Persistent `STORAGE_SET` Synchronization**: Actively captures subtitle selection events from Server 2's iframe and persists them to `localStorage`, preserving preferences across movies, series, and episode changes.
-- **Clean URL Parameter Matrix**: Sanitizes embed query strings, eliminating parameter bloat that previously triggered HTTP 400 `{"error":"bad path"}` on backend player endpoints.
-
-#### 3. 🛡️ Smart Embed Scroll-Through Guard
-- **Anti Mouse/Trackpad Pointer Trap**: Eliminates wheel and trackpad scroll-trapping over third-party iframe embed players (Servers 1 through 6) during vertical page navigation.
-- **Dynamic Pointer-Events Passthrough**: Temporarily activates a transparent passthrough layer while the page is actively scrolling, immediately restoring full interactive control once movement stops.
-
-#### 4. 👑 Critics' Choice Masterpiece Vault (★ 8.0+)
-- **Interactive 2-Zone Homepage Showcase**: A curated homepage showcase presenting the 5 highest-rated cinematic masterpieces (★ 8.0 and above) from the TMDB catalog.
-- **Guaranteed 0% Duplicate Titles**: Smart title exclusion filtering ensures complete distinction with zero overlap against the Top 10 Global Podium.
-
-#### 5. 🏆 Monumental Top 10 Global Podium with Mouse Drag & Touch Gestures
-- **Colossal 3D Metallic Gold Numerals**: Displays the day's top 10 trending movies and series alongside monumental 3D metallic numerals standing next to poster cards.
-- **Click-and-Drag Mouse & Touch Swiping**: Full support for click-and-drag scrubbing on PC desktops and smooth horizontal flick gestures on mobile touchscreens.
-- **Two-Digit Rank 10 Glyph Optimization**: Expanded typographic glyph padding ensures the two-digit numeral `10` is never cut off on any viewport.
-
-#### 6. 🎨 Grand Crimson & Obsidian Cinema Architecture
-- **Obsidian Noir Canvas (`#07080c`)**: Deep, distraction-free cinematic backdrop enhanced with layered atmospheric ambient glows.
-- **Signature Crimson Red Accents (`#E50914`)**: Vibrant red accents across primary action buttons, playback scrubbers, and live status badges.
-- **Prestigious Editorial Typography**: Harmonic blend of *Bebas Neue*, *Playfair Display*, and *Plus Jakarta Sans*.
-- **Symmetric Centered Floating Capsule Navbar**: Glassmorphic header capsule positioned symmetrically in the screen center without redundant search triggers.
-- **Centered One-by-One Mobile Carousels**: *Continue Watching* and *Critics' Choice* cards on smartphones snap cleanly to center viewports without cut-off borders.
-
-#### 7. 📱 APK v1.6.3 Binary Synchronization & In-App Upgrade Pipeline
-- **Official `Cinestream-v1.6.3.apk` Release**: Packaged and synchronized standalone Android APK binary in both the public root and edge distribution networks.
-- **Real-Time Edge Version Watchdog (`version.json`)**: Android APK and PWA clients automatically detect version `1.6.3` availability and deliver an instant 1-tap download prompt.
+#### 3. 🌐 Immutable Original Titles & Posters Across Languages
+- **Zero Unwanted Title Translation**: Switching website UI language (`ID` ↔ `EN`) no longer rewrites foreign movie/series/anime titles into Indonesian translations (e.g., *The Lord of the Rings: The Rings of Power* stays original rather than becoming *Cincin Kekuasaan*) or swaps foreign posters to Indonesian-localized posters.
+- **Localized Synopses Kept Intact**: Indonesian titles retain their authentic Indonesian titles, while synopses and interface controls continue adapting seamlessly to `ID` or `EN`.
 
 ---
 
-## 🌟 Previous Releases & Changelog
+## 🛡️ Previous Release: v1.6.4 (November 30, 2026) — Auth, Account Isolation & Guest Lock
+
+#### 1. 🔒 Per-User Cloud Data Isolation & Profile Metadata Integrity
+- **User-Scoped Watchlist & History**: Scoped all local persistence (`cinestream_watchlist_<userId>`) and Supabase sync states strictly to the authenticated user ID, completely preventing watchlist, watch history, continue watching, or watched status from bleeding between users or admin accounts on shared devices.
+- **Signup Avatar & Palette Preservation**: Preserved user-chosen `avatar_type`, `emoji`, `initials`, and `theme_palette` from Supabase signup metadata without falling back to default popcorn icons.
+
+#### 2. 👤 Clean & Locked Guest Mode
+- **No Auto-Generated Guest Identities**: Unauthenticated visitors strictly appear as clean **Guest / Tamu** with no random generated persona names (`VELOXSTREAMER #...`) or `@username` handles.
+- **Guest Edit Lock**: Hid profile customization controls (pencil edit button, Shuffle button, Share card actions, and Customize Avatar tab) and guarded context/modal mutations for unauthenticated users.
+
+#### 3. 🔐 Security, Username Rules & Access Controls
+- **Real-Time Username Validation & Admin Keyword Protection**: Live debounced uniqueness checking against Supabase `profiles`, preventing duplicate handles and reserving `admin` keywords exclusively for verified administrators.
+- **Unlimited Admin Username Changes**: Verified admins bypass the 30-day username change cooldown, while standard members retain monthly cooldown protection.
+- **Mandatory Login Gate for 18+ Adult Anime**: Opening Ecchi or Hentai anime pages requires active authentication; dismissing the sign-in modal cleanly exits back to the homepage (`/`).
+- **Email Confirmation Workflow & Auth UI Polish**: Added an interactive *"Check Your Inbox"* email verification screen with resend cooldown timers and clear messaging for Supabase mail rate limits, plus aligned registration fields and interactive Terms of Service / Privacy Policy links.
+
+---
+
+## 📜 Earlier Releases & Changelog
+
+### Version v1.6.3 (November 28, 2026)
+- **🇯🇵 Server 6 • Vidora Anime Hub**: Dedicated anime streaming route prioritizing authentic Japanese voice tracks and responsive multi-language subtitles.
+- **🇮🇩 Server 2 • AutoEmbed Ultra Subtitle Persistence**: Standardized Indonesian ISO code (`ind`), added sync-timer suppression after manual subtitle selection, persisted `STORAGE_SET` preferences, and sanitized embed URLs.
+- **🛡️ Smart Embed Scroll-Through Guard**: Eliminated mouse-wheel and trackpad scroll trapping over third-party iframe embeds (`S1`–`S6`).
+- **👑 Critics' Choice Masterpiece Vault (`★ 8.0+`)**: 2-zone interactive homepage showcase highlighting 5 top-rated masterpieces with 0% overlap against the Top 10 Global Podium.
+- **🏆 Monumental Top 10 Global Podium**: 3D metallic gold rank numerals with mouse click-and-drag, touch swipe gestures, and widened glyph spacing for double-digit rank `10`.
+- **🎨 Grand Crimson & Obsidian Cinema Architecture**: `#07080c` Obsidian Noir canvas, `#E50914` Crimson accents, Bebas Neue + Playfair Display typography, symmetric centered glass capsule navbar, and centered mobile carousels.
 
 ### Version v1.6.2 (October 3, 2026)
-- **Split-Part Season Normalization & H+1 WIB Airing Gate**: Standardized Season & Part labels for multi-part releases (such as *Money Heist*, *Lupin*) alongside accurate Western Indonesian Time (WIB) broadcast countdowns.
-- **Cinema-Grade Center Play/Pause Ripple**: Glassmorphic center play/pause badge with outward radiating aura ripples upon player clicks on desktop browsers.
-- **Persistent Fullscreen Across Episode Transitions**: Advancing to next or previous series episodes now seamlessly retains fullscreen mode without collapsing to standard viewports.
-- **Server 5 Upgraded to High-Speed VidLink Pro**: Faster stream initialization and enhanced Indonesian subtitle reliability.
+- **Split-Part Season Normalization & H+1 WIB Airing Gate**: Standardized Season & Part labels alongside Western Indonesian Time (WIB) countdowns.
+- **Cinema-Grade Center Play/Pause Ripple & Persistent Fullscreen**: Preserved fullscreen cleanly across episode transitions with smooth play/pause ripple indicators.
+- **Server 5 Upgraded to VidLink Pro**: Faster initialization and enhanced Indonesian subtitle reliability.
 
 ### Version v1.6.0 (September 30, 2026)
-- **Hardware Audio Booster up to 300% & Dialogue Clarity**: Built-in Web Audio API Dynamics Compressor and gain booster enabling volume amplification up to 300% alongside a Dialogue Clarity mode for crisp vocal frequencies.
-- **Real-Time Timed Danmaku Floating Comments**: Viewers can post and toggle timestamp-synchronized floating bullet comments across the video canvas with anti-collision lane scheduling.
-- **Sleep Timer & End-of-Episode Pause**: Dedicated Sleep Timer (15m, 30m, 45m, 60m, or End of Episode) that automatically pauses playback cleanly.
-- **Cinemascope Widescreen 1080p & 4K Resolution Mapping**: Accurately maps widescreen cropped cinema dimensions (such as 1920×800, 1920×804, and 3840×1600) to 1080p FHD and 4K UHD in the quality menu.
-- **Mobile Touch Controls & Double-Tap Fullscreen**: Double-tapping the player on mobile devices toggles fullscreen, while single taps smoothly reveal controls without accidental pauses.
+- **Hardware Audio Booster (up to 300%) & Dialogue Clarity**: Web Audio API Dynamics Compressor & GainNode vocal enhancement.
+- **Real-Time Timed Danmaku Floating Comments**: Timestamp-synchronized floating bullet comments with anti-collision lane scheduling.
+- **Sleep Timer & Cinemascope Resolution Mapping**: Timed pause controls (`15m`–`60m` or End of Episode) and accurate `1080p`/`4K` detection for ultrawide `21:9` aspect ratios.
+- **Mobile Double-Tap Fullscreen & Touch Controls**: Refined touch ergonomics without accidental play/pause toggles.
 
-### Version v1.5.1 (September 24, 2026)
-- **Universal Server 0 Direct HLS Guarantee**: Automatic synthesis of Server 0 across all movie, series, and watch party routes.
-- **Multi-Device Instant Sync Watchdog**: Background version polling every 25 seconds for automated cache-busting and update deployment.
-
-### Version v1.5.0 (September 18, 2026)
-- **Server 0 Direct HTML5 HLS Engine**: Raw `.m3u8` master playback natively in the HTML5 video element (100% ad-free without third-party iframe overlays).
-- **Dual-Buffer Memory Architecture**: 60s–120s forward buffer pool + 90s back-buffer for instantaneous reverse scrubbing (rewind 10s at 0ms latency).
-- **Self-Healing Buffer Watchdog**: Automated `BUFFER_STALLED_ERROR` detection and playhead micro-nudging (`+0.1s`).
-- **Native Android AdBlocker (AdGuard Engine)**: Network-level interception (`shouldInterceptRequest`) suppressing video ad networks and gambling domains across all Android APK webviews.
-- **Serverless P2P Watch Party (WebRTC)**: Real-time synchronized playback, live chat, and floating emoji reactions powered by WebRTC.
+### Version v1.5.0 – v1.5.1 (September 18–24, 2026)
+- **Server 0 Direct HTML5 HLS Engine**: Ad-free `.m3u8` native streaming with dual-buffer memory pool, self-healing buffer watchdog, and universal multi-device update polling (`version.json`).
+- **Native Android AdBlocker (AdGuard Engine)**: WebView-level `shouldInterceptRequest` ad/popup suppression inside the Android APK.
+- **Serverless P2P Watch Party (WebRTC)**: Synchronized multi-viewer playback, live chat, and emoji reactions powered by PeerJS & Supabase Realtime.
 
 ---
 
@@ -139,10 +138,10 @@ Enjoy full playback navigation directly from your physical keyboard:
 - **Audio Processing**: Web Audio API (*DynamicsCompressorNode*, *GainNode*)
 - **Iconography**: [Lucide React](https://lucide.dev/)
 - **P2P Networking**: [PeerJS](https://peerjs.com/) (WebRTC Data & Media Channels)
-- **Backend & Cloud Sync**: [Supabase](https://supabase.com/) (PostgreSQL & Realtime)
+- **Backend & Cloud Sync**: [Supabase](https://supabase.com/) (PostgreSQL, Auth & Realtime)
 - **Mobile Packaging**: [Capacitor 8](https://capacitorjs.com/) + Custom Native Java AdBlocker
 - **PWA Service Worker**: [Vite PWA Plugin](https://vite-pwa-org.netlify.app/) (Workbox Caching Engine)
-- **Metadata Discovery**: TMDB API, TVMaze, OMDb
+- **Metadata Discovery**: TMDB API (Discover, Networks, Watch Providers & Keywords), TVMaze, OMDb
 - **Hosting & Edge Delivery**: [Vercel](https://vercel.com/) Edge Network
 
 ---
@@ -151,7 +150,7 @@ Enjoy full playback navigation directly from your physical keyboard:
 
 The official Cinestream Nova standalone application for Android smartphones, tablets, and Smart TVs is available at:
 - **Download Hub**: [cinestream-nova.vercel.app/app](https://cinestream-nova.vercel.app/app)
-- **Direct Download v1.6.3**: [Cinestream-v1.6.3.apk](https://cinestream-nova.vercel.app/Cinestream-v1.6.3.apk)
+- **Direct Download v1.6.5**: [Cinestream-v1.6.5.apk](https://cinestream-nova.vercel.app/Cinestream-v1.6.5.apk)
 - **Canonical Download**: [Cinestream.apk](https://cinestream-nova.vercel.app/Cinestream.apk)
 
 ---
