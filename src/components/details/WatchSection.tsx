@@ -78,6 +78,7 @@ interface WatchSectionProps {
   media: MediaItem;
   resumeTime?: number;
   resumeEpisodeId?: string;
+  resumeSeq?: number;
   onBack: () => void;
   onExitToHome?: () => void;
   onPlayMedia: (media: MediaItem) => void;
@@ -95,6 +96,7 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
   media: propMedia,
   resumeTime,
   resumeEpisodeId,
+  resumeSeq,
   onBack,
   onExitToHome,
   onPlayMedia,
@@ -236,6 +238,53 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
     };
   }, [propMedia.id, propMedia.type, propMedia.tmdbId]);
 
+  const parseEpisodeCoords = (epId?: string): { seasonNumber?: number; episodeNumber?: number } => {
+    if (!epId) return {};
+    const m = epId.match(/s(\d+)[-_eE]+(\d+)/i) || epId.match(/(\d+)x(\d+)/i);
+    if (!m) return {};
+    return { seasonNumber: parseInt(m[1], 10), episodeNumber: parseInt(m[2], 10) };
+  };
+
+  const doesEpisodeMatchId = (ep?: Episode, epId?: string): boolean => {
+    if (!ep || !epId) return false;
+    if (ep.id && ep.id.toLowerCase() === epId.toLowerCase()) return true;
+    const coords = parseEpisodeCoords(epId);
+    return Boolean(
+      coords.seasonNumber !== undefined &&
+        coords.episodeNumber !== undefined &&
+        Number(ep.seasonNumber || 1) === coords.seasonNumber &&
+        Number(resolveEpisodeNumber(ep)) === coords.episodeNumber
+    );
+  };
+
+  const buildPlaceholderEpisode = (
+    targetMedia: MediaItem,
+    epId?: string,
+    sNum = 1,
+    epNum = 1,
+    hint?: { episodeTitle?: string; episodeThumbnail?: string; duration?: number }
+  ): Episode => {
+    const effTmdbId =
+      targetMedia.tmdbId ||
+      extractTmdbId(targetMedia) ||
+      (targetMedia.id && !isNaN(Number(targetMedia.id)) ? Number(targetMedia.id) : undefined);
+    const resolvedId = epId || (effTmdbId ? `tmdb-tv-${effTmdbId}-s${sNum}-e${epNum}` : `${targetMedia.id}-s${sNum}-e${epNum}`);
+    const dummyEp: any = { seasonNumber: sNum, episodeNumber: epNum, id: resolvedId };
+    return {
+      id: resolvedId,
+      episodeNumber: epNum,
+      seasonNumber: sNum,
+      title: hint?.episodeTitle || `Episode ${epNum}`,
+      duration: hint?.duration && hint.duration > 0 ? `${Math.max(1, Math.round(hint.duration / 60))}m` : '24m',
+      thumbnail: hint?.episodeThumbnail || targetMedia.backdrop || targetMedia.poster || '',
+      synopsis: targetMedia.synopsis || '',
+      videoUrl: effTmdbId
+        ? `/api/stream/resolve?tmdbId=${effTmdbId}&type=tv&season=${sNum}&episode=${epNum}`
+        : '',
+      servers: ensureDirectHlsServer([], targetMedia, dummyEp),
+    };
+  };
+
   // Helper to find an episode across seasons by id or season/episode numbers
   const findEpisode = (seasons: Season[] | undefined, epId?: string, sNum?: number, epNum?: number): Episode | undefined => {
     if (!seasons || seasons.length === 0) return undefined;
@@ -251,10 +300,8 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
           };
         }
       }
-      const match = epId.match(/s(\d+)[-_eE]+(\d+)/i) || epId.match(/(\d+)x(\d+)/i);
-      if (match) {
-        const parsedS = parseInt(match[1], 10);
-        const parsedE = parseInt(match[2], 10);
+      const { seasonNumber: parsedS, episodeNumber: parsedE } = parseEpisodeCoords(epId);
+      if (parsedS !== undefined && parsedE !== undefined) {
         for (const season of seasons) {
           const actualS = Number(season.seasonNumber || (season as any).season_number);
           if (actualS === parsedS) {
@@ -291,32 +338,36 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
   const getTargetEpisode = (targetMedia: MediaItem): Episode | undefined => {
     if (targetMedia.type === 'movie') return undefined;
     const seasons = targetMedia.seasons;
-    if (!seasons || seasons.length === 0) {
-      const effTmdbId = targetMedia.tmdbId || extractTmdbId(targetMedia) || (targetMedia.id && !isNaN(Number(targetMedia.id)) ? Number(targetMedia.id) : undefined);
-      if (effTmdbId) {
-        return {
-          id: `tmdb-tv-${effTmdbId}-s1-e1`,
-          episodeNumber: 1,
-          seasonNumber: 1,
-          title: 'Episode 1',
-          duration: '45m',
-          thumbnail: targetMedia.backdrop || targetMedia.poster || '',
-          synopsis: targetMedia.synopsis || '',
-          videoUrl: `/api/stream/resolve?tmdbId=${effTmdbId}&type=tv&season=1&episode=1`,
-          servers: ensureDirectHlsServer([], targetMedia, { seasonNumber: 1, episodeNumber: 1 } as any),
-        };
-      }
-      return undefined;
-    }
 
-    // 1. If explicit resumeEpisodeId was requested
+    // 1. If explicit resumeEpisodeId was requested, ALWAYS honor it (even while full seasons hydrate)
     if (resumeEpisodeId) {
       const found = findEpisode(seasons, resumeEpisodeId);
       if (found) return found;
+
+      const coords = parseEpisodeCoords(resumeEpisodeId);
+      const histHint = historyItems.find(
+        (h) =>
+          h.mediaId === targetMedia.id &&
+          ((h.episodeId && h.episodeId.toLowerCase() === resumeEpisodeId.toLowerCase()) ||
+            (coords.seasonNumber !== undefined &&
+              coords.episodeNumber !== undefined &&
+              h.seasonNumber === coords.seasonNumber &&
+              h.episodeNumber === coords.episodeNumber))
+      );
+      const targetS = coords.seasonNumber ?? histHint?.seasonNumber ?? 1;
+      const targetE = coords.episodeNumber ?? histHint?.episodeNumber ?? 1;
+      return buildPlaceholderEpisode(targetMedia, resumeEpisodeId, targetS, targetE, histHint);
     }
 
-    // 2. Query last watched episode from historyItems
-    const lastHist = historyItems.find((h) => h.mediaId === targetMedia.id && Boolean(h.episodeId));
+    // 2. Query most recently watched episode from historyItems (prefer in-progress, sorted newest first)
+    const matchingHistory = historyItems
+      .filter(
+        (h) =>
+          h.mediaId === targetMedia.id &&
+          (Boolean(h.episodeId) || (h.seasonNumber !== undefined && h.episodeNumber !== undefined))
+      )
+      .sort((a, b) => (b.lastWatched || 0) - (a.lastWatched || 0));
+    const lastHist = matchingHistory.find((h) => !h.completed) || matchingHistory[0];
     if (lastHist) {
       const found = findEpisode(seasons, lastHist.episodeId, lastHist.seasonNumber, lastHist.episodeNumber);
       if (found) {
@@ -328,26 +379,47 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
         }
         return found;
       }
+      if (!lastHist.completed && (lastHist.episodeId || lastHist.episodeNumber)) {
+        const coords = parseEpisodeCoords(lastHist.episodeId);
+        return buildPlaceholderEpisode(
+          targetMedia,
+          lastHist.episodeId,
+          lastHist.seasonNumber ?? coords.seasonNumber ?? 1,
+          lastHist.episodeNumber ?? coords.episodeNumber ?? 1,
+          lastHist
+        );
+      }
     }
 
-    // 3. Query continueWatching
-    const lastCw = continueWatching.find((c) => c.mediaId === targetMedia.id && Boolean(c.episodeId));
+    // 3. Query newest continueWatching entry
+    const lastCw = continueWatching
+      .filter((c) => c.mediaId === targetMedia.id && Boolean(c.episodeId))
+      .sort((a, b) => (b.lastWatched || 0) - (a.lastWatched || 0))[0];
     if (lastCw) {
       const found = findEpisode(seasons, lastCw.episodeId);
       if (found) return found;
-    }
-
-    // 4. Default to first episode
-    for (const season of seasons) {
-      if (season.episodes && season.episodes.length > 0) {
-        const firstEp = season.episodes[0];
-        return {
-          ...firstEp,
-          seasonNumber: firstEp.seasonNumber ?? season.seasonNumber ?? 1,
-        };
+      const coords = parseEpisodeCoords(lastCw.episodeId);
+      if (coords.episodeNumber !== undefined) {
+        return buildPlaceholderEpisode(targetMedia, lastCw.episodeId, coords.seasonNumber ?? 1, coords.episodeNumber, {
+          duration: lastCw.duration,
+        });
       }
     }
-    return undefined;
+
+    // 4. Default to first episode if no resume/history target exists
+    if (seasons && seasons.length > 0) {
+      for (const season of seasons) {
+        if (season.episodes && season.episodes.length > 0) {
+          const firstEp = season.episodes[0];
+          return {
+            ...firstEp,
+            seasonNumber: firstEp.seasonNumber ?? season.seasonNumber ?? 1,
+          };
+        }
+      }
+    }
+
+    return buildPlaceholderEpisode(targetMedia, undefined, 1, 1);
   };
 
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -639,9 +711,17 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
     });
   }, [playClick]);
 
-  // Synchronize target episode and server when resumeEpisodeId or media changes
+  const lastAppliedResumeKeyRef = useRef<string>(`${resumeSeq ?? 0}:${resumeEpisodeId ?? ''}`);
+  const prevActiveMediaIdRef = useRef<string>(activeMedia.id);
+
+  // Synchronize target episode and server when resumeEpisodeId / resumeSeq or media changes
   useEffect(() => {
+    const currentResumeKey = `${resumeSeq ?? 0}:${resumeEpisodeId ?? ''}`;
+    const isMediaChanged = prevActiveMediaIdRef.current !== activeMedia.id;
+    prevActiveMediaIdRef.current = activeMedia.id;
+
     if (activeMedia.type === 'movie') {
+      lastAppliedResumeKeyRef.current = currentResumeKey;
       setCurrentEpisode(undefined);
       const mServers = ensureDirectHlsServer(activeMedia.servers, activeMedia);
       setActiveServer((prev) => {
@@ -651,8 +731,11 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
       return;
     }
 
-    // If user is already watching an episode, re-match and enrich it from activeMedia.seasons without resetting to Ep 1
-    if (currentEpisode) {
+    const isExplicitResumeChange =
+      Boolean(resumeEpisodeId) && currentResumeKey !== lastAppliedResumeKeyRef.current;
+
+    // Only keep/re-enrich currentEpisode when user didn't just trigger a fresh Continue/Resume click on a different episode
+    if (!isExplicitResumeChange && !isMediaChanged && currentEpisode) {
       const matched = findEpisode(
         activeMedia.seasons,
         currentEpisode.id,
@@ -672,8 +755,13 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
         });
         return;
       }
+      // If seasons haven't loaded the episode yet and it matches requested resumeEpisodeId, keep placeholder until TMDB arrives
+      if (!resumeEpisodeId || doesEpisodeMatchId(currentEpisode, resumeEpisodeId)) {
+        return;
+      }
     }
 
+    lastAppliedResumeKeyRef.current = currentResumeKey;
     const targetEp = getTargetEpisode(activeMedia);
     if (targetEp) {
       const epServers = ensureDirectHlsServer(targetEp.servers, activeMedia, targetEp);
@@ -695,7 +783,7 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
       const mServers = ensureDirectHlsServer(activeMedia.servers, activeMedia);
       setActiveServer(getDefaultServer(mServers, undefined, activeMedia));
     }
-  }, [resumeEpisodeId, activeMedia.id, activeMedia.seasons, activeMedia.type]);
+  }, [resumeEpisodeId, resumeSeq, activeMedia.id, activeMedia.seasons, activeMedia.type]);
 
   // Sync theater mode to parent for full-page immersive effects
   useEffect(() => {
@@ -1509,7 +1597,7 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
                   el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 }}
                 autoPlay={autoPlayNext}
-                resumeTime={!resumeEpisodeId || currentEpisode?.id === resumeEpisodeId ? resumeTime : undefined}
+                resumeTime={!resumeEpisodeId || doesEpisodeMatchId(currentEpisode, resumeEpisodeId) ? resumeTime : undefined}
                 isTheaterMode={isTheaterMode}
                 onToggleTheaterMode={() => setIsTheaterMode((prev) => !prev)}
                 onOpenWatchParty={onOpenWatchParty}

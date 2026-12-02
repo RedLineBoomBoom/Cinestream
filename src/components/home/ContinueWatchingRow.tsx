@@ -6,6 +6,7 @@ import { useSound } from '../../context/SoundContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { formatRemainingTime, formatGenre, getMediaTitle, getMediaPoster, getMediaBackdrop } from '../../utils/formatters';
 import { getAbsoluteWatchUrl } from '../../utils/navigation';
+import { buildCanonicalEpisodeId } from '../../utils/seriesNavigation';
 
 interface ContinueWatchingRowProps {
   onPlayMedia: (media: MediaItem, resumeTime?: number, episodeId?: string) => void;
@@ -33,10 +34,21 @@ export const ContinueWatchingRow: React.FC<ContinueWatchingRowProps> = ({
     });
   };
 
-  // Filter items that are in-progress (not completed and have progress > 0)
-  const inProgressItems = historyItems.filter(
-    (item) => !item.completed && item.currentTime > 0 && item.duration > 0 && Boolean(item.media)
-  );
+  // Group by mediaId so each series shows ONLY its most recently watched episode card (newest lastWatched)
+  const inProgressItems = React.useMemo(() => {
+    const rawInProgress = historyItems.filter(
+      (item) => !item.completed && item.currentTime > 0 && item.duration > 0 && Boolean(item.media)
+    );
+    const byMedia = new Map<string, (typeof rawInProgress)[number]>();
+    for (const item of rawInProgress) {
+      const key = item.mediaId;
+      const existing = byMedia.get(key);
+      if (!existing || (item.lastWatched || 0) > (existing.lastWatched || 0)) {
+        byMedia.set(key, item);
+      }
+    }
+    return Array.from(byMedia.values()).sort((a, b) => (b.lastWatched || 0) - (a.lastWatched || 0));
+  }, [historyItems]);
 
   if (inProgressItems.length === 0) {
     return null;
@@ -97,8 +109,15 @@ export const ContinueWatchingRow: React.FC<ContinueWatchingRowProps> = ({
         className="flex sm:grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 3xl:grid-cols-6 4xl:grid-cols-7 gap-4 sm:gap-5 overflow-x-auto overflow-y-hidden sm:overflow-visible no-scrollbar scroll-smooth snap-x snap-mandatory pb-3 sm:pb-0 pt-1"
       >
         {inProgressItems.slice(0, 10).map((item) => {
-          const itemKey = item.historyId || (item.episodeId ? `${item.mediaId}__ep_${item.episodeId}` : item.mediaId);
-          const isSeriesEpisode = (item.media?.type !== 'movie') || Boolean(item.episodeId || item.episodeNumber);
+          const effectiveEpId = buildCanonicalEpisodeId(
+            item.mediaId,
+            item.seasonNumber,
+            item.episodeNumber,
+            item.episodeId,
+            item.media?.type === 'movie'
+          );
+          const itemKey = item.historyId || (effectiveEpId ? `${item.mediaId}__ep_${effectiveEpId}` : item.mediaId);
+          const isSeriesEpisode = (item.media?.type !== 'movie') || Boolean(effectiveEpId || item.episodeNumber);
           const rawPercent = item.duration > 0 ? (item.currentTime / item.duration) * 100 : 0;
           const displayPercent = item.completed
             ? 100
@@ -128,23 +147,23 @@ export const ContinueWatchingRow: React.FC<ContinueWatchingRowProps> = ({
                 tabIndex={0}
                 onClick={(e) => {
                   if (e.ctrlKey || e.metaKey || e.shiftKey) {
-                    window.open(getAbsoluteWatchUrl(item.media.id, item.episodeId), '_blank', 'noopener,noreferrer');
+                    window.open(getAbsoluteWatchUrl(item.media.id, effectiveEpId), '_blank', 'noopener,noreferrer');
                     return;
                   }
                   playWhoosh();
-                  onPlayMedia(item.media, item.currentTime, item.episodeId);
+                  onPlayMedia(item.media, item.currentTime, effectiveEpId);
                 }}
                 onAuxClick={(e) => {
                   if (e.button === 1) {
                     e.preventDefault();
-                    window.open(getAbsoluteWatchUrl(item.media.id, item.episodeId), '_blank', 'noopener,noreferrer');
+                    window.open(getAbsoluteWatchUrl(item.media.id, effectiveEpId), '_blank', 'noopener,noreferrer');
                   }
                 }}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
                     e.preventDefault();
                     playWhoosh();
-                    onPlayMedia(item.media, item.currentTime, item.episodeId);
+                    onPlayMedia(item.media, item.currentTime, effectiveEpId);
                   }
                 }}
                 className="relative aspect-video w-full overflow-hidden bg-[#141414] cursor-pointer block no-underline text-inherit"
@@ -180,7 +199,7 @@ export const ContinueWatchingRow: React.FC<ContinueWatchingRowProps> = ({
                   <div className="flex items-center gap-1.5">
                     {/* Open in New Tab Button */}
                     <a
-                      href={getAbsoluteWatchUrl(item.media.id, item.episodeId)}
+                      href={getAbsoluteWatchUrl(item.media.id, effectiveEpId)}
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={(e) => {
@@ -200,7 +219,7 @@ export const ContinueWatchingRow: React.FC<ContinueWatchingRowProps> = ({
                         e.preventDefault();
                         e.stopPropagation();
                         playClick();
-                        removeHistoryItem(item.historyId || item.mediaId, item.episodeId);
+                        removeHistoryItem(isSeriesEpisode ? item.mediaId : (item.historyId || item.mediaId), isSeriesEpisode ? undefined : effectiveEpId);
                       }}
                       title={t('removeFromHistory')}
                       className="pointer-events-auto w-7 h-7 rounded-full bg-black/60 hover:bg-[#E50914] text-white flex items-center justify-center transition-all border border-white/20 hover:border-[#E50914] cursor-pointer"
@@ -244,13 +263,13 @@ export const ContinueWatchingRow: React.FC<ContinueWatchingRowProps> = ({
                     </span>
                   </div>
 
-                  {item.episodeTitle ? (
+                  {isSeriesEpisode ? (
                     <div className="mt-0.5 flex items-center gap-1.5 text-xs">
                       <span className="font-mono font-bold text-[9.5px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 shrink-0">
                         S{item.seasonNumber ?? 1}:E{item.episodeNumber ?? 1}
                       </span>
                       <p className="text-[11px] text-brand-champagne/90 truncate font-light">
-                        {item.episodeTitle}
+                        {item.episodeTitle || `${t('episodeProgress')} ${item.episodeNumber ?? 1}`}
                       </p>
                     </div>
                   ) : (
@@ -266,7 +285,7 @@ export const ContinueWatchingRow: React.FC<ContinueWatchingRowProps> = ({
                     type="button"
                     onClick={() => {
                       playWhoosh();
-                      onPlayMedia(item.media, item.currentTime, item.episodeId);
+                      onPlayMedia(item.media, item.currentTime, effectiveEpId);
                     }}
                     className="flex-1 py-1.5 px-3 rounded-lg bg-[#E50914]/25 hover:bg-[#E50914]/45 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-all duration-200 min-w-0 border border-[#E50914]/20 hover:border-[#E50914]/50"
                   >

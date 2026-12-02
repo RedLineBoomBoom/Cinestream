@@ -76,6 +76,14 @@ const RELEASE_HISTORY_DATA: ReleaseVersionEntry[] = [
             descEn:
               'Fixed quick platform switcher chips in the Networks header using full wrapping plus a direct 32-platform selector dropdown so labels never clip horizontally.',
           },
+          {
+            titleId: 'Akurasi Lanjutkan Menonton Tepat ke Episode Terakhir Series & Anime',
+            titleEn: 'Accurate Continue Watching Episode Resume for Series & Anime',
+            descId:
+              'Memperbaiki bug saat mengklik Lanjutkan Menonton (termasuk data hasil sinkronisasi cloud) yang sebelumnya sempat kembali ke Episode 1. Kini aplikasi selalu memulihkan Season & Episode terakhir yang ditonton secara instan meski daftar episode masih dimuat, sekaligus mengelompokkan kartu Lanjutkan Menonton per judul series agar tidak tampil ganda.',
+            descEn:
+              'Fixed a Continue Watching bug (including cloud-synced progress) where resuming a series episode could fall back to Episode 1. Resuming now strictly locks onto your last watched Season & Episode immediately even while episode lists hydrate, and groups Continue Watching cards cleanly per series.',
+          },
         ],
       },
     ],

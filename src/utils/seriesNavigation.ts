@@ -3,6 +3,26 @@ import { getSeriesStatus } from './formatters';
 import { isAirDateReleased, isAirDateUnreleased, extractAirTimeOptions } from './releaseTime';
 
 /**
+ * Resolves a canonical episodeId when explicit episodeId is missing (e.g. cloud-synced history rows
+ * that store season/episode numbers separately).
+ */
+export function buildCanonicalEpisodeId(
+  mediaId: string,
+  seasonNumber?: number,
+  episodeNumber?: number,
+  existingEpisodeId?: string,
+  isMovie = false
+): string | undefined {
+  if (existingEpisodeId) return existingEpisodeId;
+  if (isMovie) return undefined;
+  if (seasonNumber === undefined && episodeNumber === undefined) return undefined;
+  const s = seasonNumber ?? 1;
+  const e = episodeNumber ?? 1;
+  const tvMatch = mediaId.match(/^tmdb-tv-(\d+)/i) || mediaId.match(/^(\d+)$/);
+  return tvMatch ? `tmdb-tv-${tvMatch[1]}-s${s}-e${e}` : `${mediaId}-s${s}-e${e}`;
+}
+
+/**
  * Resolves the true season number of an episode by checking:
  * 1. Explicit `episode.seasonNumber` (number or numeric string)
  * 2. Containing season in `seasons` hierarchy

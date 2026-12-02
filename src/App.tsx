@@ -42,7 +42,7 @@ import { MOCK_CATALOG } from './data/mockCatalog';
 import { CURATED_HIGHLIGHTS_CATALOG } from './data/curatedHighlightsCatalog';
 import type { MediaItem, Episode } from './types/media';
 import { fetchPopularHeroItems, fetchFullMediaItem, fetchDirectHlsCollection } from './services/tmdb';
-import { formatGenre, getMediaTitle, deduplicateCatalog, ensureDirectHlsServer, isRestrictedAdultAnime } from './utils/formatters';
+import { formatGenre, getMediaTitle, deduplicateCatalog, ensureDirectHlsServer, isRestrictedAdultAnime, extractTmdbId } from './utils/formatters';
 import {
   parseCurrentRoute,
   getMediaWatchUrl,
@@ -126,6 +126,7 @@ const MainContent: React.FC = () => {
   const [selectedMedia, setSelectedMedia] = useState<MediaItem | null>(null);
   const [resumeTime, setResumeTime] = useState<number | undefined>(undefined);
   const [resumeEpisodeId, setResumeEpisodeId] = useState<string | undefined>(undefined);
+  const [resumeSeq, setResumeSeq] = useState<number>(0);
   const [isMiniPlayer, setIsMiniPlayer] = useState(false);
   const [isMediaLoading, setIsMediaLoading] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
@@ -465,17 +466,45 @@ const MainContent: React.FC = () => {
     playWhoosh();
     let effectiveEpId = customEpisodeId;
     let effectiveResumeTime = customResumeTime;
+    let matchedHistItem: typeof historyItems[number] | undefined;
 
-    // If opening a series without explicit episode, resume the last watched episode
-    if (media.type !== 'movie' && !effectiveEpId) {
-      const lastHistoryEp = historyItems.find((h) => h.mediaId === media.id && Boolean(h.episodeId));
-      if (lastHistoryEp?.episodeId) {
-        effectiveEpId = lastHistoryEp.episodeId;
-        if (effectiveResumeTime === undefined && lastHistoryEp.currentTime > 0) {
-          effectiveResumeTime = lastHistoryEp.currentTime;
+    if (media.type !== 'movie') {
+      const candidates = historyItems
+        .filter(
+          (h) =>
+            h.mediaId === media.id &&
+            (Boolean(h.episodeId) || (h.seasonNumber !== undefined && h.episodeNumber !== undefined))
+        )
+        .sort((a, b) => (b.lastWatched || 0) - (a.lastWatched || 0));
+
+      if (effectiveEpId) {
+        const lowerEpId = effectiveEpId.toLowerCase();
+        const epMatch = effectiveEpId.match(/s(\d+)[-_eE]+(\d+)/i) || effectiveEpId.match(/(\d+)x(\d+)/i);
+        const parsedS = epMatch ? parseInt(epMatch[1], 10) : undefined;
+        const parsedE = epMatch ? parseInt(epMatch[2], 10) : undefined;
+        matchedHistItem = candidates.find(
+          (h) =>
+            (h.episodeId && h.episodeId.toLowerCase() === lowerEpId) ||
+            (parsedS !== undefined && parsedE !== undefined && h.seasonNumber === parsedS && h.episodeNumber === parsedE)
+        );
+      } else if (candidates.length > 0) {
+        // Pick the most recently watched in-progress episode first, otherwise newest episode
+        const latestInProgress = candidates.find((h) => !h.completed);
+        const targetHist = latestInProgress || candidates[0];
+        matchedHistItem = targetHist;
+        const effTmdbId = media.tmdbId || extractTmdbId(media);
+        const sNum = targetHist.seasonNumber || 1;
+        const epNum = targetHist.episodeNumber || 1;
+        effectiveEpId =
+          targetHist.episodeId ||
+          (effTmdbId ? `tmdb-tv-${effTmdbId}-s${sNum}-e${epNum}` : `${media.id}-s${sNum}-e${epNum}`);
+        if (effectiveResumeTime === undefined && targetHist.currentTime > 0) {
+          effectiveResumeTime = targetHist.currentTime;
         }
       } else {
-        const lastCwEp = continueWatching.find((c) => c.mediaId === media.id && Boolean(c.episodeId));
+        const lastCwEp = continueWatching
+          .filter((c) => c.mediaId === media.id && Boolean(c.episodeId))
+          .sort((a, b) => (b.lastWatched || 0) - (a.lastWatched || 0))[0];
         if (lastCwEp?.episodeId) {
           effectiveEpId = lastCwEp.episodeId;
           if (effectiveResumeTime === undefined && lastCwEp.currentTime > 0) {
@@ -487,6 +516,7 @@ const MainContent: React.FC = () => {
 
     setResumeTime(effectiveResumeTime);
     setResumeEpisodeId(effectiveEpId);
+    setResumeSeq((n) => n + 1);
     setIsTheaterMode(false);
     setIsMiniPlayer(false);
     setIsFullscreen(false);
@@ -510,10 +540,20 @@ const MainContent: React.FC = () => {
     let targetEp: Episode | undefined;
     let targetSeasonNum: number | undefined;
     if (effectiveEpId && media.seasons) {
+      const lowerEpId = effectiveEpId.toLowerCase();
+      const epMatch = effectiveEpId.match(/s(\d+)[-_eE]+(\d+)/i) || effectiveEpId.match(/(\d+)x(\d+)/i);
+      const parsedS = epMatch ? parseInt(epMatch[1], 10) : undefined;
+      const parsedE = epMatch ? parseInt(epMatch[2], 10) : undefined;
       for (const s of media.seasons) {
-        const found = s.episodes?.find((ep) => ep.id === effectiveEpId || (Boolean(ep.id) && ep.id.toLowerCase() === effectiveEpId.toLowerCase()));
+        const actualS = Number(s.seasonNumber || (s as any).season_number || 1);
+        const found = s.episodes?.find(
+          (ep) =>
+            ep.id === effectiveEpId ||
+            (Boolean(ep.id) && ep.id.toLowerCase() === lowerEpId) ||
+            (parsedS !== undefined && parsedE !== undefined && actualS === parsedS && Number(ep.episodeNumber) === parsedE)
+        );
         if (found) {
-          targetSeasonNum = Number(found.seasonNumber || s.seasonNumber || (s as any).season_number || 1);
+          targetSeasonNum = Number(found.seasonNumber || actualS);
           targetEp = {
             ...found,
             seasonNumber: targetSeasonNum,
@@ -527,11 +567,32 @@ const MainContent: React.FC = () => {
       if (match) targetSeasonNum = parseInt(match[1], 10);
     }
 
-    recordWatch(media, {
-      currentTime: effectiveResumeTime,
-      episode: media.type === 'movie' ? undefined : (targetEp || (effectiveEpId ? ({ id: effectiveEpId, seasonNumber: targetSeasonNum } as any) : undefined)),
-      seasonNumber: targetSeasonNum,
-    });
+    // Only pre-record in handleOpenMedia for movies or when the target episode is already known.
+    // For fresh series without prior history, let WatchSection + CinematicPlayer resolve & record Episode 1 cleanly.
+    if (media.type === 'movie' || effectiveEpId) {
+      const parsedCoords = effectiveEpId?.match(/s(\d+)[-_eE]+(\d+)/i) || effectiveEpId?.match(/(\d+)x(\d+)/i);
+      const fallbackS = targetSeasonNum || matchedHistItem?.seasonNumber || (parsedCoords ? parseInt(parsedCoords[1], 10) : undefined);
+      const fallbackE = matchedHistItem?.episodeNumber || (parsedCoords ? parseInt(parsedCoords[2], 10) : undefined);
+      const fallbackEp: Episode | undefined =
+        media.type === 'movie'
+          ? undefined
+          : targetEp ||
+            (effectiveEpId
+              ? ({
+                  id: effectiveEpId,
+                  seasonNumber: fallbackS,
+                  episodeNumber: fallbackE,
+                  title: matchedHistItem?.episodeTitle,
+                  thumbnail: matchedHistItem?.episodeThumbnail,
+                } as any)
+              : undefined);
+
+      recordWatch(media, {
+        currentTime: effectiveResumeTime,
+        episode: fallbackEp,
+        seasonNumber: fallbackS,
+      });
+    }
 
     try {
       localStorage.setItem('cinestream_active_watch_id', media.id);
@@ -1454,6 +1515,7 @@ const MainContent: React.FC = () => {
             media={selectedMedia}
             resumeTime={resumeTime}
             resumeEpisodeId={resumeEpisodeId}
+            resumeSeq={resumeSeq}
             onBack={handleBackFromWatch}
             onExitToHome={handleExitRestrictedToHome}
             onPlayMedia={handleOpenMedia}

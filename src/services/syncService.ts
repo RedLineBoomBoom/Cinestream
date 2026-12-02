@@ -1,5 +1,6 @@
 import { supabase, isSupabaseConfigured } from './supabase';
 import type { MediaItem, WatchHistoryItem } from '../types/media';
+import { buildCanonicalEpisodeId } from '../utils/seriesNavigation';
 
 /**
  * Cloud Sync Service for Supabase
@@ -26,9 +27,12 @@ function createMinimalMediaItem(row: {
   };
 
   const parsedType = typeMap[row.media_type || 'movie'] || 'movie';
+  const tmdbMatch = row.media_id.match(/^tmdb-(?:tv|movie|anime|drama)-(\d+)/i) || row.media_id.match(/^(\d+)$/);
+  const parsedTmdbId = tmdbMatch ? parseInt(tmdbMatch[1], 10) : undefined;
 
   return {
     id: row.media_id,
+    tmdbId: parsedTmdbId,
     type: parsedType,
     title: row.title,
     poster: row.poster || '',
@@ -147,17 +151,26 @@ export async function fetchHistoryFromCloud(userId: string): Promise<WatchHistor
       return [];
     }
 
-    return (data || []).map((row) => ({
-      historyId: row.media_id,
-      mediaId: row.media_id,
-      media: createMinimalMediaItem(row),
-      currentTime: parseFloat(row.progress_seconds || 0),
-      duration: parseFloat(row.duration_seconds || 0),
-      seasonNumber: row.season || undefined,
-      episodeNumber: row.episode || undefined,
-      completed: Boolean(row.completed),
-      lastWatched: new Date(row.last_watched_at).getTime(),
-    }));
+    return (data || []).map((row) => {
+      const isMovie = row.media_type === 'movie';
+      const sNum = row.season ? Number(row.season) : undefined;
+      const epNum = row.episode ? Number(row.episode) : undefined;
+      const resolvedEpId = buildCanonicalEpisodeId(row.media_id, sNum, epNum, undefined, isMovie);
+      const historyId = resolvedEpId ? `${row.media_id}__ep_${resolvedEpId}` : row.media_id;
+
+      return {
+        historyId,
+        mediaId: row.media_id,
+        media: createMinimalMediaItem(row),
+        episodeId: resolvedEpId,
+        seasonNumber: sNum,
+        episodeNumber: epNum,
+        currentTime: parseFloat(row.progress_seconds || 0),
+        duration: parseFloat(row.duration_seconds || 0),
+        completed: Boolean(row.completed),
+        lastWatched: new Date(row.last_watched_at).getTime(),
+      };
+    });
   } catch (err) {
     console.warn('[Sync] Exception fetching cloud history:', err);
     return [];

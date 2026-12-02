@@ -223,7 +223,7 @@ export const WatchlistProvider: React.FC<{ children: React.ReactNode }> = ({ chi
               deduped.push({ ...it, media: upgradedMedia, historyId: key });
             }
           }
-          return deduped;
+          return deduped.sort((a, b) => (b.lastWatched || 0) - (a.lastWatched || 0));
         }
       }
     } catch {
@@ -421,12 +421,65 @@ export const WatchlistProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setWatchlist(cloudWl.ids);
       setWatchlistMediaMap(cloudWl.mediaMap);
 
-      // 2. Fetch user's own cloud history
+      // 2. Fetch user's own cloud history and enrich with this user's own scoped local cache metadata
       const cloudHistory = await fetchHistoryFromCloud(userId);
-      setHistoryItems(cloudHistory);
+      let scopedLocalHistory: WatchHistoryItem[] = [];
+      try {
+        const rawLocal = localStorage.getItem(getScopedKey(HISTORY_ITEMS_KEY, userId));
+        if (rawLocal) {
+          const parsedLocal = JSON.parse(rawLocal);
+          if (Array.isArray(parsedLocal)) scopedLocalHistory = parsedLocal;
+        }
+      } catch {}
+
+      const enrichedCloudHistory = cloudHistory
+        .map((cItem) => {
+          const localSameMedia = scopedLocalHistory.find((l) => l.mediaId === cItem.mediaId);
+          const localSameEp = scopedLocalHistory.find(
+            (l) =>
+              l.mediaId === cItem.mediaId &&
+              ((cItem.episodeId && l.episodeId === cItem.episodeId) ||
+                (cItem.seasonNumber !== undefined &&
+                  cItem.episodeNumber !== undefined &&
+                  l.seasonNumber === cItem.seasonNumber &&
+                  l.episodeNumber === cItem.episodeNumber))
+          );
+
+          const richerMedia =
+            localSameMedia?.media &&
+            ((localSameMedia.media.seasons?.length || 0) >= (cItem.media?.seasons?.length || 0) ||
+              (localSameMedia.media.genres?.[0] && localSameMedia.media.genres[0] !== 'Featured'))
+              ? {
+                  ...cItem.media,
+                  ...localSameMedia.media,
+                  servers: ensureDirectHlsServer(localSameMedia.media.servers, localSameMedia.media),
+                }
+              : cItem.media;
+
+          // If local scoped entry for this exact episode has newer progress & same completed state, prefer fresher currentTime
+          const useLocalTime =
+            Boolean(localSameEp) &&
+            localSameEp!.lastWatched > cItem.lastWatched &&
+            localSameEp!.currentTime > 0;
+
+          return {
+            ...cItem,
+            media: richerMedia,
+            episodeId: cItem.episodeId || localSameEp?.episodeId,
+            episodeTitle: cItem.episodeTitle || localSameEp?.episodeTitle,
+            episodeThumbnail: cItem.episodeThumbnail || localSameEp?.episodeThumbnail,
+            currentTime: useLocalTime ? localSameEp!.currentTime : cItem.currentTime,
+            duration: cItem.duration > 0 ? cItem.duration : (localSameEp?.duration || 0),
+            lastWatched: useLocalTime ? localSameEp!.lastWatched : cItem.lastWatched,
+            completed: useLocalTime ? localSameEp!.completed : cItem.completed,
+          };
+        })
+        .sort((a, b) => (b.lastWatched || 0) - (a.lastWatched || 0));
+
+      setHistoryItems(enrichedCloudHistory);
 
       // 3. Derive user's continue watching row strictly from user's own cloud history
-      const derivedProgress: PlayProgress[] = cloudHistory
+      const derivedProgress: PlayProgress[] = enrichedCloudHistory
         .filter((h) => !h.completed && h.currentTime > 0)
         .map((h) => ({
           mediaId: h.mediaId,
@@ -609,8 +662,18 @@ export const WatchlistProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setHistoryItems((prev) => {
       const existing = prev.find((item) => {
         const itemKey = item.historyId || getHistoryItemKey(item.mediaId, item.episodeId, item.episodeNumber, item.seasonNumber);
-        return itemKey === targetKey;
+        if (itemKey === targetKey) return true;
+        if (!isMovie && item.mediaId === media.id && sNum !== undefined && epNum !== undefined) {
+          return item.seasonNumber === sNum && item.episodeNumber === epNum;
+        }
+        return false;
       });
+
+      const isSameEpisode = Boolean(
+        existing &&
+          ((epId && existing.episodeId === epId) ||
+            (sNum !== undefined && epNum !== undefined && existing.seasonNumber === sNum && existing.episodeNumber === epNum))
+      );
 
       const totalDur =
         progress?.duration && progress.duration > 0
@@ -630,18 +693,30 @@ export const WatchlistProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       const isCompleted =
         currTime >= totalDur * 0.9 || (totalDur > 120 && totalDur - currTime <= 90);
 
+      // Preserve richer existing media metadata (e.g. seasons/genres/year) if incoming media is minimal
+      const mergedMedia: MediaItem =
+        existing?.media &&
+        ((existing.media.seasons?.length || 0) > (media.seasons?.length || 0) ||
+          (media.genres?.[0] === 'Featured' && existing.media.genres?.[0] && existing.media.genres[0] !== 'Featured'))
+          ? {
+              ...media,
+              ...existing.media,
+              servers: ensureDirectHlsServer(existing.media.servers || media.servers, media),
+            }
+          : {
+              ...media,
+              servers: ensureDirectHlsServer(media.servers, media),
+            };
+
       const updatedItem: WatchHistoryItem = {
         historyId: targetKey,
         mediaId: media.id,
-        media: {
-          ...media,
-          servers: ensureDirectHlsServer(media.servers, media),
-        },
+        media: mergedMedia,
         episodeId: isMovie ? undefined : epId,
-        episodeTitle: isMovie ? undefined : (validatedEp?.title || (existing?.episodeId === epId ? existing?.episodeTitle : undefined)),
-        episodeThumbnail: isMovie ? undefined : (validatedEp?.thumbnail || (existing?.episodeId === epId ? existing?.episodeThumbnail : undefined)),
-        seasonNumber: isMovie ? undefined : (sNum || existing?.seasonNumber),
-        episodeNumber: isMovie ? undefined : (epNum || existing?.episodeNumber),
+        episodeTitle: isMovie ? undefined : (validatedEp?.title || (isSameEpisode ? existing?.episodeTitle : undefined)),
+        episodeThumbnail: isMovie ? undefined : (validatedEp?.thumbnail || (isSameEpisode ? existing?.episodeThumbnail : undefined)),
+        seasonNumber: isMovie ? undefined : (sNum || (isSameEpisode ? existing?.seasonNumber : undefined)),
+        episodeNumber: isMovie ? undefined : (epNum || (isSameEpisode ? existing?.episodeNumber : undefined)),
         currentTime: currTime,
         duration: totalDur,
         lastWatched: Date.now(),
@@ -650,7 +725,11 @@ export const WatchlistProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
       const filtered = prev.filter((item) => {
         const itemKey = item.historyId || getHistoryItemKey(item.mediaId, item.episodeId, item.episodeNumber, item.seasonNumber);
-        return itemKey !== targetKey;
+        if (itemKey === targetKey) return false;
+        if (!isMovie && item.mediaId === media.id && sNum !== undefined && epNum !== undefined) {
+          if (item.seasonNumber === sNum && item.episodeNumber === epNum) return false;
+        }
+        return true;
       });
 
       const nextList = [updatedItem, ...filtered].slice(0, 100);

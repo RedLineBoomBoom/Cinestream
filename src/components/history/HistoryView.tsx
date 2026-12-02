@@ -22,6 +22,7 @@ import {
   getMediaBackdrop,
 } from '../../utils/formatters';
 import { getAbsoluteWatchUrl } from '../../utils/navigation';
+import { buildCanonicalEpisodeId } from '../../utils/seriesNavigation';
 
 interface HistoryViewProps {
   onPlayMedia: (media: MediaItem, resumeTime?: number, episodeId?: string) => void;
@@ -274,6 +275,9 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
           {displayedGroups.map((group) => {
             const isSeries = group.type === 'series';
             const activeItem = group.latestItem;
+            const resolveEpId = (ep: WatchHistoryItem): string | undefined =>
+              buildCanonicalEpisodeId(group.mediaId, ep.seasonNumber, ep.episodeNumber, ep.episodeId, !isSeries);
+            const activeEpId = resolveEpId(activeItem);
             const itemKey = group.mediaId;
             const isExpanded = Boolean(expandedSeries[group.mediaId]);
 
@@ -304,7 +308,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                 <div
                   onClick={() => {
                     playWhoosh();
-                    onPlayMedia(group.media, activeItem.currentTime, activeItem.episodeId);
+                    onPlayMedia(group.media, activeItem.currentTime, activeEpId);
                   }}
                   className="relative aspect-video w-full overflow-hidden bg-black cursor-pointer"
                 >
@@ -337,7 +341,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                     {/* Actions: Open in New Tab & Delete Group */}
                     <div className="flex items-center gap-1.5 pointer-events-auto">
                       <a
-                        href={getAbsoluteWatchUrl(group.media.id, activeItem.episodeId)}
+                        href={getAbsoluteWatchUrl(group.media.id, activeEpId)}
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={(e) => {
@@ -424,7 +428,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                       type="button"
                       onClick={() => {
                         playWhoosh();
-                        onPlayMedia(group.media, activeItem.currentTime, activeItem.episodeId);
+                        onPlayMedia(group.media, activeItem.currentTime, activeEpId);
                       }}
                       className="flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all duration-150 bg-[#E50914] hover:bg-[#F40612] text-white shadow-md active:scale-95 min-w-0 cursor-pointer"
                     >
@@ -447,7 +451,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
 
                     {/* Open in New Tab Button */}
                     <a
-                      href={getAbsoluteWatchUrl(group.media.id, activeItem.episodeId)}
+                      href={getAbsoluteWatchUrl(group.media.id, activeEpId)}
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={() => playClick()}
@@ -551,7 +555,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                                       type="button"
                                       onClick={() => {
                                         playWhoosh();
-                                        onPlayMedia(group.media, ep.currentTime, ep.episodeId);
+                                        onPlayMedia(group.media, ep.currentTime, resolveEpId(ep));
                                       }}
                                       className="flex-1 py-1 px-2.5 rounded-md bg-[#E50914]/25 hover:bg-[#E50914] active:scale-95 text-white text-[11px] font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
                                     >
