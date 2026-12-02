@@ -363,60 +363,99 @@ export const NetworksView: React.FC<NetworksViewProps> = ({
           style={{ backgroundColor: selectedNetwork.accentColor }}
         />
 
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-            <button
-              type="button"
-              onClick={handleBackToGrid}
-              onMouseEnter={playHover}
-              className="self-start sm:self-auto inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-semibold text-slate-200 hover:text-white transition-all cursor-pointer"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>{language === 'en' ? 'All Networks' : 'Semua Networks'}</span>
-            </button>
-
-            <div className="flex items-center gap-4">
-              <div
-                className="w-28 sm:w-32 h-14 sm:h-16 rounded-xl bg-[#0b0c10] border border-white/15 flex items-center justify-center px-3 text-white shadow-inner shrink-0"
-                style={{ boxShadow: `0 0 24px -8px ${selectedNetwork.accentColor}60` }}
+        <div className="relative z-10 space-y-4">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+              <button
+                type="button"
+                onClick={handleBackToGrid}
+                onMouseEnter={playHover}
+                className="self-start sm:self-auto inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-semibold text-slate-200 hover:text-white transition-all cursor-pointer shrink-0"
               >
-                <NetworkLogo
-                  networkId={selectedNetwork.id}
-                  logoPath={selectedNetwork.logoPath}
-                  name={selectedNetwork.name}
-                  className="max-h-9 sm:max-h-10 w-auto h-auto max-w-[106px]"
-                />
-              </div>
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>{language === 'en' ? 'All Networks' : 'Semua Networks'}</span>
+              </button>
 
-              <div>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h1 className="text-xl sm:text-2xl font-display font-bold text-white tracking-wide">
-                    {selectedNetwork.name}
-                  </h1>
-                  <span className="text-[10px] font-mono uppercase font-bold px-2 py-0.5 rounded-full bg-white/10 text-slate-200 border border-white/10">
-                    {totalResults > 0 ? `${totalResults.toLocaleString()} ${language === 'en' ? 'Titles' : 'Judul'}` : 'Catalog'}
-                  </span>
+              <div className="flex items-center gap-4 min-w-0">
+                <div
+                  className="w-28 sm:w-32 h-14 sm:h-16 rounded-xl bg-[#0b0c10] border border-white/15 flex items-center justify-center px-3 text-white shadow-inner shrink-0"
+                  style={{ boxShadow: `0 0 24px -8px ${selectedNetwork.accentColor}60` }}
+                >
+                  <NetworkLogo
+                    networkId={selectedNetwork.id}
+                    logoPath={selectedNetwork.logoPath}
+                    name={selectedNetwork.name}
+                    className="max-h-9 sm:max-h-10 w-auto h-auto max-w-[106px]"
+                  />
                 </div>
-                <p className="text-xs text-slate-400 mt-1">
-                  {language === 'en' ? selectedNetwork.taglineEn : selectedNetwork.taglineId}
-                </p>
+
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h1 className="text-xl sm:text-2xl font-display font-bold text-white tracking-wide">
+                      {selectedNetwork.name}
+                    </h1>
+                    <span className="text-[10px] font-mono uppercase font-bold px-2 py-0.5 rounded-full bg-white/10 text-slate-200 border border-white/10">
+                      {totalResults > 0 ? `${totalResults.toLocaleString()} ${language === 'en' ? 'Titles' : 'Judul'}` : 'Catalog'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-400 mt-1">
+                    {language === 'en' ? selectedNetwork.taglineEn : selectedNetwork.taglineId}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Direct All-32 Platform Selector */}
+            <div className="flex items-center gap-2 shrink-0 self-start lg:self-auto">
+              <div className="flex items-center gap-2 bg-black/45 border border-white/15 hover:border-white/25 rounded-xl px-3 py-2">
+                <Tv className="w-3.5 h-3.5 text-[#ff4d57] shrink-0" />
+                <select
+                  value={selectedNetwork.id}
+                  onChange={(e) => {
+                    const next = STREAMING_NETWORKS.find((n) => n.id === e.target.value);
+                    if (next) handleSelectNetwork(next);
+                  }}
+                  aria-label={language === 'en' ? 'Switch streaming platform' : 'Pindah platform streaming'}
+                  className="bg-transparent text-xs font-semibold text-white outline-none cursor-pointer [&>option]:bg-[#141414]"
+                >
+                  {STREAMING_NETWORKS.map((net) => (
+                    <option key={net.id} value={net.id}>
+                      {net.name}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
           </div>
 
-          {/* Quick Platform Switcher */}
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 lg:max-w-md">
-            {STREAMING_NETWORKS.slice(0, 12).map((net) => {
+          {/* Wrapped Quick Platform Switcher (never clipped horizontally) */}
+          <div className="pt-3.5 border-t border-white/[0.08] flex flex-wrap items-center gap-1.5 sm:gap-2">
+            {STREAMING_NETWORKS.filter((n) =>
+              [
+                'netflix',
+                'hbo',
+                'prime-video',
+                'disney-plus',
+                'apple-tv',
+                'tencent-video',
+                'tvn',
+                'iqiyi',
+                'sbs',
+                'tv-tokyo',
+                'bilibili',
+                'crunchyroll',
+              ].includes(n.id) || n.id === selectedNetwork.id
+            ).map((net) => {
               const isCurrent = net.id === selectedNetwork.id;
               return (
                 <button
                   key={net.id}
                   type="button"
                   onClick={() => !isCurrent && handleSelectNetwork(net)}
-                  className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-all cursor-pointer border ${
+                  className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-all cursor-pointer border ${
                     isCurrent
-                      ? 'bg-[#E50914] text-white border-[#E50914] shadow-md'
-                      : 'bg-white/[0.04] hover:bg-white/[0.1] text-slate-300 border-white/[0.08]'
+                      ? 'bg-[#E50914] text-white border-[#E50914] shadow-md shadow-[#E50914]/30'
+                      : 'bg-white/[0.04] hover:bg-white/[0.1] text-slate-300 hover:text-white border-white/[0.08]'
                   }`}
                 >
                   {net.name}
