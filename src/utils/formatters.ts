@@ -1702,48 +1702,31 @@ export const NON_LATIN_REGEX = /[^\u0000-\u024F\u1E00-\u1EFF\s\d\p{P}\p{S}\u200B
 /**
  * Get the localized title of a media item based on active language and origin country.
  * When website language is Indonesian ('id'):
- * - Movies and series from Indonesia are strictly displayed using their authentic Indonesian titles.
- * - International movies/series with raw non-Latin titles (Korean Hangul, Tamil, Chinese, Japanese, etc.)
- *   strictly fallback to official Latin / English international titles to prevent reader confusion.
+/**
+ * Get the canonical display title of a media item.
+ * Title NEVER changes when switching UI language (ID <-> EN):
+ * - Movies and series from Indonesia always display their authentic Indonesian title.
+ * - International movies/series/anime always display their canonical original/international title
+ *   (and never switch to translated Indonesian titles such as "Cincin Kekuasaan").
  */
-export function getMediaTitle(media?: Partial<MediaItem> | null, lang: 'id' | 'en' = 'id'): string {
+export function getMediaTitle(media?: Partial<MediaItem> | null, _lang: 'id' | 'en' = 'id'): string {
   if (!media) return '';
   const isIndo = isIndonesianMedia(media);
 
-  if (lang === 'id') {
-    if (isIndo) {
-      if (media.titleId && media.titleId.trim()) {
-        return media.titleId.trim();
-      }
-      if (media.originalTitle && media.originalTitle.trim()) {
-        // Strip trailing year in parenthesis, e.g. "Agak Laen (2024)" -> "Agak Laen"
-        return media.originalTitle.replace(/\s*\(\d{4}\)$/, '').trim();
-      }
-      return media.title || '';
-    }
-
-    // For foreign / international media when viewing in Indonesian:
-    // 1. If media has a valid Latin titleId (translated to Indonesian in Latin script), use it:
-    if (media.titleId && media.titleId.trim() && !NON_LATIN_REGEX.test(media.titleId)) {
-      return media.titleId.trim();
-    }
-    // 2. If titleId contains foreign non-Latin script (Hangul, Tamil, Kanji, Cyrillic, etc.),
-    // NEVER display foreign non-Latin script to Indonesian users! Fallback to Latin international title:
-    if (media.titleEn && media.titleEn.trim() && !NON_LATIN_REGEX.test(media.titleEn)) {
-      return media.titleEn.trim();
-    }
-    if (media.originalTitle && media.originalTitle.trim() && !NON_LATIN_REGEX.test(media.originalTitle)) {
+  if (isIndo) {
+    if (media.originalTitle && media.originalTitle.trim()) {
       return media.originalTitle.replace(/\s*\(\d{4}\)$/, '').trim();
     }
-    if (media.title && media.title.trim() && !NON_LATIN_REGEX.test(media.title)) {
+    if (media.titleId && media.titleId.trim()) {
+      return media.titleId.trim();
+    }
+    if (media.title && media.title.trim()) {
       return media.title.trim();
     }
-
-    // Final fallback if all titles happen to have non-Latin characters
-    return media.titleEn?.trim() || media.titleId?.trim() || media.title?.trim() || '';
+    return media.titleEn?.trim() || '';
   }
 
-  // English
+  // Foreign / international media: ALWAYS preserve canonical original/international title regardless of UI language
   if (media.titleEn && media.titleEn.trim() && !NON_LATIN_REGEX.test(media.titleEn)) {
     return media.titleEn.trim();
   }
@@ -1753,19 +1736,19 @@ export function getMediaTitle(media?: Partial<MediaItem> | null, lang: 'id' | 'e
   if (media.title && media.title.trim() && !NON_LATIN_REGEX.test(media.title)) {
     return media.title.trim();
   }
-  return media.titleEn?.trim() || media.title?.trim() || '';
+  return media.titleEn?.trim() || media.title?.trim() || media.originalTitle?.trim() || '';
 }
 
 /**
- * Get the localized poster / cover photo of a media item based on active language.
- * When website language is Indonesian ('id'), Indonesian movies/series display their authentic Indonesian poster.
+ * Get the canonical poster / cover photo of a media item.
+ * Never swaps foreign posters to Indonesian-translated posters when UI language is 'id'.
  */
-export function getMediaPoster(media?: Partial<MediaItem> | null, lang: 'id' | 'en' = 'id'): string {
+export function getMediaPoster(media?: Partial<MediaItem> | null, _lang: 'id' | 'en' = 'id'): string {
   if (!media) return '';
-  if (lang === 'id') {
-    return media.posterId || media.poster || '';
+  if (isIndonesianMedia(media)) {
+    return media.posterId || media.poster || media.posterEn || '';
   }
-  return media.posterEn || media.poster || '';
+  return media.posterEn || media.poster || media.posterId || '';
 }
 
 /**

@@ -323,7 +323,6 @@ export async function searchAdvanced(
   };
   const page = criteria.page;
   const lang = criteria.language;
-  const tmdbLang = lang === 'en' ? 'en-US' : 'id-ID';
   const apiKey = getTmdbApiKey();
 
   // 1. Filter local catalog first
@@ -460,7 +459,7 @@ export async function searchAdvanced(
       const q = encodeURIComponent(criteria.query.trim());
       const adultParam = isHentaiRequested ? '&include_adult=true' : '';
       promises.push(
-        fetch(`${BASE_URL}/search/multi?api_key=${apiKey}&language=${tmdbLang}&query=${q}&page=${page}&include_image_language=${lang},null,en${adultParam}`)
+        fetch(`${BASE_URL}/search/multi?api_key=${apiKey}&language=en-US&query=${q}&page=${page}&include_image_language=en,null${adultParam}`)
           .then((r) => (r.ok ? r.json() : { results: [], total_pages: 1, total_results: 0 }))
           .then((data) => ({
             type: 'multi',
@@ -471,10 +470,10 @@ export async function searchAdvanced(
       );
       if (lang === 'id') {
         promises.push(
-          fetch(`${BASE_URL}/search/multi?api_key=${apiKey}&language=en-US&query=${q}&page=${page}&include_image_language=en,null${adultParam}`)
+          fetch(`${BASE_URL}/search/multi?api_key=${apiKey}&language=id-ID&query=${q}&page=${page}&include_image_language=id,null,en${adultParam}`)
             .then((r) => (r.ok ? r.json() : { results: [] }))
             .then((data) => ({
-              type: 'multi-en',
+              type: 'multi-id',
               results: data.results || [],
               totalPages: 1,
               totalResults: 0,
@@ -482,9 +481,9 @@ export async function searchAdvanced(
         );
       }
     } else {
-      // TMDB Discover Movie
+      // TMDB Discover Movie (always en-US so titles & posters stay original/canonical)
       if (shouldQueryMovie) {
-        let movieUrl = `${BASE_URL}/discover/movie?api_key=${apiKey}&language=${tmdbLang}&sort_by=${tmdbSortMap[criteria.sortBy]}&page=${page}&include_image_language=${lang},null,en`;
+        let movieUrl = `${BASE_URL}/discover/movie?api_key=${apiKey}&language=en-US&sort_by=${tmdbSortMap[criteria.sortBy]}&page=${page}&include_image_language=en,null`;
         if (isHentaiRequested) {
           movieUrl += `&include_adult=true&with_genres=${withGenres || '16'}&with_original_language=ja&with_keywords=198385|384581`;
         } else if (isEcchiRequested) {
@@ -506,12 +505,14 @@ export async function searchAdvanced(
             }))
         );
         if (lang === 'id') {
-          const enMovieUrl = movieUrl.replace(`language=${tmdbLang}`, 'language=en-US');
+          const idMovieUrl = movieUrl
+            .replace('language=en-US', 'language=id-ID')
+            .replace('include_image_language=en,null', 'include_image_language=id,null,en');
           promises.push(
-            fetch(enMovieUrl)
+            fetch(idMovieUrl)
               .then((r) => (r.ok ? r.json() : { results: [] }))
               .then((data) => ({
-                type: 'movie-en',
+                type: 'movie-id',
                 results: data.results || [],
                 totalPages: 1,
                 totalResults: 0,
@@ -520,9 +521,9 @@ export async function searchAdvanced(
         }
       }
 
-      // TMDB Discover TV
+      // TMDB Discover TV (always en-US so titles & posters stay original/canonical)
       if (shouldQueryTv) {
-        let tvUrl = `${BASE_URL}/discover/tv?api_key=${apiKey}&language=${tmdbLang}&sort_by=${tmdbTvSortMap[criteria.sortBy]}&page=${page}&include_image_language=${lang},null,en`;
+        let tvUrl = `${BASE_URL}/discover/tv?api_key=${apiKey}&language=en-US&sort_by=${tmdbTvSortMap[criteria.sortBy]}&page=${page}&include_image_language=en,null`;
         if (isHentaiRequested) {
           tvUrl += `&include_adult=true&with_genres=${withGenres || '16'}&with_original_language=ja&with_keywords=198385|384581`;
         } else if (isEcchiRequested) {
@@ -551,12 +552,14 @@ export async function searchAdvanced(
             }))
         );
         if (lang === 'id') {
-          const enTvUrl = tvUrl.replace(`language=${tmdbLang}`, 'language=en-US');
+          const idTvUrl = tvUrl
+            .replace('language=en-US', 'language=id-ID')
+            .replace('include_image_language=en,null', 'include_image_language=id,null,en');
           promises.push(
-            fetch(enTvUrl)
+            fetch(idTvUrl)
               .then((r) => (r.ok ? r.json() : { results: [] }))
               .then((data) => ({
-                type: 'tv-en',
+                type: 'tv-id',
                 results: data.results || [],
                 totalPages: 1,
                 totalResults: 0,
@@ -567,13 +570,14 @@ export async function searchAdvanced(
     }
 
     const responses = await Promise.all(promises);
-    const maxPages = responses.length > 0 ? Math.max(...responses.map((r) => r.totalPages || 1)) : 1;
+    const primaryResponses = responses.filter((r) => !r.type.endsWith('-id'));
+    const maxPages = primaryResponses.length > 0 ? Math.max(...primaryResponses.map((r) => r.totalPages || 1)) : 1;
 
-    const enOverviewMap = new Map<number, any>();
+    const idOverviewMap = new Map<number, any>();
     for (const res of responses) {
-      if (res.type.endsWith('-en')) {
+      if (res.type.endsWith('-id')) {
         for (const item of res.results || []) {
-          if (item.id) enOverviewMap.set(item.id, item);
+          if (item.id) idOverviewMap.set(item.id, item);
         }
       }
     }
@@ -581,7 +585,7 @@ export async function searchAdvanced(
     // Collect all TV show IDs to batch-fetch accurate show status
     const tvDetailsMap = new Map<number, any>();
     const tvIds: number[] = [];
-    for (const res of responses) {
+    for (const res of primaryResponses) {
       for (const item of res.results || []) {
         const isTv = res.type === 'tv' || item.media_type === 'tv' || !!item.first_air_date;
         if (isTv && item.id && !tvIds.includes(item.id)) {
@@ -603,18 +607,17 @@ export async function searchAdvanced(
 
     const currentYear = new Date().getFullYear();
     let totalRawFetched = 0;
-    for (const res of responses) {
+    for (const res of primaryResponses) {
       const results = res.results || [];
       totalRawFetched += results.length;
 
       for (const item of results) {
         const isTv = res.type === 'tv' || item.media_type === 'tv' || !!item.first_air_date;
         const origTitle = ((isTv ? item.original_name : item.original_title) || '').trim();
-        let tmdbTitle = (isTv ? item.name : item.title) || '';
+        const enTitle = ((isTv ? item.name : item.title) || '').trim();
 
-        // Extract English/International item from enOverviewMap (fetched with en-US)
-        const enItem = enOverviewMap.get(item.id);
-        const enTitle = ((isTv ? enItem?.name : enItem?.title) || '').trim();
+        // Extract optional Indonesian synopsis item from idOverviewMap (fetched with id-ID)
+        const idItem = idOverviewMap.get(item.id);
 
         // Detect Indonesian origin
         const isIndo =
@@ -622,47 +625,22 @@ export async function searchAdvanced(
           (Array.isArray(item.origin_country) && item.origin_country.includes('ID')) ||
           (item.origin_country?.[0] === 'ID');
 
-        // Resolve international Latin title if original/tmdb title is in foreign script (Hangul, Tamil, etc.)
-        const latinTitle =
-          (enTitle && !NON_LATIN_REGEX.test(enTitle) ? enTitle : '') ||
-          (origTitle && !NON_LATIN_REGEX.test(origTitle) ? origTitle : '') ||
-          (tmdbTitle && !NON_LATIN_REGEX.test(tmdbTitle) ? tmdbTitle : '');
-
-        let title = tmdbTitle;
-        let titleId = '';
-        let titleEn = latinTitle || enTitle || origTitle || tmdbTitle;
-
+        // Always keep canonical original/international title regardless of UI language
+        let canonicalTitle = '';
         if (isIndo) {
-          // For Indonesian media, original title is the authentic Indonesian title
-          titleId = (lang === 'id' && tmdbTitle) ? tmdbTitle : (origTitle || tmdbTitle);
-          titleEn = (lang === 'en' && tmdbTitle) ? tmdbTitle : (origTitle !== tmdbTitle ? tmdbTitle : origTitle);
-          title = lang === 'id' ? titleId : titleEn;
+          canonicalTitle = origTitle || enTitle;
+        } else if (enTitle && !NON_LATIN_REGEX.test(enTitle)) {
+          canonicalTitle = enTitle;
+        } else if (origTitle && !NON_LATIN_REGEX.test(origTitle)) {
+          canonicalTitle = origTitle;
         } else {
-          // For foreign / international media:
-          // If tmdbTitle is in foreign non-Latin script (Hangul, Tamil, etc.), never use it as Indonesian title
-          if (NON_LATIN_REGEX.test(tmdbTitle)) {
-            title = latinTitle || enTitle || tmdbTitle;
-            titleId = latinTitle || enTitle || tmdbTitle;
-            titleEn = latinTitle || enTitle || tmdbTitle;
-          } else {
-            titleId = tmdbTitle;
-            titleEn = latinTitle || enTitle || tmdbTitle;
-            title = tmdbTitle;
-          }
+          canonicalTitle = enTitle || origTitle;
         }
 
-        if (!title && origTitle) {
-          title = origTitle;
-        }
+        const title = canonicalTitle;
+        const titleId = canonicalTitle;
+        const titleEn = canonicalTitle;
 
-        // If title still has non-Latin characters, strictly fallback to Latin title
-        if (NON_LATIN_REGEX.test(title)) {
-          if (latinTitle) {
-            title = latinTitle;
-          } else if (origTitle && !NON_LATIN_REGEX.test(origTitle)) {
-            title = origTitle;
-          }
-        }
         if (!title || !item.poster_path) continue;
 
         // Skip if already in local matches (to avoid duplicates)
@@ -795,8 +773,8 @@ export async function searchAdvanced(
           }
         }
 
-        const enOverview = (enItem?.overview || '').trim();
-        const idOverview = (item.overview || '').trim();
+        const enOverview = (item.overview || '').trim();
+        const idOverview = (idItem?.overview || '').trim();
         const finalSynopsis = lang === 'en'
           ? (enOverview || idOverview || 'Official synopsis not available yet.')
           : (idOverview || enOverview || 'Sinopsis resmi belum tersedia untuk karya ini.');

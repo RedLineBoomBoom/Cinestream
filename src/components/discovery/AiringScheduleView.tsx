@@ -13,6 +13,7 @@ const DAY_NAMES_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'F
 interface AiringShow {
   id: number;
   name: string;
+  original_name?: string;
   poster_path: string | null;
   first_air_date: string;
   vote_average: number;
@@ -292,21 +293,24 @@ export const AiringScheduleView: React.FC<AiringScheduleViewProps> = ({ onSelect
           setTotalPages(dataId?.total_pages || dataEn?.total_pages || 1);
           setTotalResults(dataId?.total_results || dataEn?.total_results || 0);
 
-          const enMap = new Map<number, AiringShow>();
-          for (const item of dataEn?.results || []) {
-            if (item.id) enMap.set(item.id, item);
+          const idMap = new Map<number, AiringShow>();
+          for (const item of dataId?.results || []) {
+            if (item.id) idMap.set(item.id, item);
           }
 
           const baseList: AiringShow[] =
-            dataId?.results && dataId.results.length > 0 ? dataId.results : dataEn?.results || [];
+            dataEn?.results && dataEn.results.length > 0 ? dataEn.results : dataId?.results || [];
 
-          rawResults = baseList.map((item: AiringShow) => {
-            const enItem = enMap.get(item.id);
-            const idOverview = (item.overview || '').trim();
-            const enOverview = (enItem?.overview || '').trim();
+          rawResults = baseList.map((enItem: AiringShow) => {
+            const idItem = idMap.get(enItem.id);
+            const idOverview = (idItem?.overview || '').trim();
+            const enOverview = (enItem.overview || '').trim();
+            const isIndo =
+              enItem.original_language === 'id' ||
+              (Array.isArray(enItem.origin_country) && enItem.origin_country.includes('ID'));
             return {
-              ...item,
-              name: item.name || enItem?.name || '',
+              ...enItem,
+              name: isIndo ? (enItem.original_name || idItem?.name || enItem.name) : (enItem.name || idItem?.name || ''),
               overview: idOverview || enOverview || '',
             };
           });

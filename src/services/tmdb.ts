@@ -355,17 +355,16 @@ export async function searchTMDB(query: string, page = 1, lang: 'id' | 'en' = 'i
           (idItem?.origin_country && Array.isArray(idItem.origin_country) && idItem.origin_country.includes('ID'));
 
         const idTitleRaw = idItem ? (isMovie ? idItem.title : idItem.name) : undefined;
-        const titleId = (isIndonesian && origTitle) ? origTitle : (idTitleRaw || origTitle || title);
-        const titleEn = title;
+        const canonicalTitle = isIndonesian ? (origTitle || idTitleRaw || title) : title;
+        const titleId = canonicalTitle;
+        const titleEn = canonicalTitle;
 
         const posterId = idItem?.poster_path ? `${IMAGE_BASE_W500}${idItem.poster_path}` : (enItem.poster_path ? `${IMAGE_BASE_W500}${enItem.poster_path}` : undefined);
         const posterEn = enItem.poster_path ? `${IMAGE_BASE_W500}${enItem.poster_path}` : undefined;
 
-        const finalTitle = (lang === 'id' && isIndonesian)
-          ? titleId
-          : (lang === 'id' ? (titleId || title) : titleEn);
+        const finalTitle = canonicalTitle;
 
-        const finalPoster = (lang === 'id' && isIndonesian && posterId)
+        const finalPoster = (isIndonesian && posterId)
           ? posterId
           : (posterEn || posterId || (enItem.poster_path ? `${IMAGE_BASE_W500}${enItem.poster_path}` : 'https://images.unsplash.com/photo-1536440136628-849c177e76a1?q=80&w=600&auto=format&fit=crop'));
 
@@ -1414,9 +1413,9 @@ export async function fetchFullMediaItem(
       country.toLowerCase().includes('indonesia');
 
     const idTitleRaw = idData ? (isMovie ? idData.title : idData.name) : undefined;
-    const isIdTitleValid = idTitleRaw && !NON_LATIN_REGEX.test(idTitleRaw);
-    const titleId = isIndonesian ? (origTitle || idTitleRaw || title) : (isIdTitleValid ? idTitleRaw : title);
-    const titleEn = title;
+    const canonicalTitle = isIndonesian ? (origTitle || idTitleRaw || title) : title;
+    const titleId = canonicalTitle;
+    const titleEn = canonicalTitle;
 
     const posterIdUrl = posterIdPath ? `${IMAGE_BASE_W500}${posterIdPath}` : undefined;
     const posterEnUrl = posterEnPath ? `${IMAGE_BASE_W500}${posterEnPath}` : undefined;

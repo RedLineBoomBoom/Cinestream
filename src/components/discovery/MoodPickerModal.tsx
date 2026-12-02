@@ -212,6 +212,7 @@ export const MoodPickerModal: React.FC<MoodPickerModalProps> = ({ onClose, onSel
       const extra = mood.extraQuery || '';
       let rawList: any[] = [];
       const enMap = new Map<number, any>();
+      const idMap = new Map<number, any>();
 
       if (language === 'id') {
         const [resId, resEn] = await Promise.all([
@@ -229,8 +230,11 @@ export const MoodPickerModal: React.FC<MoodPickerModalProps> = ({ onClose, onSel
         for (const item of dataEn?.results || []) {
           if (item.id) enMap.set(item.id, item);
         }
+        for (const item of dataId?.results || []) {
+          if (item.id) idMap.set(item.id, item);
+        }
 
-        rawList = (dataId?.results && dataId.results.length > 0) ? dataId.results : (dataEn?.results || []);
+        rawList = (dataEn?.results && dataEn.results.length > 0) ? dataEn.results : (dataId?.results || []);
       } else {
         const res = await fetch(
           `https://api.themoviedb.org/3/discover/${mood.endpoint}?api_key=${TMDB_API_KEY}&language=en-US&with_genres=${mood.withGenres}&vote_count.gte=80&sort_by=popularity.desc&page=${randomPage}${extra}`
@@ -249,29 +253,37 @@ export const MoodPickerModal: React.FC<MoodPickerModalProps> = ({ onClose, onSel
 
       const mapped: MoodRecommendation[] = await Promise.all(
         selected.map(async (item) => {
-          const enItem = enMap.get(item.id);
-          const rawSynopsis = (item.overview || '').trim() || (enItem?.overview || '').trim();
-          let finalSynopsis = rawSynopsis;
+          const enItem = enMap.get(item.id) || item;
+          const idItem = idMap.get(item.id);
+          const idOverview = (idItem?.overview || '').trim();
+          const enOverview = (enItem?.overview || item.overview || '').trim();
+          let finalSynopsis = language === 'id' ? (idOverview || enOverview) : (enOverview || idOverview);
 
-          if (language === 'id' && rawSynopsis && !(item.overview || '').trim()) {
+          if (language === 'id' && enOverview && !idOverview) {
             try {
-              const translated = await translateText(rawSynopsis, 'id');
+              const translated = await translateText(enOverview, 'id');
               if (translated && translated.trim()) {
                 finalSynopsis = translated.trim();
               }
             } catch {
-              finalSynopsis = rawSynopsis;
+              finalSynopsis = enOverview;
             }
           }
 
+          const isIndo =
+            item.original_language === 'id' ||
+            (Array.isArray(item.origin_country) && item.origin_country.includes('ID'));
+          const origTitle = (item.original_title || item.original_name || '').trim();
+          const canonicalTitle = isIndo
+            ? (origTitle || enItem?.title || enItem?.name || item.title || item.name)
+            : (enItem?.title || enItem?.name || item.title || item.name || origTitle);
+
           return {
             tmdbId: item.id,
-            title: item.title || item.name || enItem?.title || enItem?.name || 'Untitled',
-            poster: `https://image.tmdb.org/t/p/w500${item.poster_path || enItem?.poster_path}`,
-            backdrop: item.backdrop_path
-              ? `https://image.tmdb.org/t/p/w1280${item.backdrop_path}`
-              : enItem?.backdrop_path
-              ? `https://image.tmdb.org/t/p/w1280${enItem.backdrop_path}`
+            title: canonicalTitle || 'Untitled',
+            poster: `https://image.tmdb.org/t/p/w500${enItem?.poster_path || item.poster_path}`,
+            backdrop: (enItem?.backdrop_path || item.backdrop_path)
+              ? `https://image.tmdb.org/t/p/w1280${enItem?.backdrop_path || item.backdrop_path}`
               : '',
             rating: item.vote_average ? Number(item.vote_average.toFixed(1)) : 0,
             year: (item.release_date || item.first_air_date || enItem?.release_date || enItem?.first_air_date || '').slice(0, 4),

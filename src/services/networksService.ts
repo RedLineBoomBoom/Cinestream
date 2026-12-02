@@ -482,8 +482,6 @@ export async function fetchNetworkCatalog(params: NetworkFetchParams): Promise<N
     return { items: [], page, hasMore: false, totalResults: 0 };
   }
 
-  const tmdbLang = language === 'en' ? 'en-US' : 'id-ID';
-
   const tmdbMovieSortMap: Record<NetworkSortOption, string> = {
     popularity: 'popularity.desc',
     release_date: 'primary_release_date.desc',
@@ -539,7 +537,7 @@ export async function fetchNetworkCatalog(params: NetworkFetchParams): Promise<N
     Boolean(network.tmdbNetworkIds || network.watchProviderIds);
 
   const requests: Promise<{
-    kind: 'movie' | 'movie-en' | 'tv' | 'tv-en';
+    kind: 'movie' | 'movie-id' | 'tv' | 'tv-id';
     results: any[];
     totalPages: number;
     totalResults: number;
@@ -547,7 +545,8 @@ export async function fetchNetworkCatalog(params: NetworkFetchParams): Promise<N
 
   if (shouldQueryMovie && network.watchProviderIds) {
     const region = network.watchRegion || 'US';
-    let movieUrl = `${BASE_URL}/discover/movie?api_key=${apiKey}&language=${tmdbLang}&sort_by=${tmdbMovieSortMap[sortBy]}&page=${page}&with_watch_providers=${encodeURIComponent(network.watchProviderIds)}&watch_region=${region}&include_image_language=${language},null,en`;
+    // Always fetch en-US first so titles and posters remain canonical regardless of UI language
+    let movieUrl = `${BASE_URL}/discover/movie?api_key=${apiKey}&language=en-US&sort_by=${tmdbMovieSortMap[sortBy]}&page=${page}&with_watch_providers=${encodeURIComponent(network.watchProviderIds)}&watch_region=${region}&include_image_language=en,null`;
 
     if (mediaType === 'anime') {
       const animLang = network.animeLanguages || 'ja';
@@ -571,10 +570,10 @@ export async function fetchNetworkCatalog(params: NetworkFetchParams): Promise<N
 
     if (language === 'id') {
       requests.push(
-        fetch(movieUrl.replace(`language=${tmdbLang}`, 'language=en-US'))
+        fetch(movieUrl.replace('language=en-US', 'language=id-ID').replace('include_image_language=en,null', 'include_image_language=id,null,en'))
           .then((r) => (r.ok ? r.json() : { results: [] }))
           .then((d) => ({
-            kind: 'movie-en' as const,
+            kind: 'movie-id' as const,
             results: d.results || [],
             totalPages: 1,
             totalResults: 0,
@@ -591,7 +590,8 @@ export async function fetchNetworkCatalog(params: NetworkFetchParams): Promise<N
       tvFilter = `&with_watch_providers=${encodeURIComponent(network.watchProviderIds)}&watch_region=${network.watchRegion || 'US'}`;
     }
 
-    let tvUrl = `${BASE_URL}/discover/tv?api_key=${apiKey}&language=${tmdbLang}&sort_by=${tmdbTvSortMap[sortBy]}&page=${page}${tvFilter}&include_image_language=${language},null,en`;
+    // Always fetch en-US first so titles and posters remain canonical regardless of UI language
+    let tvUrl = `${BASE_URL}/discover/tv?api_key=${apiKey}&language=en-US&sort_by=${tmdbTvSortMap[sortBy]}&page=${page}${tvFilter}&include_image_language=en,null`;
 
     if (mediaType === 'anime') {
       const animLang = network.animeLanguages || 'ja';
@@ -616,10 +616,10 @@ export async function fetchNetworkCatalog(params: NetworkFetchParams): Promise<N
 
     if (language === 'id') {
       requests.push(
-        fetch(tvUrl.replace(`language=${tmdbLang}`, 'language=en-US'))
+        fetch(tvUrl.replace('language=en-US', 'language=id-ID').replace('include_image_language=en,null', 'include_image_language=id,null,en'))
           .then((r) => (r.ok ? r.json() : { results: [] }))
           .then((d) => ({
-            kind: 'tv-en' as const,
+            kind: 'tv-id' as const,
             results: d.results || [],
             totalPages: 1,
             totalResults: 0,
@@ -638,12 +638,12 @@ export async function fetchNetworkCatalog(params: NetworkFetchParams): Promise<N
     const maxPages = primaryResponses.length > 0 ? Math.max(...primaryResponses.map((r) => r.totalPages || 1)) : 1;
     const totalResults = primaryResponses.reduce((sum, r) => sum + (r.totalResults || 0), 0);
 
-    const enMap = new Map<string, any>();
+    const idMap = new Map<string, any>();
     for (const res of responses) {
-      if (res.kind === 'movie-en' || res.kind === 'tv-en') {
-        const mediaKind = res.kind === 'movie-en' ? 'movie' : 'tv';
+      if (res.kind === 'movie-id' || res.kind === 'tv-id') {
+        const mediaKind = res.kind === 'movie-id' ? 'movie' : 'tv';
         for (const item of res.results || []) {
-          if (item.id) enMap.set(`${mediaKind}-${item.id}`, item);
+          if (item.id) idMap.set(`${mediaKind}-${item.id}`, item);
         }
       }
     }
@@ -680,32 +680,28 @@ export async function fetchNetworkCatalog(params: NetworkFetchParams): Promise<N
         if (seenIds.has(uniqueKey)) continue;
 
         const origTitle = ((isTv ? item.original_name : item.original_title) || '').trim();
-        let tmdbTitle = (isTv ? item.name : item.title) || '';
-        const enItem = enMap.get(uniqueKey);
-        const enTitle = ((isTv ? enItem?.name : enItem?.title) || '').trim();
+        const enTitle = ((isTv ? item.name : item.title) || '').trim();
+        const idItem = idMap.get(uniqueKey);
 
         const isIndo =
           item.original_language === 'id' ||
           (Array.isArray(item.origin_country) && item.origin_country.includes('ID'));
 
-        const latinTitle =
-          (enTitle && !NON_LATIN_REGEX.test(enTitle) ? enTitle : '') ||
-          (origTitle && !NON_LATIN_REGEX.test(origTitle) ? origTitle : '') ||
-          (tmdbTitle && !NON_LATIN_REGEX.test(tmdbTitle) ? tmdbTitle : '');
-
-        let title = tmdbTitle;
-        let titleId = tmdbTitle;
-        let titleEn = latinTitle || enTitle || origTitle || tmdbTitle;
-
+        // Always keep canonical original/international title — NEVER translate foreign titles to Indonesian
+        let canonicalTitle = '';
         if (isIndo) {
-          titleId = language === 'id' && tmdbTitle ? tmdbTitle : origTitle || tmdbTitle;
-          titleEn = language === 'en' && tmdbTitle ? tmdbTitle : origTitle !== tmdbTitle ? tmdbTitle : origTitle;
-          title = language === 'id' ? titleId : titleEn;
-        } else if (NON_LATIN_REGEX.test(tmdbTitle)) {
-          title = latinTitle || enTitle || tmdbTitle;
-          titleId = title;
-          titleEn = title;
+          canonicalTitle = origTitle || enTitle;
+        } else if (enTitle && !NON_LATIN_REGEX.test(enTitle)) {
+          canonicalTitle = enTitle;
+        } else if (origTitle && !NON_LATIN_REGEX.test(origTitle)) {
+          canonicalTitle = origTitle;
+        } else {
+          canonicalTitle = enTitle || origTitle;
         }
+
+        const title = canonicalTitle;
+        const titleId = canonicalTitle;
+        const titleEn = canonicalTitle;
 
         if (!title) continue;
 
@@ -800,8 +796,8 @@ export async function fetchNetworkCatalog(params: NetworkFetchParams): Promise<N
           }
         }
 
-        const enOverview = (enItem?.overview || '').trim();
-        const idOverview = (item.overview || '').trim();
+        const enOverview = (item.overview || '').trim();
+        const idOverview = (idItem?.overview || '').trim();
         const finalSynopsis =
           language === 'en'
             ? enOverview || idOverview || 'Official synopsis not available yet.'
