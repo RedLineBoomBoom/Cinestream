@@ -1,5 +1,5 @@
 import React from 'react';
-import { Play, Shield, Lock, FileText, Smartphone, Download } from 'lucide-react';
+import { Play, Shield, Lock, FileText, Smartphone, Download, Tv } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import { useLanguage } from '../../context/LanguageContext';
 import { APP_VERSION, checkForAppUpdate } from '../../utils/pwaUpdate';
@@ -83,6 +83,21 @@ export const Footer: React.FC<FooterProps> = ({ onOpenLegal, onSelectTab }) => {
               >
                 <FileText className="w-3 h-3 text-slate-400 group-hover:text-white group-hover:scale-110 transition-transform" />
                 <span>{t('termsOfService')}</span>
+              </a>
+
+              <a
+                href="/networks"
+                onClick={(e) => {
+                  if (onSelectTab && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.button !== 1) {
+                    e.preventDefault();
+                    onSelectTab('networks');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.04] hover:bg-[#E50914]/15 hover:border-[#E50914]/50 hover:text-white text-slate-300 border border-white/[0.08] transition-all duration-200 text-[11px] font-medium group no-underline cursor-pointer"
+              >
+                <Tv className="w-3 h-3 text-[#ff4d57] group-hover:scale-110 transition-transform" />
+                <span>Networks</span>
               </a>
 
               <a

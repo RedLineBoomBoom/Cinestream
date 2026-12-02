@@ -10,6 +10,7 @@ import {
   Dices,
   Calendar,
   ChevronDown,
+  Tv,
 } from 'lucide-react';
 import { useWatchlist } from '../../context/WatchlistContext';
 import { useUserProfile } from '../../context/UserProfileContext';
@@ -112,6 +113,11 @@ export const Navbar: React.FC<NavbarProps> = ({
       fullLabel: t('navAdvancedSearch'),
     },
     {
+      id: 'networks',
+      label: 'Networks',
+      fullLabel: 'Networks',
+    },
+    {
       id: 'watchlist',
       label: t('navWatchlist'),
       fullLabel: t('navWatchlist'),
@@ -147,8 +153,8 @@ export const Navbar: React.FC<NavbarProps> = ({
     },
   ];
 
-  const primaryNavLinks = navLinks.slice(0, 4);
-  const secondaryNavLinks = navLinks.slice(4);
+  const primaryNavLinks = navLinks.slice(0, 5);
+  const secondaryNavLinks = navLinks.slice(5);
   const isSecondaryActive = secondaryNavLinks.some((l) => l.id === activeTab);
   const secondaryBadgeCount = secondaryNavLinks.reduce((acc, curr) => acc + (curr.count || 0), 0);
 
@@ -235,6 +241,9 @@ export const Navbar: React.FC<NavbarProps> = ({
               >
                 {link.id === 'advanced-search' && (
                   <SlidersHorizontal className={`w-3 h-3 xl:w-3.5 xl:h-3.5 ${isActive ? 'text-white' : 'text-[#ff4d57]'}`} />
+                )}
+                {link.id === 'networks' && (
+                  <Tv className={`w-3 h-3 xl:w-3.5 xl:h-3.5 ${isActive ? 'text-white' : 'text-[#ff4d57]'}`} />
                 )}
                 <span className="hidden 3xl:inline">{link.fullLabel || link.label}</span>
                 <span className="3xl:hidden">{link.label}</span>
@@ -552,6 +561,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <div className="flex items-center gap-2.5">
                   {link.id === 'advanced-search' && (
                     <SlidersHorizontal className="w-4 h-4 text-white" />
+                  )}
+                  {link.id === 'networks' && (
+                    <Tv className={`w-4 h-4 ${activeTab === link.id ? 'text-white' : 'text-[#ff4d57]'}`} />
                   )}
                   {link.id === 'schedule' && (
                     <Calendar className="w-4 h-4 text-violet-400" />

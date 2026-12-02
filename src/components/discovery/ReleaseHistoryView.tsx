@@ -23,8 +23,29 @@ interface ReleaseVersionEntry {
 
 const RELEASE_HISTORY_DATA: ReleaseVersionEntry[] = [
   {
-    version: 'v1.6.4',
+    version: 'v1.6.5',
     isLatest: true,
+    dateId: '2 Desember 2026',
+    dateEn: 'December 2, 2026',
+    sections: [
+      {
+        category: 'NEW',
+        items: [
+          {
+            titleId: 'Tab Halaman Networks (32 Platform Streaming & Jaringan TV)',
+            titleEn: 'Dedicated Networks Tab (32 Streaming Platforms & Broadcasters)',
+            descId:
+              'Hadir halaman khusus Networks di bilah navigasi utama dengan tampilan kartu Netflix, HBO, Prime Video, Disney+, Apple TV+, Crunchyroll, bilibili, tvN, SBS, TV Tokyo, iQIYI, Tencent Video, dan 20+ jaringan dunia lainnya. Klik platform mana saja untuk menelusuri film, series, dan anime beserta filter genre, tahun, rating, tipe tayangan, dan pengurutan otomatis.',
+            descEn:
+              'Added a dedicated Networks hub in the main navigation bar featuring Netflix, HBO, Prime Video, Disney+, Apple TV+, Crunchyroll, bilibili, tvN, SBS, TV Tokyo, iQIYI, Tencent Video, and 20+ global broadcasters. Click any platform to browse, sort, and filter its movies, TV series, and anime.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    version: 'v1.6.4',
+    isLatest: false,
     dateId: '30 November 2026',
     dateEn: 'November 30, 2026',
     sections: [

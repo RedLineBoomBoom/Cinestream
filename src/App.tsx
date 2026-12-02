@@ -31,6 +31,7 @@ import { PartySyncToast } from './components/party/PartySyncToast';
 import { AiringScheduleView } from './components/discovery/AiringScheduleView';
 import { AppDownloadView } from './components/discovery/AppDownloadView';
 import { ReleaseHistoryView } from './components/discovery/ReleaseHistoryView';
+import { NetworksView } from './components/discovery/NetworksView';
 import { PublicProfileModal } from './components/profile/PublicProfileModal';
 import { CinestreamIntro } from './components/layout/CinestreamIntro';
 import { PwaInstallPrompt } from './components/layout/PwaInstallPrompt';
@@ -1225,6 +1226,15 @@ const MainContent: React.FC = () => {
         {/* VIEW: ADVANCED SEARCH & MULTI-FILTER HUB */}
         {activeTab === 'advanced-search' && (
           <AdvancedSearchView
+            catalog={fullCatalog}
+            onPlayMedia={handleOpenMedia}
+            onOpenDetails={handleOpenMedia}
+          />
+        )}
+
+        {/* VIEW: STREAMING NETWORKS & PLATFORMS DISCOVERY */}
+        {activeTab === 'networks' && (
+          <NetworksView
             catalog={fullCatalog}
             onPlayMedia={handleOpenMedia}
             onOpenDetails={handleOpenMedia}

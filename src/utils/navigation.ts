@@ -8,6 +8,7 @@ export type RouteInfo =
 export const VALID_TABS = [
   'home',
   'advanced-search',
+  'networks',
   'movie',
   'series',
   'anime',
@@ -52,6 +53,10 @@ const TAB_ALIASES: Record<string, ValidTab> = {
   updates: 'releases',
   update: 'releases',
   pembaruan: 'releases',
+  network: 'networks',
+  platform: 'networks',
+  platforms: 'networks',
+  streaming: 'networks',
   apk: 'app',
   application: 'app',
   download: 'app',
@@ -176,6 +181,7 @@ export function parseCurrentRoute(): RouteInfo {
       return { type: 'tab', tab: TAB_ALIASES[cleanHash] };
     }
     if (cleanHash.includes('advanced') || cleanHash.includes('filter')) return { type: 'tab', tab: 'advanced-search' };
+    if (cleanHash.includes('network') || cleanHash.includes('platform')) return { type: 'tab', tab: 'networks' };
     if (cleanHash.includes('movie') || cleanHash.includes('film')) return { type: 'tab', tab: 'movie' };
     if (cleanHash.includes('series') || cleanHash.includes('tv')) return { type: 'tab', tab: 'series' };
     if (cleanHash.includes('anime')) return { type: 'tab', tab: 'anime' };
