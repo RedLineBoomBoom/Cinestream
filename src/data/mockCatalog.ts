@@ -78,6 +78,15 @@ export const createMovieServers = (tmdbId: number, _fallbackUrl?: string) => [
     status: 'online' as const,
     isEmbed: true,
   },
+  {
+    id: 'srv-vidcore',
+    name: 'Server 7 • VidCore Ultra (4K HDR & Multi-Sub)',
+    speed: '7 ms',
+    quality: '4K / 1080p HDR',
+    url: `https://vidcore.io/movie/${tmdbId}?theme=e50914`,
+    status: 'online' as const,
+    isEmbed: true,
+  },
 ];
 
 // Dedicated Multi-Engine Streaming Servers for Hentai (18+ Adult Anime)
@@ -168,6 +177,15 @@ export const createTvServers = (
     speed: '6 ms',
     quality: '1080p FHD (Audio Asli Jepang)',
     url: `https://vidora.ac/tv/${tmdbId}/${seasonNumber}/${episodeNumber}`,
+    status: 'online' as const,
+    isEmbed: true,
+  },
+  {
+    id: `srv-vidcore-s${seasonNumber}e${episodeNumber}`,
+    name: 'Server 7 • VidCore Ultra (4K HDR & Multi-Sub)',
+    speed: '7 ms',
+    quality: '4K / 1080p HDR',
+    url: `https://vidcore.io/tv/${tmdbId}/${seasonNumber}/${episodeNumber}?theme=e50914`,
     status: 'online' as const,
     isEmbed: true,
   },

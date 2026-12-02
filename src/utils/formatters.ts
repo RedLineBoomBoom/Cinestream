@@ -1018,7 +1018,7 @@ export function ensureDirectHlsServer(
     }
   }
 
-  // 1b. Sanitize deprecated / broken Server 6 URLs (anyembed, smashy, nontongo, vidcore, streamsrcs)
+  // 1b. Sanitize deprecated / broken Server 6 URLs (anyembed, smashy, nontongo, streamsrcs)
   //     to the dedicated Vidora Anime Hub 1080p Original Japanese Audio endpoint
   for (const s of combined) {
     if (
@@ -1026,8 +1026,7 @@ export function ensureDirectHlsServer(
       (s.url.includes('anyembed.xyz') ||
         s.url.includes('smashystream') ||
         s.url.includes('streamsrcs.2embed.cc/vcr') ||
-        s.url.includes('vidcore.net') ||
-        s.url.includes('vidcore.io') ||
+        (s.url.includes('vidcore.net') && !(s.id || '').includes('vidcore') && ((s.name || '').toLowerCase().includes('server 6') || (s.id || '').includes('anime'))) ||
         s.url.includes('nontongo.win') ||
         s.url.includes('vidsrc.sh') ||
         (s.id && (s.id.includes('vcr') || s.id.includes('smashy') || s.id.includes('vidsrc-anime'))) ||
@@ -1101,6 +1100,36 @@ export function ensureDirectHlsServer(
     combined.push(server6);
   }
 
+  // 4. Guarantee Server 7 (VidCore Ultra) is present
+  const hasServer7 = combined.some((s) => {
+    const id = (s.id || '').toLowerCase();
+    const name = (s.name || '').toLowerCase();
+    const url = (s.url || '').toLowerCase();
+    return id.includes('vidcore') || url.includes('vidcore.io') || name.includes('server 7') || name.includes('vidcore');
+  });
+  if (!hasServer7 && effectiveTmdbId > 0) {
+    const server7: Server = isTv
+      ? {
+          id: `srv-vidcore-s${sNum}e${epNum}`,
+          name: 'Server 7 • VidCore Ultra (4K HDR & Multi-Sub)',
+          speed: '7 ms',
+          quality: '4K / 1080p HDR',
+          url: `https://vidcore.io/tv/${effectiveTmdbId}/${sNum}/${epNum}?theme=e50914`,
+          status: 'online',
+          isEmbed: true,
+        }
+      : {
+          id: 'srv-vidcore',
+          name: 'Server 7 • VidCore Ultra (4K HDR & Multi-Sub)',
+          speed: '7 ms',
+          quality: '4K / 1080p HDR',
+          url: `https://vidcore.io/movie/${effectiveTmdbId}?theme=e50914`,
+          status: 'online',
+          isEmbed: true,
+        };
+    combined.push(server7);
+  }
+
   // Standardize Server 5 label to clearly identify as Server Indonesia
   const s5 = combined.find((s) => {
     const id = (s.id || '').toLowerCase();
@@ -1125,7 +1154,25 @@ export function ensureDirectHlsServer(
     s6.quality = '1080p FHD (Audio Asli Jepang)';
   }
 
-  // Canonical Server Ordering (Server 0, 1, 2, 3, 4, 5, 6)
+  // Standardize Server 7 label & ensure active vidcore.io domain
+  const s7 = combined.find((s) => {
+    const id = (s.id || '').toLowerCase();
+    const name = (s.name || '').toLowerCase();
+    const url = (s.url || '').toLowerCase();
+    return id.includes('vidcore') || url.includes('vidcore.io') || name.includes('server 7') || name.includes('vidcore');
+  });
+  if (s7) {
+    if (!s7.name.includes('Server 7') || !s7.name.includes('VidCore')) {
+      s7.name = 'Server 7 • VidCore Ultra (4K HDR & Multi-Sub)';
+      s7.speed = '7 ms';
+      s7.quality = '4K / 1080p HDR';
+    }
+    if (s7.url && s7.url.includes('vidcore.net')) {
+      s7.url = s7.url.replace('vidcore.net', 'vidcore.io');
+    }
+  }
+
+  // Canonical Server Ordering (Server 0, 1, 2, 3, 4, 5, 6, 7)
   const getServerOrder = (s: Server) => {
     if (s.isDirectHls || (s.id && s.id.includes('direct-m3u8')) || (s.name && s.name.toLowerCase().includes('server 0'))) return 0;
     const numMatch = (s.name || '').match(/Server (\d+)/i) || (s.id || '').match(/server[-_]?(\d+)/i);
@@ -1136,6 +1183,7 @@ export function ensureDirectHlsServer(
     if ((s.id || '').includes('multiembed')) return 4;
     if ((s.id || '').includes('vidlink') || (s.id || '').includes('videasy') || (s.name || '').toLowerCase().includes('indonesia') || (s.name || '').toLowerCase().includes('server 5')) return 5;
     if ((s.id || '').includes('vidora') || (s.id || '').includes('anime') || (s.name || '').toLowerCase().includes('server 6')) return 6;
+    if ((s.id || '').includes('vidcore') || (s.url || '').toLowerCase().includes('vidcore.io') || (s.name || '').toLowerCase().includes('server 7') || (s.name || '').toLowerCase().includes('vidcore')) return 7;
     return 99;
   };
 
@@ -1330,6 +1378,14 @@ export function getDefaultServer(
   });
   if (server3) return server3;
 
+  // Fallback 5: Server 7 • VidCore Ultra
+  const server7 = list.find((s) => {
+    const id = (s.id || '').toLowerCase();
+    const name = (s.name || '').toLowerCase();
+    return (id.includes('vidcore') || name.includes('server 7') || name.includes('vidcore')) && isUnlocked(s);
+  });
+  if (server7) return server7;
+
   // Fallback ke server mana pun yang aktif dan tidak terkunci
   const unlocked = list.find((s) => isUnlocked(s));
   return (
@@ -1510,6 +1566,13 @@ export function getServerBadgeInfo(
     return {
       label: lang === 'en' ? '🇯🇵 Anime Hub (Original JP Dub)' : '🇯🇵 Anime Hub (Dub Asli Jepang)',
       color: 'text-amber-300 bg-amber-500/15 border-amber-500/30 font-semibold',
+    };
+  }
+
+  if (id.includes('vidcore') || name.includes('vidcore') || name.includes('server 7')) {
+    return {
+      label: lang === 'en' ? '🎬 4K HDR & Multi-Sub' : '🎬 4K HDR & Multi-Sub',
+      color: 'text-violet-300 bg-violet-500/15 border-violet-500/35 font-semibold',
     };
   }
 

@@ -131,6 +131,9 @@ export async function resolveBestServer(options: {
     } else if (id.includes('vidora') || id.includes('anime') || url.includes('vidora.ac') || (srv.name && srv.name.toLowerCase().includes('server 6'))) {
       // Server 6: Vidora Anime Hub specialized for Japanese animation original dub & multi-subs
       baseScore += isAnime ? 160 : isAsian ? 65 : 45;
+    } else if (id.includes('vidcore') || url.includes('vidcore.io') || (srv.name && (srv.name.toLowerCase().includes('vidcore') || srv.name.toLowerCase().includes('server 7')))) {
+      // Server 7: VidCore Ultra (4K HDR & Multi-Sub) - fast adaptive mirror for movies & TV
+      baseScore += isIndo ? 42 : isAnime ? 50 : isAsian ? 48 : 68;
     } else if (id.includes('multiembed') || url.includes('multiembed')) {
       baseScore += isIndo ? 45 : 28;
     }
@@ -185,6 +188,8 @@ export async function resolveBestServer(options: {
     reason = lang === 'en' ? 'Anime Hub (Original Japanese Audio & Subbed)' : 'Anime Hub (Audio Asli Jepang & Multi-Sub)';
   } else if (isAnime && winner.server.id.includes('2embed')) {
     reason = lang === 'en' ? 'Original Japanese Audio (Subbed)' : 'Prioritas Audio Asli Jepang (Sub)';
+  } else if (winner.server.id.includes('vidcore') || winner.server.url.includes('vidcore.io') || winner.server.name?.toLowerCase().includes('server 7')) {
+    reason = 'VidCore Ultra (4K HDR & Multi-Sub)';
   } else if (winner.server.id.includes('vidlink') || winner.server.id.includes('videasy') || winner.server.url.includes('vidlink') || winner.server.url.includes('videasy')) {
     reason = lang === 'en' ? 'VidLink Ultra (Sub Indo & Multi-Audio)' : 'VidLink Ultra (Sub Indo & Multi-Audio)';
   } else if (isAsian && winner.server.id.includes('2embed')) {

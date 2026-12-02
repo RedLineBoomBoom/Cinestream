@@ -122,6 +122,7 @@ const STREAM_SERVERS: ServerStatusItem[] = [
   { id: 'multiembed', name: 'Server 4 • MultiStream Pro', url: 'https://multiembed.mov', type: 'embed', status: 'checking' },
   { id: 'vidlink', name: 'Server 5 • Server Indonesia (VidLink Sub Indo)', url: 'https://vidlink.pro', type: 'embed', status: 'checking' },
   { id: 'vidora', name: 'Server 6 • Anime Hub (Dub Asli Jepang)', url: 'https://vidora.ac/movie/533535', type: 'embed', status: 'checking' },
+  { id: 'vidcore', name: 'Server 7 • VidCore Ultra (4K HDR & Multi-Sub)', url: 'https://vidcore.io/movie/550?theme=e50914', type: 'embed', status: 'checking' },
 ];
 
 function getIssueBadge(type: string, lang: string) {
@@ -635,7 +636,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [testMediaType, setTestMediaType] = useState<'movie' | 'tv'>('movie');
   const [testSeason, setTestSeason] = useState('1');
   const [testEpisode, setTestEpisode] = useState('1');
-  const [testServer, setTestServer] = useState<'direct-hls' | 'vidsrc' | 'autoembed' | '2embed' | 'multiembed' | 'vidlink' | 'videasy' | 'vidora'>('direct-hls');
+  const [testServer, setTestServer] = useState<'direct-hls' | 'vidsrc' | 'autoembed' | '2embed' | 'multiembed' | 'vidlink' | 'videasy' | 'vidora' | 'vidcore'>('direct-hls');
   const [testEmbedUrl, setTestEmbedUrl] = useState('');
   const [testerTmdbMedia, setTesterTmdbMedia] = useState<MediaItem | null>(null);
 
@@ -859,6 +860,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       url = testMediaType === 'movie'
         ? `https://vidora.ac/movie/${cleanId}`
         : `https://vidora.ac/tv/${cleanId}/${testSeason}/${testEpisode}`;
+    } else if (testServer === 'vidcore') {
+      url = testMediaType === 'movie'
+        ? `https://vidcore.io/movie/${cleanId}?theme=e50914`
+        : `https://vidcore.io/tv/${cleanId}/${testSeason}/${testEpisode}?theme=e50914`;
     }
     setTestEmbedUrl(url);
   }, [testTmdbId, testMediaType, testSeason, testEpisode, testServer]);
@@ -1072,6 +1077,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     } else if (testServer === 'vidora') {
       const s = testerServers.find((srv) => srv.id.includes('vidora') || srv.id.includes('anime') || srv.name?.toLowerCase().includes('server 6'));
       if (s) return s;
+    } else if (testServer === 'vidcore') {
+      const s = testerServers.find((srv) => srv.id.includes('vidcore') || srv.url?.toLowerCase().includes('vidcore.io') || srv.name?.toLowerCase().includes('server 7'));
+      if (s) return s;
     }
     return testerServers[0];
   }, [testerServers, testServer]);
@@ -1092,6 +1100,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       setTestServer('vidlink');
     } else if (srv.id.includes('vidora') || srv.id.includes('anime') || srv.name?.toLowerCase().includes('server 6')) {
       setTestServer('vidora');
+    } else if (srv.id.includes('vidcore') || srv.url?.toLowerCase().includes('vidcore.io') || srv.name?.toLowerCase().includes('server 7')) {
+      setTestServer('vidcore');
     }
   }, []);
 
@@ -3739,6 +3749,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     <option value="multiembed">Server 4 • MultiStream Pro</option>
                     <option value="vidlink">Server 5 • Server Indonesia (VidLink Sub Indo)</option>
                     <option value="vidora">Server 6 • Anime Hub (Dub Asli Jepang & Multi-Audio)</option>
+                    <option value="vidcore">Server 7 • VidCore Ultra (4K HDR & Multi-Sub)</option>
                   </select>
                 </div>
               </div>
@@ -3758,6 +3769,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     { id: 'multiembed', label: 'S4 • MultiStream' },
                     { id: 'vidlink', label: 'S5 • Indo (VidLink)' },
                     { id: 'vidora', label: 'S6 • Anime Hub' },
+                    { id: 'vidcore', label: 'S7 • VidCore' },
                   ].map((s) => (
                     <button
                       key={s.id}

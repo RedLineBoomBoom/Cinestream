@@ -47,6 +47,14 @@ const RELEASE_HISTORY_DATA: ReleaseVersionEntry[] = [
             descEn:
               'Added dedicated Boys Love (BL) and Girls Love (GL) categories and 1-click presets inside Advanced Search powered by verified TMDB keyword filtering to strictly surface BL & GL films, series, and anime.',
           },
+          {
+            titleId: 'Server 7 • VidCore Ultra (4K HDR & Multi-Sub)',
+            titleEn: 'Server 7 • VidCore Ultra (4K HDR & Multi-Sub)',
+            descId:
+              'Menambahkan kembali VidCore via endpoint aktif vidcore.io sebagai Server 7 di seluruh pemutar film dan serial dengan aksen Crimson, subtitle otomatis, serta dukungan adaptive 1080p/4K.',
+            descEn:
+              'Integrated VidCore via the active vidcore.io endpoint as Server 7 across movie and TV players with Crimson theming, automated subtitles, and adaptive 1080p/4K streaming.',
+          },
         ],
       },
       {

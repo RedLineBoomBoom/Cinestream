@@ -44,6 +44,9 @@
 - **Zero Unwanted Title Translation**: Switching website UI language (`ID` ↔ `EN`) no longer rewrites foreign movie/series/anime titles into Indonesian translations (e.g., *The Lord of the Rings: The Rings of Power* stays original rather than becoming *Cincin Kekuasaan*) or swaps foreign posters to Indonesian-localized posters.
 - **Localized Synopses Kept Intact**: Indonesian titles retain their authentic Indonesian titles, while synopses and interface controls continue adapting seamlessly to `ID` or `EN`.
 
+#### 4. 🎬 Server 7 • VidCore Ultra (`vidcore.io`)
+- **Expanded 8-Server Architecture (`S0`–`S7`)**: Integrated VidCore via its active `vidcore.io` endpoint as **Server 7 • VidCore Ultra (`4K HDR & Multi-Sub`)** across Movies, TV Series, Smart Failover Resolver, and Admin Stream Tester.
+
 ---
 
 ## 🛡️ Previous Release: v1.6.4 (November 30, 2026) — Auth, Account Isolation & Guest Lock
@@ -103,6 +106,7 @@
 | **S4** | **MultiStream HD** | Flexible multi-source streaming routes tailored for serialized TV broadcasts | Active |
 | **S5** | **VidLink Pro (ID Cinema)** | Optimized route dedicated to Indonesian cinema, Asian drama, and local subtitles | Active |
 | **S6** | **Vidora Anime Hub** | Dedicated Anime hub with **Original Japanese Audio (Authentic Dub)** & rich subtitles | **Primary (Anime)** |
+| **S7** | **VidCore Ultra (`vidcore.io`)** | Next-gen adaptive HLS mirror (`4K / 1080p HDR`) with Crimson UI theme & multi-language subtitles | Active |
 
 ---
 
