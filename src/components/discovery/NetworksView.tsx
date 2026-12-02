@@ -326,9 +326,14 @@ export const NetworksView: React.FC<NetworksViewProps> = ({
                   style={{ backgroundColor: network.accentColor }}
                 />
 
-                {/* Monochrome SVG Logo */}
-                <div className="relative z-10 flex items-center justify-center h-9 sm:h-10 text-slate-300/85 group-hover:text-white group-hover:scale-105 transition-all duration-300">
-                  <NetworkLogo networkId={network.id} className="h-7 sm:h-8 w-auto max-w-[140px]" />
+                {/* Official TMDB Brand Logo */}
+                <div className="relative z-10 flex items-center justify-center h-10 sm:h-11 w-full opacity-75 group-hover:opacity-100 group-hover:scale-105 transition-all duration-300">
+                  <NetworkLogo
+                    networkId={network.id}
+                    logoPath={network.logoPath}
+                    name={network.name}
+                    className="max-h-9 sm:max-h-10 w-auto h-auto max-w-[135px]"
+                  />
                 </div>
 
                 {/* Network Name Label */}
@@ -375,7 +380,12 @@ export const NetworksView: React.FC<NetworksViewProps> = ({
                 className="w-28 sm:w-32 h-14 sm:h-16 rounded-xl bg-[#0b0c10] border border-white/15 flex items-center justify-center px-3 text-white shadow-inner shrink-0"
                 style={{ boxShadow: `0 0 24px -8px ${selectedNetwork.accentColor}60` }}
               >
-                <NetworkLogo networkId={selectedNetwork.id} className="h-7 sm:h-8 w-auto max-w-[110px]" />
+                <NetworkLogo
+                  networkId={selectedNetwork.id}
+                  logoPath={selectedNetwork.logoPath}
+                  name={selectedNetwork.name}
+                  className="max-h-9 sm:max-h-10 w-auto h-auto max-w-[106px]"
+                />
               </div>
 
               <div>
