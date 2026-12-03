@@ -141,6 +141,22 @@ export function appendSubtitleParams(rawUrl: string, lang: 'id' | 'en', autoPlay
       return rawUrl;
     }
   }
+
+  // VidCore officially expects 2-letter lowercase ISO code on `sub` (`id` / `en`), `theme`, and `autoPlay=true`
+  if (rawUrl.includes('vidcore.io') || rawUrl.includes('vidcore.net')) {
+    try {
+      const base = typeof window !== 'undefined' ? window.location.origin : 'https://cinestream.vercel.app';
+      const parsed = new URL(rawUrl, base);
+      if (!parsed.searchParams.has('theme')) {
+        parsed.searchParams.set('theme', 'e50914');
+      }
+      parsed.searchParams.set('sub', lang === 'id' ? 'id' : 'en');
+      if (autoPlay) parsed.searchParams.set('autoPlay', 'true');
+      return parsed.toString();
+    } catch {
+      return rawUrl;
+    }
+  }
   try {
     const base = typeof window !== 'undefined' ? window.location.origin : 'https://cinestream.vercel.app';
     const parsed = new URL(rawUrl, base);
