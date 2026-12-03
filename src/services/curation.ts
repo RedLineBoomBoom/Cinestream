@@ -33,6 +33,7 @@ export interface CurationCreditItem {
   id: string;
   tmdbId?: number;
   title: string;
+  titleEn?: string;
   originalTitle?: string;
   poster: string;
   backdrop?: string;
@@ -391,6 +392,7 @@ export async function fetchPersonFilmography(
         id: `tmdb-${c.media_type}-${c.id}`,
         tmdbId: c.id,
         title,
+        titleEn: title,
         originalTitle: c.original_title || c.original_name,
         poster,
         backdrop,
@@ -520,6 +522,7 @@ export async function fetchCountryCatalog(
           id: `tmdb-movie-${m.id}`,
           tmdbId: m.id,
           title,
+          titleEn: title,
           originalTitle: m.original_title,
           poster: m.poster_path
             ? `${IMAGE_BASE_W500}${m.poster_path}`
@@ -552,6 +555,7 @@ export async function fetchCountryCatalog(
           id: `tmdb-tv-${t.id}`,
           tmdbId: t.id,
           title,
+          titleEn: title,
           originalTitle: t.original_name,
           poster: t.poster_path
             ? `${IMAGE_BASE_W500}${t.poster_path}`
@@ -740,6 +744,7 @@ export async function fetchGenreCatalog(
             id: `tmdb-movie-${m.id}`,
             tmdbId: m.id,
             title,
+            titleEn: title,
             originalTitle: m.original_title,
             poster: m.poster_path
               ? `${IMAGE_BASE_W500}${m.poster_path}`
@@ -772,6 +777,7 @@ export async function fetchGenreCatalog(
             id: `tmdb-tv-${t.id}`,
             tmdbId: t.id,
             title,
+            titleEn: title,
             originalTitle: t.original_name,
             poster: t.poster_path
               ? `${IMAGE_BASE_W500}${t.poster_path}`

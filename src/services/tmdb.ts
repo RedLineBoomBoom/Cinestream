@@ -687,15 +687,21 @@ export async function fetchTmdbTrending(
         const dateStr = isMovie ? enItem.release_date : enItem.first_air_date;
         const year = dateStr ? new Date(dateStr).getFullYear() : 2024;
 
-        // Always preserve official international English title and original posters
+        // Always preserve official international English title (and authentic Indonesian title for ID titles)
+        const isIndo =
+          enItem.original_language === 'id' ||
+          (Array.isArray(enItem.origin_country) && enItem.origin_country.includes('ID'));
         const enTitleRaw = (isMovie ? enItem.title : enItem.name) || '';
-        const origTitle = isMovie ? enItem.original_title : enItem.original_name;
-        let title = enTitleRaw || origTitle || 'Tanpa Judul';
-        if (NON_LATIN_REGEX.test(title)) {
+        const origTitle = (isMovie ? enItem.original_title : enItem.original_name) || '';
+        let canonicalTitle = isIndo
+          ? (origTitle || enTitleRaw || 'Tanpa Judul')
+          : (enTitleRaw || origTitle || 'Tanpa Judul');
+        if (!isIndo && NON_LATIN_REGEX.test(canonicalTitle)) {
           if (origTitle && !NON_LATIN_REGEX.test(origTitle)) {
-            title = origTitle;
+            canonicalTitle = origTitle;
           }
         }
+        const title = canonicalTitle;
 
         const enOverview = (enItem.overview || '').trim();
         const idOverview = (idItem?.overview || '').trim();
@@ -816,6 +822,8 @@ export async function fetchTmdbTrending(
         return {
           id: enItem.id,
           title: title || 'Tanpa Judul',
+          titleId: title || 'Tanpa Judul',
+          titleEn: title || 'Tanpa Judul',
           originalTitle: origTitle,
           mediaType: isMovie ? 'movie' : 'tv',
           poster: enItem.poster_path
@@ -1729,13 +1737,14 @@ export async function fetchTmdbRecommendations(
         x.original_language === 'id' ||
         (Array.isArray(x.origin_country) && x.origin_country.includes('ID'));
       const origTitle = isMovie ? x.original_title : x.original_name;
-      const titleId = isIndo ? (origTitle || title) : title;
-      const titleEn = title;
+      const canonicalTitle = isIndo ? (origTitle || title) : title;
+      const titleId = canonicalTitle;
+      const titleEn = canonicalTitle;
 
       return {
         id: `tmdb-${isMovie ? 'movie' : 'tv'}-${x.id}`,
         tmdbId: x.id,
-        title,
+        title: canonicalTitle,
         titleId,
         titleEn,
         originalTitle: origTitle,
@@ -1973,13 +1982,16 @@ export async function fetchDirectHlsCollection(page = 1): Promise<MediaItem[]> {
         x.original_language === 'id' ||
         (Array.isArray(x.origin_country) && x.origin_country.includes('ID'));
       const origTitle = isMovie ? x.original_title : x.original_name;
+      const canonicalTitle = isIndo ? (origTitle || title) : title;
 
       items.push({
         id: isMovie ? `tmdb-movie-${x.id}` : `tmdb-tv-${x.id}`,
         tmdbId: x.id,
         type: itemType,
-        title,
-        originalTitle: origTitle || title,
+        title: canonicalTitle,
+        titleId: canonicalTitle,
+        titleEn: canonicalTitle,
+        originalTitle: origTitle || canonicalTitle,
         synopsis: x.overview || `Tayangan ${title} tersedia dalam kualitas tinggi dengan pemutaran native Server 0 Direct HLS.`,
         poster: x.poster_path
           ? `${IMAGE_BASE_W500}${x.poster_path}`

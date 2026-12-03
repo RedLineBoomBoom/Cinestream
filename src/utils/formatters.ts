@@ -1789,15 +1789,16 @@ export function getMediaTitle(media?: Partial<MediaItem> | null, _lang: 'id' | '
     return media.titleEn?.trim() || '';
   }
 
-  // Foreign / international media: ALWAYS preserve canonical original/international title regardless of UI language
+  // Foreign / international media: ALWAYS preserve canonical international/original title regardless of UI language
+  // Check titleEn -> title -> originalTitle so items without titleEn keep their canonical title matching the poster
   if (media.titleEn && media.titleEn.trim() && !NON_LATIN_REGEX.test(media.titleEn)) {
     return media.titleEn.trim();
   }
-  if (media.originalTitle && media.originalTitle.trim() && !NON_LATIN_REGEX.test(media.originalTitle)) {
-    return media.originalTitle.replace(/\s*\(\d{4}\)$/, '').trim();
-  }
   if (media.title && media.title.trim() && !NON_LATIN_REGEX.test(media.title)) {
     return media.title.trim();
+  }
+  if (media.originalTitle && media.originalTitle.trim() && !NON_LATIN_REGEX.test(media.originalTitle)) {
+    return media.originalTitle.replace(/\s*\(\d{4}\)$/, '').trim();
   }
   return media.titleEn?.trim() || media.title?.trim() || media.originalTitle?.trim() || '';
 }
