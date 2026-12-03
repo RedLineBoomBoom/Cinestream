@@ -386,17 +386,49 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
     }
   }, [propOnToggleAutoNext, playClick]);
 
+  const isFullscreenRef = useRef(false);
+  const preserveFullscreenOnTransitionRef = useRef(false);
+  const preserveFullscreenTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const beginEpisodeTransitionFullscreenGuard = useCallback(() => {
+    const fsElem = (
+      document.fullscreenElement ||
+      (document as any).webkitFullscreenElement ||
+      (document as any).mozFullScreenElement ||
+      (document as any).msFullscreenElement
+    );
+    const container = containerRef.current;
+    const wasFs =
+      isFullscreenRef.current ||
+      Boolean(fsElem && container && (fsElem === container || container.contains(fsElem)));
+    if (!wasFs) return;
+
+    preserveFullscreenOnTransitionRef.current = true;
+    if (preserveFullscreenTimerRef.current) clearTimeout(preserveFullscreenTimerRef.current);
+    preserveFullscreenTimerRef.current = setTimeout(() => {
+      preserveFullscreenOnTransitionRef.current = false;
+    }, 2200);
+
+    // If native fullscreen was attached to the inner iframe or video element rather than the outer player container,
+    // promote native fullscreen to containerRef.current so switching iframe src never drops fullscreen.
+    if (container && fsElem && fsElem !== container && container.requestFullscreen) {
+      container.requestFullscreen().catch(() => {});
+    }
+  }, []);
+
   const triggerNextEpisode = useCallback(() => {
     cancelNextCountdown();
     playClick();
+    beginEpisodeTransitionFullscreenGuard();
     onNextEpisode?.();
-  }, [cancelNextCountdown, onNextEpisode, playClick]);
+  }, [cancelNextCountdown, onNextEpisode, playClick, beginEpisodeTransitionFullscreenGuard]);
 
   const triggerPrevEpisode = useCallback(() => {
     cancelNextCountdown();
     playClick();
+    beginEpisodeTransitionFullscreenGuard();
     onPrevEpisode?.();
-  }, [cancelNextCountdown, onPrevEpisode, playClick]);
+  }, [cancelNextCountdown, onPrevEpisode, playClick, beginEpisodeTransitionFullscreenGuard]);
 
   // Robust countdown effect: when showNextPrompt is active and isAutoNext is ON
   useEffect(() => {
@@ -413,6 +445,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
         triggerSleepRef.current();
         return;
       }
+      beginEpisodeTransitionFullscreenGuard();
       onNextEpisode?.();
       return;
     }
@@ -422,7 +455,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
     }, 1000);
 
     return () => clearTimeout(timer);
-  }, [showNextPrompt, isAutoNext, nextEpisode, nextCountdown, onNextEpisode]);
+  }, [showNextPrompt, isAutoNext, nextEpisode, nextCountdown, onNextEpisode, beginEpisodeTransitionFullscreenGuard]);
 
   const {
     status: partyStatus,
@@ -613,6 +646,12 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
   const compressorNodeRef = useRef<DynamicsCompressorNode | null>(null);
   const connectedVideoRef = useRef<HTMLVideoElement | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  isFullscreenRef.current = isFullscreen;
+  useEffect(() => {
+    return () => {
+      if (preserveFullscreenTimerRef.current) clearTimeout(preserveFullscreenTimerRef.current);
+    };
+  }, []);
   const isPortraitFullscreen = false;
   const setIsPortraitFullscreen = (_val?: boolean) => {};
   const [showControls, setShowControls] = useState(true);
@@ -1910,6 +1949,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
           return;
         }
         if (isAutoNextRef.current && nextEpisodeRef.current && onNextEpisodeRef.current) {
+          beginEpisodeTransitionFullscreenGuard();
           onNextEpisodeRef.current();
         }
       }
@@ -3128,6 +3168,11 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
 
     } else {
       // === EXIT FULLSCREEN ===
+      preserveFullscreenOnTransitionRef.current = false;
+      if (preserveFullscreenTimerRef.current) {
+        clearTimeout(preserveFullscreenTimerRef.current);
+        preserveFullscreenTimerRef.current = null;
+      }
       isHoveringControlsRef.current = false;
       userExitedFullscreenInLandscape.current = true;
       wasAutoRotatedFullscreen.current = false;
@@ -3255,6 +3300,17 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
         containerRef.current &&
         (fsElem === containerRef.current || containerRef.current.contains(fsElem))
       );
+
+      // Keep fullscreen seamless if browser exited OS fullscreen solely because an inner iframe/video transitioned episodes
+      if (!isFs && preserveFullscreenOnTransitionRef.current) {
+        if (containerRef.current?.requestFullscreen) {
+          containerRef.current.requestFullscreen().catch(() => {});
+        }
+        setIsFullscreen(true);
+        onFullscreenChange?.(true);
+        return;
+      }
+
       setIsFullscreen(isFs);
       onFullscreenChange?.(isFs);
       if (!isFs) {
@@ -4757,7 +4813,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
 
               <iframe
                 ref={iframeRef}
-                key={videoSource}
+                key={language}
                 src={isSleeping ? 'about:blank' : videoSource}
                 title={media.title}
                 className={`border-0 z-10 absolute top-0 left-0 bg-[#070707] ${isMiniPlayer ? '' : 'w-full h-full'} ${

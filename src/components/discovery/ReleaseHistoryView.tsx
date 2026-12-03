@@ -84,6 +84,14 @@ const RELEASE_HISTORY_DATA: ReleaseVersionEntry[] = [
             descEn:
               'Fixed a Continue Watching bug (including cloud-synced progress) where resuming a series episode could fall back to Episode 1. Resuming now strictly locks onto your last watched Season & Episode immediately even while episode lists hydrate, and groups Continue Watching cards cleanly per series.',
           },
+          {
+            titleId: 'Mempertahankan Mode Fullscreen Saat Auto-Next & Ganti Episode',
+            titleEn: 'Persistent Fullscreen Across Auto-Next & Episode Transitions',
+            descId:
+              'Memperbaiki masalah keluar dari mode fullscreen saat Auto-Next atau perpindahan episode berjalan pada pemutar embed iframe maupun native HLS. Elemen iframe kini dipertahankan tanpa unmount penuh dan transisi fullscreen otomatis dijaga pada kontainer pemutar.',
+            descEn:
+              'Fixed unexpected fullscreen exits when Auto-Next or Next/Previous episode transitions trigger on embed iframe or native HLS players by keeping the iframe element mounted in place and preserving fullscreen state on the player container.',
+          },
         ],
       },
     ],
