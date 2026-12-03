@@ -1143,25 +1143,42 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
     setTimeout(() => setCopiedLink(false), 2500);
   };
 
-  const handleOpenDirectStream = () => {
-    playClick();
+  const directFullTabUrl = React.useMemo(() => {
     if (isHentaiMedia(media)) {
       const cleanT = (media.title || '').replace(/\([^)]*\)/g, '').trim();
       const fallbackSlug = generateHentaiSlug(cleanT);
       const tmdbNum = media.tmdbId ? String(media.tmdbId).replace(/^tmdb-(?:movie|tv|series)-/i, '') : '';
-      const entry = HENTAI_CATALOG_REGISTRY[tmdbNum];
+      const entry = tmdbNum ? HENTAI_CATALOG_REGISTRY[tmdbNum] : undefined;
       const slug = entry?.slug || fallbackSlug;
       const epNum = currentEpisode?.episodeNumber || 1;
-      const targetUrl = `https://hentaihaven.xxx/watch/${entry?.slug || slug}/episode-${epNum}/`;
-      window.open(targetUrl, '_blank', 'noopener,noreferrer');
+      return `https://hentaihaven.xxx/watch/${entry?.slug || slug}/episode-${epNum}/`;
+    }
+
+    const activeUrl = activeServer?.url || '';
+    const isActiveHttp = Boolean(activeUrl.startsWith('http') && !activeServer?.isLocked && !activeServer?.isDirectHls);
+    const targetServer = isActiveHttp
+      ? activeServer
+      : currentServers.find((s) => s.url?.startsWith('http') && !s.isLocked && !s.isDirectHls) ||
+        getDefaultServer(currentServers, activeMedia.servers, activeMedia, currentEpisode);
+
+    const raw =
+      (targetServer?.url && targetServer.url.startsWith('http') ? targetServer.url : '') ||
+      (currentEpisode?.videoUrl && currentEpisode.videoUrl.startsWith('http') ? currentEpisode.videoUrl : '') ||
+      (activeUrl.startsWith('http') ? activeUrl : '');
+
+    if (!raw) return '';
+    return targetServer?.isEmbed !== false ? appendSubtitleParams(raw, language) : raw;
+  }, [media, activeMedia, activeServer, currentServers, currentEpisode, language]);
+
+  const handleOpenDirectStream = (e?: React.MouseEvent<HTMLElement>) => {
+    playClick();
+    if (!directFullTabUrl) {
+      e?.preventDefault();
       return;
     }
-    const raw =
-      activeServer?.url ||
-      (currentEpisode ? currentEpisode.videoUrl : getDefaultServer(media.servers, undefined, media)?.url);
-    if (raw) {
-      const finalUrl = activeServer?.isEmbed ? appendSubtitleParams(raw, language) : raw;
-      window.open(finalUrl, '_blank', 'noopener,noreferrer');
+    if (Capacitor.isNativePlatform()) {
+      e?.preventDefault();
+      window.open(directFullTabUrl, '_system');
     }
   };
 
@@ -1777,10 +1794,14 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
                 </div>
               </div>
 
-              <button
+              <a
+                href={directFullTabUrl || '#'}
+                target="_blank"
+                rel="noopener noreferrer"
                 onClick={handleOpenDirectStream}
                 onMouseEnter={playHover}
-                className="w-full md:w-auto py-3 px-6 rounded-xl bg-gradient-to-r from-[#E50914] via-orange-600 to-amber-500 hover:from-red-600 hover:to-amber-400 active:scale-[0.98] text-white font-black text-xs sm:text-sm tracking-wide shadow-xl shadow-red-600/30 flex items-center justify-center gap-2.5 transition-all cursor-pointer shrink-0 hover:shadow-glow-red relative z-10"
+                aria-disabled={!directFullTabUrl}
+                className={`w-full md:w-auto py-3 px-6 rounded-xl bg-gradient-to-r from-[#E50914] via-orange-600 to-amber-500 hover:from-red-600 hover:to-amber-400 active:scale-[0.98] text-white font-black text-xs sm:text-sm tracking-wide shadow-xl shadow-red-600/30 flex items-center justify-center gap-2.5 transition-all cursor-pointer shrink-0 hover:shadow-glow-red relative z-10 no-underline ${!directFullTabUrl ? 'opacity-50 pointer-events-none' : ''}`}
               >
                 <ExternalLink className="w-4 h-4 stroke-[2.5]" />
                 <span>
@@ -1790,7 +1811,7 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
                     ? (language === 'en' ? 'Open Film in Full Tab ↗' : 'Buka Film di Tab Penuh ↗')
                     : (language === 'en' ? `Open Episode ${currentEpisode?.episodeNumber || ''} in Full Tab ↗` : `Buka Episode ${currentEpisode?.episodeNumber || ''} di Tab Penuh ↗`)}
                 </span>
-              </button>
+              </a>
             </div>
           )}
 

@@ -36,6 +36,7 @@ import {
   Zap,
 } from 'lucide-react';
 import type { MediaItem, Server, Episode } from '../../types/media';
+import { Capacitor } from '@capacitor/core';
 import { formatTime, parseDurationToSeconds, formatServerName, formatServerQuality, formatHlsQualityLabel, getDefaultServer, ensureDirectHlsServer, extractTmdbId, isIndonesianMedia, isAnimeMedia, isHentaiMedia, getLocalizedEpisodeTitle, getMediaTitle } from '../../utils/formatters';
 import { HENTAI_CATALOG_REGISTRY, generateHentaiSlug } from '../../services/hentaiEmbedResolver';
 import { useWatchlist } from '../../context/WatchlistContext';
@@ -3094,12 +3095,28 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
     }
   };
 
-  const handleOpenFullTab = useCallback(() => {
-    playClick();
-    if (videoSource) {
-      window.open(videoSource, '_blank', 'noopener,noreferrer');
+  const fullTabUrl = useMemo(() => {
+    if (typeof videoSource === 'string' && videoSource.startsWith('http')) {
+      return videoSource;
     }
-  }, [playClick, videoSource]);
+    const fallbackSrv = availableServers.find((s) => s.url?.startsWith('http') && !s.isLocked && !s.isDirectHls);
+    if (fallbackSrv?.url) {
+      return fallbackSrv.isEmbed !== false ? appendSubtitleParams(fallbackSrv.url, language, autoPlay) : fallbackSrv.url;
+    }
+    return '';
+  }, [videoSource, availableServers, language, autoPlay]);
+
+  const handleOpenFullTab = useCallback((e?: React.MouseEvent<HTMLElement>) => {
+    playClick();
+    if (!fullTabUrl) {
+      e?.preventDefault();
+      return;
+    }
+    if (Capacitor.isNativePlatform()) {
+      e?.preventDefault();
+      window.open(fullTabUrl, '_system');
+    }
+  }, [playClick, fullTabUrl]);
 
   const wasAutoRotatedFullscreen = useRef(false);
   const userExitedFullscreenInLandscape = useRef(false);
@@ -4521,14 +4538,19 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                 )}
 
                 {/* 🚀 Fitur Utama: Open in Full Tab Button */}
-                <button
-                  onClick={handleOpenFullTab}
-                  className="flex items-center gap-1.5 backdrop-blur-md px-2.5 sm:px-3 py-1 rounded-full border text-[10px] sm:text-[11px] font-bold transition-all shadow-lg cursor-pointer bg-gradient-to-r from-[#E50914] via-orange-600 to-amber-500 hover:from-red-600 hover:to-amber-400 text-white border-amber-400/40 shadow-glow-red hover:scale-105 active:scale-95"
-                  title={t('openInFullTabTooltip')}
-                >
-                  <ExternalLink className="w-3 h-3 stroke-[2.5]" />
-                  <span>{language === 'en' ? 'Full Tab ↗' : 'Tab Penuh ↗'}</span>
-                </button>
+                {fullTabUrl && (
+                  <a
+                    href={fullTabUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={handleOpenFullTab}
+                    className="flex items-center gap-1.5 backdrop-blur-md px-2.5 sm:px-3 py-1 rounded-full border text-[10px] sm:text-[11px] font-bold transition-all shadow-lg cursor-pointer bg-gradient-to-r from-[#E50914] via-orange-600 to-amber-500 hover:from-red-600 hover:to-amber-400 text-white border-amber-400/40 shadow-glow-red hover:scale-105 active:scale-95 no-underline"
+                    title={t('openInFullTabTooltip')}
+                  >
+                    <ExternalLink className="w-3 h-3 stroke-[2.5]" />
+                    <span>{language === 'en' ? 'Full Tab ↗' : 'Tab Penuh ↗'}</span>
+                  </a>
+                )}
 
                 {/* Native Fullscreen Toggle Button */}
                 <button
@@ -5832,14 +5854,19 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
             )}
 
             {/* 🚀 Open in Full Tab Button — native video (Hidden on mobile since dedicated full tab button exists below) */}
-            <button
-              onClick={handleOpenFullTab}
-              onMouseEnter={playHover}
-              className="p-1.5 rounded-lg transition-all cursor-pointer text-slate-400 hover:text-white hover:bg-white/10 hidden sm:flex"
-              title={t('openInFullTabTooltip')}
-            >
-              <ExternalLink className="w-4 h-4" />
-            </button>
+            {fullTabUrl && (
+              <a
+                href={fullTabUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={handleOpenFullTab}
+                onMouseEnter={playHover}
+                className="p-1.5 rounded-lg transition-all cursor-pointer text-slate-400 hover:text-white hover:bg-white/10 hidden sm:flex no-underline"
+                title={t('openInFullTabTooltip')}
+              >
+                <ExternalLink className="w-4 h-4" />
+              </a>
+            )}
 
             <button
               onClick={toggleFullscreen}

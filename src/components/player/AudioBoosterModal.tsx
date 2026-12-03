@@ -77,10 +77,15 @@ export const AudioBoosterModal: React.FC<AudioBoosterModalProps> = ({
     setTimeout(() => setServerToast(null), 3000);
   };
 
-  const handleOpenDirect = () => {
+  const fullTabUrl =
+    (typeof videoSource === 'string' && videoSource.startsWith('http') ? videoSource : '') ||
+    availableServers.find((s) => s.url?.startsWith('http') && !s.isLocked && !s.isDirectHls)?.url ||
+    '';
+
+  const handleOpenDirect = (e: React.MouseEvent<HTMLAnchorElement>) => {
     playClick();
-    if (videoSource) {
-      window.open(videoSource, '_blank', 'noopener,noreferrer');
+    if (!fullTabUrl) {
+      e.preventDefault();
     }
   };
 
@@ -288,14 +293,18 @@ export const AudioBoosterModal: React.FC<AudioBoosterModalProps> = ({
 
             {/* 4. SOLUTION #3 & #4: Direct Full-Window & Force Max Signals */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <button
+              <a
+                href={fullTabUrl || '#'}
+                target="_blank"
+                rel="noopener noreferrer"
                 onClick={handleOpenDirect}
                 onMouseEnter={playHover}
-                className="py-2.5 px-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-white text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer"
+                aria-disabled={!fullTabUrl}
+                className={`py-2.5 px-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-white text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer no-underline ${!fullTabUrl ? 'opacity-50 pointer-events-none' : ''}`}
               >
                 <ExternalLink className="w-3.5 h-3.5 text-brand-champagne" />
                 <span>{language === 'en' ? 'Open in Full Tab ↗' : 'Buka di Tab Penuh ↗'}</span>
-              </button>
+              </a>
 
               <button
                 onClick={handleMaxClick}
