@@ -59,7 +59,7 @@ export const ContinueWatchingRow: React.FC<ContinueWatchingRowProps> = ({
       {/* Header */}
       <div className="flex items-center justify-between pb-3">
         <div className="flex items-center gap-2.5">
-          <div className="w-7 h-7 rounded bg-[#E50914] flex items-center justify-center text-white shadow-md shadow-red-900/40 shrink-0">
+          <div className="w-7 h-7 rounded bg-gradient-to-br from-[#0EA5E9] to-[#4F46E5] flex items-center justify-center text-white shadow-md shadow-cyan-900/40 shrink-0">
             <Clock className="w-4 h-4" />
           </div>
           <div>
@@ -79,7 +79,7 @@ export const ContinueWatchingRow: React.FC<ContinueWatchingRowProps> = ({
         {inProgressItems.length > 1 && (
           <div className="flex items-center gap-1.5 shrink-0">
             <span className="text-[11px] text-slate-400 font-light flex items-center gap-0.5 sm:hidden mr-1 select-none">
-              <ChevronRight className="w-3 h-3 text-[#E50914] animate-pulse" />
+              <ChevronRight className="w-3 h-3 text-cyan-400 animate-pulse" />
               <span>{language === 'en' ? 'Swipe' : 'Geser'}</span>
             </span>
 
@@ -222,7 +222,7 @@ export const ContinueWatchingRow: React.FC<ContinueWatchingRowProps> = ({
                         removeHistoryItem(isSeriesEpisode ? item.mediaId : (item.historyId || item.mediaId), isSeriesEpisode ? undefined : effectiveEpId);
                       }}
                       title={t('removeFromHistory')}
-                      className="pointer-events-auto w-7 h-7 rounded-full bg-black/60 hover:bg-[#E50914] text-white flex items-center justify-center transition-all border border-white/20 hover:border-[#E50914] cursor-pointer"
+                      className="pointer-events-auto w-7 h-7 rounded-full bg-black/60 hover:bg-[#0284C7] text-white flex items-center justify-center transition-all border border-white/20 hover:border-cyan-400 cursor-pointer"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -236,10 +236,10 @@ export const ContinueWatchingRow: React.FC<ContinueWatchingRowProps> = ({
                   </span>
                 </div>
 
-                {/* Progress Bar at bottom of thumbnail - Netflix Red */}
+                {/* Progress Bar at bottom of thumbnail - Nova Cyan */}
                 <div className="absolute bottom-0 inset-x-0 h-1 bg-white/25">
                   <div
-                    className="h-full bg-[#E50914] shadow-glow-red transition-all duration-300"
+                    className="h-full bg-gradient-to-r from-[#06B6D4] to-[#6366F1] shadow-glow-red transition-all duration-300"
                     style={{ width: `${barWidthPercent}%` }}
                   />
                 </div>
@@ -258,7 +258,7 @@ export const ContinueWatchingRow: React.FC<ContinueWatchingRowProps> = ({
                     >
                       {displayTitle}
                     </h3>
-                    <span className="text-[10px] font-mono text-[#E50914] font-bold shrink-0">
+                    <span className="text-[10px] font-mono text-cyan-400 font-bold shrink-0">
                       {displayPercent}%
                     </span>
                   </div>
@@ -287,7 +287,7 @@ export const ContinueWatchingRow: React.FC<ContinueWatchingRowProps> = ({
                       playWhoosh();
                       onPlayMedia(item.media, item.currentTime, effectiveEpId);
                     }}
-                    className="flex-1 py-1.5 px-3 rounded-lg bg-[#E50914]/25 hover:bg-[#E50914]/45 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-all duration-200 min-w-0 border border-[#E50914]/20 hover:border-[#E50914]/50"
+                    className="flex-1 py-1.5 px-3 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/35 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-all duration-200 min-w-0 border border-cyan-400/25 hover:border-cyan-400/55"
                   >
                     <Play className="w-3 h-3 fill-current shrink-0" />
                     <span className="truncate">{language === 'en' ? 'Continue' : 'Lanjutkan'} · {displayPercent}%</span>

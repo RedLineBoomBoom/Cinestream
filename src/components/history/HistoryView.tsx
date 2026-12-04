@@ -129,7 +129,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
       {/* Top Banner & Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/[0.07] pb-6">
         <div className="flex items-start gap-3.5">
-          <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-[#E50914]/15 border border-[#E50914]/30 flex items-center justify-center text-[#E50914] shadow-glow-red shrink-0 mt-0.5">
+          <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-[#0284C7]/15 border border-[#0284C7]/30 flex items-center justify-center text-[#0284C7] shadow-glow-red shrink-0 mt-0.5">
             <HistoryIcon className="w-5 h-5 sm:w-6 sm:h-6" />
           </div>
           <div>
@@ -137,7 +137,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
               <h1 className="text-xl sm:text-2xl md:text-3xl font-display font-medium text-white tracking-wide uppercase">
                 {t('historyTitle')}
               </h1>
-              <span className="text-[11px] sm:text-xs font-mono font-bold text-white bg-[#E50914]/20 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full border border-[#E50914]/35">
+              <span className="text-[11px] sm:text-xs font-mono font-bold text-white bg-[#0284C7]/20 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full border border-[#0284C7]/35">
                 {groupedItems.length} {language === 'en' ? (groupedItems.length > 1 ? 'Titles' : 'Title') : 'Judul'} · {inProgressItems.length} {language === 'en' ? 'Items' : 'Tayangan'}
               </span>
             </div>
@@ -217,7 +217,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
             }}
             className={`px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-full text-xs font-semibold transition-all duration-200 flex items-center gap-1.5 cursor-pointer ${
               filter === 'movie'
-                ? 'bg-[#E50914] text-white font-bold shadow-glow-red'
+                ? 'bg-[#0284C7] text-white font-bold shadow-glow-red'
                 : 'bg-white/[0.04] text-neutral-300 hover:text-white hover:bg-white/10'
             }`}
           >
@@ -231,7 +231,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
             }}
             className={`px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-full text-xs font-semibold transition-all duration-200 flex items-center gap-1.5 cursor-pointer ${
               filter === 'series'
-                ? 'bg-[#E50914] text-white font-bold shadow-glow-red'
+                ? 'bg-[#0284C7] text-white font-bold shadow-glow-red'
                 : 'bg-white/[0.04] text-neutral-300 hover:text-white hover:bg-white/10'
             }`}
           >
@@ -262,7 +262,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
               playClick();
               onGoHome();
             }}
-            className="px-6 py-2.5 rounded-full bg-[#E50914] hover:bg-[#F40612] text-white text-xs font-bold shadow-glow-red hover:scale-105 active:scale-95 transition-all cursor-pointer"
+            className="px-6 py-2.5 rounded-full bg-[#0284C7] hover:bg-[#0EA5E9] text-white text-xs font-bold shadow-glow-red hover:scale-105 active:scale-95 transition-all cursor-pointer"
           >
             {t('exploreMovies')}
           </button>
@@ -384,7 +384,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                   {/* Progress Bar */}
                   <div className="absolute bottom-0 inset-x-0 h-1.5 bg-white/20">
                     <div
-                      className="h-full bg-[#E50914] shadow-glow-red transition-all duration-300"
+                      className="h-full bg-[#0284C7] shadow-glow-red transition-all duration-300"
                       style={{ width: `${barWidthPercent}%` }}
                     />
                   </div>
@@ -430,7 +430,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                         playWhoosh();
                         onPlayMedia(group.media, activeItem.currentTime, activeEpId);
                       }}
-                      className="flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all duration-150 bg-[#E50914] hover:bg-[#F40612] text-white shadow-md active:scale-95 min-w-0 cursor-pointer"
+                      className="flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all duration-150 bg-[#0284C7] hover:bg-[#0EA5E9] text-white shadow-md active:scale-95 min-w-0 cursor-pointer"
                     >
                       <Play className="w-3 h-3 fill-current shrink-0" />
                       <span className="truncate">{language === 'en' ? 'Continue' : 'Lanjutkan'} · {displayPercent}%</span>
@@ -544,7 +544,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                                   {/* Progress bar */}
                                   <div className="h-1 w-full bg-white/10 rounded-full overflow-hidden">
                                     <div
-                                      className="h-full bg-[#E50914] shadow-glow-red transition-all duration-300"
+                                      className="h-full bg-[#0284C7] shadow-glow-red transition-all duration-300"
                                       style={{ width: `${Math.min(100, Math.max(1, epRawPercent))}%` }}
                                     />
                                   </div>
@@ -557,7 +557,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                                         playWhoosh();
                                         onPlayMedia(group.media, ep.currentTime, resolveEpId(ep));
                                       }}
-                                      className="flex-1 py-1 px-2.5 rounded-md bg-[#E50914]/25 hover:bg-[#E50914] active:scale-95 text-white text-[11px] font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                                      className="flex-1 py-1 px-2.5 rounded-md bg-[#0284C7]/25 hover:bg-[#0284C7] active:scale-95 text-white text-[11px] font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
                                     >
                                       <Play className="w-2.5 h-2.5 fill-current shrink-0" />
                                       <span>{language === 'en' ? 'Play' : 'Putar'} · {epPercent}%</span>

@@ -58,9 +58,9 @@ export const MobileNav: React.FC<MobileNavProps> = ({
             }`}
           >
             <div className="relative">
-              <Icon className={`w-4 h-4 transition-colors ${isActive ? 'text-[#E50914]' : ''}`} />
+              <Icon className={`w-4 h-4 transition-colors ${isActive ? 'text-cyan-400' : ''}`} />
               {item.badge !== undefined && item.badge > 0 && (
-                <span className="absolute -top-1.5 -right-2.5 min-w-[14px] h-3.5 px-1 rounded-full bg-[#E50914] text-white text-[8px] font-black flex items-center justify-center shadow-md shadow-[#E50914]/40">
+                <span className="absolute -top-1.5 -right-2.5 min-w-[14px] h-3.5 px-1 rounded-full bg-gradient-to-r from-[#0284C7] to-[#6366F1] text-white text-[8px] font-black flex items-center justify-center shadow-md shadow-cyan-500/35">
                   {item.badge}
                 </span>
               )}

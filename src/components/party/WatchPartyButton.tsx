@@ -43,7 +43,7 @@ export const WatchPartyButton: React.FC<WatchPartyButtonProps> = ({ onClick, var
       >
         <Users className={`w-3.5 h-3.5 shrink-0 transition-transform group-hover:scale-110 ${
           isActive
-            ? 'text-[#E50914]'
+            ? 'text-[#0284C7]'
             : isConnected
             ? 'text-violet-300'
             : liveRoomsCount > 0
@@ -65,7 +65,7 @@ export const WatchPartyButton: React.FC<WatchPartyButtonProps> = ({ onClick, var
           </span>
         ) : null}
         {isActive && (
-          <span className="absolute bottom-0 inset-x-2 xl:inset-x-3 h-[2px] bg-[#E50914] rounded-full" />
+          <span className="absolute bottom-0 inset-x-2 xl:inset-x-3 h-[2px] bg-[#0284C7] rounded-full" />
         )}
       </a>
     );

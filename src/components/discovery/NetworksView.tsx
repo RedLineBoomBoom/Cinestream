@@ -226,7 +226,7 @@ export const NetworksView: React.FC<NetworksViewProps> = ({
           <div>
             <h1 className="text-2xl sm:text-3xl font-display font-bold text-white tracking-wide flex items-center gap-2.5">
               <span>Networks</span>
-              <span className="text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-[#E50914]/15 text-[#ff4d57] border border-[#E50914]/30 uppercase tracking-widest">
+              <span className="text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-[#0284C7]/15 text-[#38BDF8] border border-[#0284C7]/30 uppercase tracking-widest">
                 {STREAMING_NETWORKS.length} Platforms
               </span>
             </h1>
@@ -245,7 +245,7 @@ export const NetworksView: React.FC<NetworksViewProps> = ({
               value={networkSearch}
               onChange={(e) => setNetworkSearch(e.target.value)}
               placeholder={language === 'en' ? 'Find platform (e.g. Netflix, tvN)...' : 'Cari platform (cth: Netflix, Crunchyroll)...'}
-              className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.06] focus:bg-white/[0.08] border border-white/[0.08] focus:border-[#E50914]/50 text-xs sm:text-sm text-white placeholder-slate-500 outline-none transition-all"
+              className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.06] focus:bg-white/[0.08] border border-white/[0.08] focus:border-[#0284C7]/50 text-xs sm:text-sm text-white placeholder-slate-500 outline-none transition-all"
             />
             {networkSearch && (
               <button
@@ -275,7 +275,7 @@ export const NetworksView: React.FC<NetworksViewProps> = ({
                 onMouseEnter={playHover}
                 className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all cursor-pointer border ${
                   isActive
-                    ? 'bg-[#E50914] text-white border-[#E50914] shadow-[0_4px_14px_rgba(229,9,20,0.4)]'
+                    ? 'bg-[#0284C7] text-white border-[#0284C7] shadow-[0_4px_14px_rgba(14, 165, 233,0.4)]'
                     : 'bg-white/[0.04] hover:bg-white/[0.09] text-slate-300 hover:text-white border-white/[0.08]'
                 }`}
               >
@@ -408,7 +408,7 @@ export const NetworksView: React.FC<NetworksViewProps> = ({
             {/* Direct All-32 Platform Selector */}
             <div className="flex items-center gap-2 shrink-0 self-start lg:self-auto">
               <div className="flex items-center gap-2 bg-black/45 border border-white/15 hover:border-white/25 rounded-xl px-3 py-2">
-                <Tv className="w-3.5 h-3.5 text-[#ff4d57] shrink-0" />
+                <Tv className="w-3.5 h-3.5 text-[#38BDF8] shrink-0" />
                 <select
                   value={selectedNetwork.id}
                   onChange={(e) => {
@@ -454,7 +454,7 @@ export const NetworksView: React.FC<NetworksViewProps> = ({
                   onClick={() => !isCurrent && handleSelectNetwork(net)}
                   className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-all cursor-pointer border ${
                     isCurrent
-                      ? 'bg-[#E50914] text-white border-[#E50914] shadow-md shadow-[#E50914]/30'
+                      ? 'bg-[#0284C7] text-white border-[#0284C7] shadow-md shadow-[#0284C7]/30'
                       : 'bg-white/[0.04] hover:bg-white/[0.1] text-slate-300 hover:text-white border-white/[0.08]'
                   }`}
                 >
@@ -494,7 +494,7 @@ export const NetworksView: React.FC<NetworksViewProps> = ({
                     }}
                     className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
                       isActive
-                        ? 'bg-[#E50914] text-white border-[#E50914] shadow-[0_4px_14px_rgba(229,9,20,0.4)]'
+                        ? 'bg-[#0284C7] text-white border-[#0284C7] shadow-[0_4px_14px_rgba(14, 165, 233,0.4)]'
                         : 'bg-white/[0.04] hover:bg-white/[0.08] text-slate-300 hover:text-white border-white/[0.08]'
                     }`}
                   >
@@ -518,7 +518,7 @@ export const NetworksView: React.FC<NetworksViewProps> = ({
                     ? `Filter ${selectedNetwork.name} titles...`
                     : `Cari judul di ${selectedNetwork.name}...`
                 }
-                className="w-full pl-9 pr-8 py-2 rounded-xl bg-black/40 border border-white/10 focus:border-[#E50914]/50 text-xs text-white placeholder-slate-500 outline-none"
+                className="w-full pl-9 pr-8 py-2 rounded-xl bg-black/40 border border-white/10 focus:border-[#0284C7]/50 text-xs text-white placeholder-slate-500 outline-none"
               />
               {titleQuery && (
                 <button
@@ -549,10 +549,10 @@ export const NetworksView: React.FC<NetworksViewProps> = ({
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 pt-2 border-t border-white/[0.06]">
           {/* Sort Selector */}
           <div className="flex items-center gap-2 bg-black/35 border border-white/10 rounded-xl px-3 py-2">
-            {sortBy === 'popularity' && <Eye className="w-3.5 h-3.5 text-[#ff4d57] shrink-0" />}
-            {sortBy === 'release_date' && <Calendar className="w-3.5 h-3.5 text-[#ff4d57] shrink-0" />}
+            {sortBy === 'popularity' && <Eye className="w-3.5 h-3.5 text-[#38BDF8] shrink-0" />}
+            {sortBy === 'release_date' && <Calendar className="w-3.5 h-3.5 text-[#38BDF8] shrink-0" />}
             {sortBy === 'rating' && <Star className="w-3.5 h-3.5 text-amber-400 shrink-0" />}
-            {sortBy === 'title' && <ArrowDownAZ className="w-3.5 h-3.5 text-[#ff4d57] shrink-0" />}
+            {sortBy === 'title' && <ArrowDownAZ className="w-3.5 h-3.5 text-[#38BDF8] shrink-0" />}
             <select
               value={sortBy}
               onChange={(e) => {
@@ -661,7 +661,7 @@ export const NetworksView: React.FC<NetworksViewProps> = ({
             <button
               type="button"
               onClick={handleResetPlatformFilters}
-              className="px-5 py-2.5 rounded-full bg-[#E50914] hover:bg-[#F40612] text-white text-xs font-bold transition-all cursor-pointer"
+              className="px-5 py-2.5 rounded-full bg-[#0284C7] hover:bg-[#0EA5E9] text-white text-xs font-bold transition-all cursor-pointer"
             >
               {language === 'en' ? 'Reset Filters' : 'Reset Semua Filter'}
             </button>
@@ -690,7 +690,7 @@ export const NetworksView: React.FC<NetworksViewProps> = ({
                   playClick();
                   loadCatalog(page + 1, true);
                 }}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white/[0.06] hover:bg-[#E50914] border border-white/15 hover:border-[#E50914] text-xs font-bold text-white transition-all cursor-pointer disabled:opacity-50 shadow-lg"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white/[0.06] hover:bg-[#0284C7] border border-white/15 hover:border-[#0284C7] text-xs font-bold text-white transition-all cursor-pointer disabled:opacity-50 shadow-lg"
               >
                 {isLoadingMore ? (
                   <>

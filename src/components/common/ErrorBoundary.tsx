@@ -68,12 +68,12 @@ export class ErrorBoundary extends Component<Props, State> {
       const errorMessage = this.state.error?.message || 'Terjadi kesalahan sistem yang tidak terduga.';
 
       return (
-        <div className="fixed inset-0 z-[999999] flex items-center justify-center bg-[#141414] text-white p-6 select-none overflow-y-auto">
-          <div className="relative max-w-md w-full bg-[#1c1c1e] border border-white/10 rounded-3xl p-6 sm:p-8 shadow-2xl text-center backdrop-blur-2xl">
+        <div className="fixed inset-0 z-[999999] flex items-center justify-center bg-[#07080c] text-white p-6 select-none overflow-y-auto">
+          <div className="relative max-w-md w-full bg-[#0c0e16] border border-white/10 rounded-3xl p-6 sm:p-8 shadow-2xl text-center backdrop-blur-2xl">
             {/* Glowing Accent */}
-            <div className="absolute -top-12 left-1/2 -translate-x-1/2 w-28 h-28 bg-[#E50914]/20 rounded-full blur-3xl pointer-events-none" />
+            <div className="absolute -top-12 left-1/2 -translate-x-1/2 w-28 h-28 bg-cyan-500/20 rounded-full blur-3xl pointer-events-none" />
 
-            <div className="w-14 h-14 mx-auto mb-4 rounded-2xl bg-[#E50914]/15 border border-[#E50914]/30 flex items-center justify-center text-[#E50914] shadow-lg shadow-[#E50914]/20">
+            <div className="w-14 h-14 mx-auto mb-4 rounded-2xl bg-cyan-500/15 border border-cyan-400/35 flex items-center justify-center text-cyan-400 shadow-lg shadow-cyan-500/20">
               <AlertTriangle className="w-7 h-7" />
             </div>
 
@@ -81,7 +81,7 @@ export class ErrorBoundary extends Component<Props, State> {
               Terjadi Kendala Memuat Layar
             </h2>
             <p className="text-xs sm:text-sm text-slate-400 font-light mb-6 leading-relaxed">
-              Cinestream mendeteksi pembaruan cache atau gangguan komponen. Klik tombol di bawah untuk memuat ulang dengan versi terbaru.
+              Cinestream Nova mendeteksi pembaruan cache atau gangguan komponen. Klik tombol di bawah untuk memuat ulang dengan versi terbaru.
             </p>
 
             {/* Error detail (collapsed) */}
@@ -94,7 +94,7 @@ export class ErrorBoundary extends Component<Props, State> {
             <div className="flex flex-col gap-2.5">
               <button
                 onClick={this.handleReload}
-                className="w-full flex items-center justify-center gap-2 py-3 px-5 rounded-full bg-[#E50914] hover:bg-[#b80710] text-white font-semibold text-sm transition-all duration-200 shadow-lg shadow-[#E50914]/30 active:scale-[0.98]"
+                className="w-full flex items-center justify-center gap-2 py-3 px-5 rounded-full bg-gradient-to-r from-[#0284C7] to-[#4F46E5] hover:from-[#0EA5E9] hover:to-[#6366F1] text-white font-semibold text-sm transition-all duration-200 shadow-lg shadow-cyan-500/30 active:scale-[0.98]"
               >
                 <RefreshCw className="w-4 h-4" />
                 <span>Muat Ulang Aplikasi</span>

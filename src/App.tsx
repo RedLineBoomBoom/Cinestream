@@ -888,7 +888,7 @@ const MainContent: React.FC = () => {
   useEffect(() => {
     if (selectedMedia) {
       const mediaTitle = getMediaTitle(selectedMedia, language);
-      document.title = `🎬 ${mediaTitle} (${selectedMedia.year}) • CineStream`;
+      document.title = `🎬 ${mediaTitle} (${selectedMedia.year}) • Cinestream Nova`;
     } else {
       document.title = 'CINESTREAM NOVA • Next-Gen Cinematic Streaming';
     }
@@ -1207,7 +1207,7 @@ const MainContent: React.FC = () => {
   };
 
   return (
-    <div className="relative min-h-screen text-slate-100 flex flex-col font-sans selection:bg-[#E50914] selection:text-white">
+    <div className="relative min-h-screen text-slate-100 flex flex-col font-sans selection:bg-[#0EA5E9] selection:text-white">
       {/* CineStream Netflix-style Intro Animation */}
       {showIntro && (
         <CinestreamIntro
@@ -1245,7 +1245,7 @@ const MainContent: React.FC = () => {
         {/* Cinema Loading Spinner when direct /watch/... is loaded in a new tab */}
         {isMediaLoading && !selectedMedia && (
           <div className="min-h-[80vh] flex flex-col items-center justify-center space-y-4 px-4 pt-20">
-            <div className="w-12 h-12 rounded-full border-2 border-[#E50914]/20 border-t-[#E50914] animate-spin shadow-glow-red" />
+            <div className="w-12 h-12 rounded-full border-2 border-cyan-500/20 border-t-cyan-400 animate-spin shadow-glow-red" />
             <p className="text-sm font-display text-slate-300 tracking-wider uppercase animate-pulse">
               {language === 'en' ? 'Loading Cinema Stream...' : 'Memuat Tayangan Sinema...'}
             </p>
@@ -1332,7 +1332,7 @@ const MainContent: React.FC = () => {
                     <span>{language === 'en' ? 'Playback Tips (VPN / DNS)' : 'Tips Video (VPN / DNS)'}</span>
                   </button>
                 )}
-                <span className="text-xs font-mono font-bold text-white bg-[#E50914]/20 px-3 py-1.5 rounded-full border border-[#E50914]/35">
+                <span className="text-xs font-mono font-bold text-white bg-cyan-500/20 px-3 py-1.5 rounded-full border border-cyan-400/35">
                   {filteredCatalog.length} {t('titlesRegistered')}
                 </span>
               </div>
@@ -1373,7 +1373,7 @@ const MainContent: React.FC = () => {
           <div className="pt-28 pb-16 px-4 sm:px-8 lg:px-12 3xl:px-16 max-w-[1720px] 2xl:max-w-[1880px] 3xl:max-w-[2200px] 4xl:max-w-[2600px] mx-auto space-y-6 min-h-[60vh]">
             <div className="flex items-center justify-between border-b border-white/[0.06] pb-4">
               <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-xl bg-[#E50914]/15 text-[#E50914]">
+                <div className="p-2.5 rounded-xl bg-cyan-500/15 text-cyan-400">
                   <Bookmark className="w-5 h-5" />
                 </div>
                 <div>
@@ -1386,7 +1386,7 @@ const MainContent: React.FC = () => {
                 </div>
               </div>
               <div className="flex items-center gap-2.5">
-                <span className="text-xs font-mono font-bold text-white bg-[#E50914]/20 px-3 py-1.5 rounded-full border border-[#E50914]/35">
+                <span className="text-xs font-mono font-bold text-white bg-cyan-500/20 px-3 py-1.5 rounded-full border border-cyan-400/35">
                   {watchlistItems.length} {language === 'en' ? 'Saved' : 'Tersimpan'}
                 </span>
                 {watchlistItems.length > 0 && (
@@ -1422,7 +1422,7 @@ const MainContent: React.FC = () => {
                     handleSelectTab('home');
                   }}
                   onMouseEnter={playHover}
-                  className="px-6 py-2.5 rounded-full bg-[#E50914] hover:bg-[#F40612] text-white text-xs font-bold shadow-glow-red transition-all cursor-pointer"
+                  className="px-6 py-2.5 rounded-full bg-gradient-to-r from-[#0284C7] to-[#4F46E5] hover:from-[#0EA5E9] hover:to-[#6366F1] text-white text-xs font-bold shadow-glow-red transition-all cursor-pointer"
                 >
                   {language === 'en' ? 'Explore Cinema' : 'Jelajahi Sinema'}
                 </button>

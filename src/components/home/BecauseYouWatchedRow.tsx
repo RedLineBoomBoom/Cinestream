@@ -158,8 +158,8 @@ export const BecauseYouWatchedRow: React.FC<BecauseYouWatchedRowProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-white/[0.06]">
         <div className="flex items-start sm:items-center gap-3">
           {/* Glowing AI Sparkle Icon Badge */}
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#E50914] via-rose-600 to-amber-600 flex items-center justify-center text-white shadow-lg shadow-red-600/30 shrink-0 mt-0.5 sm:mt-0 ring-1 ring-white/20">
-            <Sparkles className="w-4 h-4 text-amber-100 animate-pulse" />
+          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#06B6D4] via-[#0284C7] to-[#4F46E5] flex items-center justify-center text-white shadow-lg shadow-cyan-600/30 shrink-0 mt-0.5 sm:mt-0 ring-1 ring-white/20">
+            <Sparkles className="w-4 h-4 text-cyan-100 animate-pulse" />
           </div>
 
           <div>
@@ -171,7 +171,7 @@ export const BecauseYouWatchedRow: React.FC<BecauseYouWatchedRowProps> = ({
                     <button
                       type="button"
                       onClick={() => onOpenDetails(activeAnchor)}
-                      className="text-[#E50914] hover:underline underline-offset-4 font-black transition-colors inline-block"
+                      className="text-cyan-400 hover:underline underline-offset-4 font-black transition-colors inline-block"
                       title={language === 'en' ? 'View details of this title' : 'Lihat rincian film acuan ini'}
                     >
                       "{anchorTitle}"
@@ -181,8 +181,8 @@ export const BecauseYouWatchedRow: React.FC<BecauseYouWatchedRowProps> = ({
               </h2>
 
               {/* AI Badge */}
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-gradient-to-r from-red-500/20 via-amber-500/20 to-purple-500/20 text-red-300 border border-red-500/30 backdrop-blur-sm shadow-sm">
-                <Compass className="w-3 h-3 text-amber-300" />
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-gradient-to-r from-cyan-500/20 via-sky-500/20 to-indigo-500/20 text-cyan-300 border border-cyan-400/30 backdrop-blur-sm shadow-sm">
+                <Compass className="w-3 h-3 text-cyan-300" />
                 <span>{t('recAiBadge')}</span>
               </span>
             </div>
@@ -204,9 +204,9 @@ export const BecauseYouWatchedRow: React.FC<BecauseYouWatchedRowProps> = ({
                 className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/10 text-xs text-slate-300 hover:text-white border border-white/10 transition-colors"
                 title={t('recSwitchAnchor')}
               >
-                <Clapperboard className="w-3.5 h-3.5 text-red-400" />
+                <Clapperboard className="w-3.5 h-3.5 text-cyan-400" />
                 <span className="hidden md:inline font-medium">{t('recSwitchAnchor')}</span>
-                <span className="text-[10px] px-1.5 py-0.2 rounded bg-red-600/30 text-red-300 font-mono">
+                <span className="text-[10px] px-1.5 py-0.2 rounded bg-cyan-500/25 text-cyan-300 font-mono">
                   {availableAnchors.length}
                 </span>
               </button>
@@ -231,7 +231,7 @@ export const BecauseYouWatchedRow: React.FC<BecauseYouWatchedRowProps> = ({
                         }}
                         className={`w-full flex items-center gap-2.5 p-2 rounded-lg text-left transition-colors ${
                           isSelected
-                            ? 'bg-red-600/20 text-red-300 border border-red-500/30'
+                            ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/30'
                             : 'hover:bg-white/5 text-slate-300 hover:text-white'
                         }`}
                       >
@@ -244,7 +244,7 @@ export const BecauseYouWatchedRow: React.FC<BecauseYouWatchedRowProps> = ({
                           <p className="text-xs font-medium truncate">{aTitle}</p>
                           <p className="text-[10px] text-slate-400">{anchor.year} • {anchor.genres?.[0] || 'Sinema'}</p>
                         </div>
-                        {isSelected && <Check className="w-3.5 h-3.5 text-red-400 shrink-0" />}
+                        {isSelected && <Check className="w-3.5 h-3.5 text-cyan-400 shrink-0" />}
                       </button>
                     );
                   })}
@@ -261,7 +261,7 @@ export const BecauseYouWatchedRow: React.FC<BecauseYouWatchedRowProps> = ({
             className="p-2 rounded-full bg-white/[0.04] hover:bg-white/10 text-slate-400 hover:text-white border border-white/10 active:scale-95 transition-all cursor-pointer disabled:opacity-50"
             title={t('recRefresh')}
           >
-            <RotateCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-red-400' : ''}`} />
+            <RotateCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-cyan-400' : ''}`} />
           </button>
 
           {/* Carousel Left/Right Buttons */}
@@ -316,7 +316,7 @@ export const BecauseYouWatchedRow: React.FC<BecauseYouWatchedRowProps> = ({
             <div
               key={media.id}
               onMouseEnter={playHover}
-              className="w-[44vw] xs:w-[40vw] sm:w-[220px] lg:w-[230px] xl:w-[245px] shrink-0 snap-start group relative flex flex-col rounded-xl overflow-hidden bg-[#161616] border border-white/[0.08] hover:border-red-500/40 transition-all duration-300 sm:hover:scale-[1.03] shadow-lg hover:shadow-2xl hover:shadow-red-950/20"
+              className="w-[44vw] xs:w-[40vw] sm:w-[220px] lg:w-[230px] xl:w-[245px] shrink-0 snap-start group relative flex flex-col rounded-xl overflow-hidden bg-[#10131e] border border-white/[0.08] hover:border-cyan-400/45 transition-all duration-300 sm:hover:scale-[1.03] shadow-lg hover:shadow-2xl hover:shadow-cyan-950/25"
             >
               {/* POSTER & THUMBNAIL CONTAINER */}
               <div
@@ -370,7 +370,7 @@ export const BecauseYouWatchedRow: React.FC<BecauseYouWatchedRowProps> = ({
                       playClick();
                       setActiveAiModalItem(recItem);
                     }}
-                    className="pointer-events-auto p-1 rounded-md bg-black/60 hover:bg-red-600/80 text-amber-300 hover:text-white border border-white/20 hover:border-red-400/50 shadow-md backdrop-blur-md transition-all active:scale-95"
+                    className="pointer-events-auto p-1 rounded-md bg-black/60 hover:bg-[#0284C7]/85 text-cyan-300 hover:text-white border border-white/20 hover:border-cyan-400/50 shadow-md backdrop-blur-md transition-all active:scale-95"
                     title={t('recWhyRecommended')}
                   >
                     <Sparkles className="w-3.5 h-3.5" />
@@ -388,7 +388,7 @@ export const BecauseYouWatchedRow: React.FC<BecauseYouWatchedRowProps> = ({
                       playWhoosh();
                       onPlayMedia(media);
                     }}
-                    className="pointer-events-auto w-12 h-12 rounded-full bg-[#E50914] text-white flex items-center justify-center shadow-xl shadow-red-950/80 transform scale-75 group-hover:scale-100 transition-all duration-300 hover:bg-red-600 active:scale-90 cursor-pointer"
+                    className="pointer-events-auto w-12 h-12 rounded-full bg-gradient-to-r from-[#0284C7] to-[#4F46E5] text-white flex items-center justify-center shadow-xl shadow-cyan-950/80 transform scale-75 group-hover:scale-100 transition-all duration-300 hover:from-[#0EA5E9] hover:to-[#6366F1] active:scale-90 cursor-pointer"
                   >
                     <Play className="w-6 h-6 fill-current ml-0.5" />
                   </div>
@@ -409,7 +409,7 @@ export const BecauseYouWatchedRow: React.FC<BecauseYouWatchedRowProps> = ({
                     </span>
                   </div>
 
-                  <h3 className="text-sm font-bold text-white line-clamp-1 group-hover:text-red-400 transition-colors drop-shadow-md">
+                  <h3 className="text-sm font-bold text-white line-clamp-1 group-hover:text-cyan-300 transition-colors drop-shadow-md">
                     {displayTitle}
                   </h3>
 
@@ -431,7 +431,7 @@ export const BecauseYouWatchedRow: React.FC<BecauseYouWatchedRowProps> = ({
                     playWhoosh();
                     onPlayMedia(media);
                   }}
-                  className="flex-1 py-1.5 px-2 rounded-lg bg-[#E50914] hover:bg-red-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors shadow-sm cursor-pointer"
+                  className="flex-1 py-1.5 px-2 rounded-lg bg-[#0284C7] hover:bg-red-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors shadow-sm cursor-pointer"
                 >
                   <Play className="w-3.5 h-3.5 fill-current" />
                   <span>{language === 'en' ? 'Play' : 'Putar'}</span>
@@ -578,7 +578,7 @@ export const BecauseYouWatchedRow: React.FC<BecauseYouWatchedRowProps> = ({
                   playWhoosh();
                   onPlayMedia(activeAiModalItem.media);
                 }}
-                className="flex-1 py-2.5 px-4 rounded-xl bg-[#E50914] hover:bg-red-600 text-white text-sm font-bold flex items-center justify-center gap-2 transition-colors shadow-lg shadow-red-950/50"
+                className="flex-1 py-2.5 px-4 rounded-xl bg-[#0284C7] hover:bg-red-600 text-white text-sm font-bold flex items-center justify-center gap-2 transition-colors shadow-lg shadow-red-950/50"
               >
                 <Play className="w-4 h-4 fill-current" />
                 <span>{language === 'en' ? 'Play Now' : 'Putar Sekarang'}</span>

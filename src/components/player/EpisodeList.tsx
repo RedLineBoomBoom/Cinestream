@@ -711,7 +711,7 @@ export const EpisodeList: React.FC<EpisodeListProps> = ({
                   playClick();
                   setSelectedSeasonIdx(Number(e.target.value));
                 }}
-                className="appearance-none bg-cinema-800/90 hover:bg-cinema-800 text-white font-medium text-xs rounded-lg pl-3 pr-8 py-1.5 sm:py-2 border border-white/15 focus:outline-none focus:border-[#E50914] cursor-pointer shadow-sm transition-all max-w-[220px] sm:max-w-[330px] truncate"
+                className="appearance-none bg-cinema-800/90 hover:bg-cinema-800 text-white font-medium text-xs rounded-lg pl-3 pr-8 py-1.5 sm:py-2 border border-white/15 focus:outline-none focus:border-[#0284C7] cursor-pointer shadow-sm transition-all max-w-[220px] sm:max-w-[330px] truncate"
               >
                 {seasons.map((season, idx) => {
                   const ongoing = isSeasonOngoing(season);
@@ -754,7 +754,7 @@ export const EpisodeList: React.FC<EpisodeListProps> = ({
             <button
               type="button"
               onClick={() => scrollSeasonRail('left')}
-              className="absolute left-0 top-1/2 -translate-y-1/2 z-20 w-7 h-7 rounded-full bg-cinema-900/95 hover:bg-[#E50914] text-white border border-white/20 flex items-center justify-center shadow-xl transition-all cursor-pointer"
+              className="absolute left-0 top-1/2 -translate-y-1/2 z-20 w-7 h-7 rounded-full bg-cinema-900/95 hover:bg-[#0284C7] text-white border border-white/20 flex items-center justify-center shadow-xl transition-all cursor-pointer"
               aria-label="Scroll left"
             >
               <ChevronLeft className="w-4 h-4" />
@@ -789,7 +789,7 @@ export const EpisodeList: React.FC<EpisodeListProps> = ({
                   onMouseEnter={playHover}
                   className={`px-3 py-1.5 rounded-full text-xs transition-all duration-300 flex items-center justify-center gap-1.5 shrink-0 cursor-pointer whitespace-nowrap leading-none ${
                     isSelected
-                      ? 'bg-[#E50914] text-white font-bold shadow-glow-red scale-[1.02]'
+                      ? 'bg-[#0284C7] text-white font-bold shadow-glow-red scale-[1.02]'
                       : 'bg-white/[0.04] text-slate-300 hover:text-white hover:bg-white/[0.08] border border-white/[0.06]'
                   }`}
                 >
@@ -829,7 +829,7 @@ export const EpisodeList: React.FC<EpisodeListProps> = ({
             <button
               type="button"
               onClick={() => scrollSeasonRail('right')}
-              className="absolute right-0 top-1/2 -translate-y-1/2 z-20 w-7 h-7 rounded-full bg-cinema-900/95 hover:bg-[#E50914] text-white border border-white/20 flex items-center justify-center shadow-xl transition-all cursor-pointer"
+              className="absolute right-0 top-1/2 -translate-y-1/2 z-20 w-7 h-7 rounded-full bg-cinema-900/95 hover:bg-[#0284C7] text-white border border-white/20 flex items-center justify-center shadow-xl transition-all cursor-pointer"
               aria-label="Scroll right"
             >
               <ChevronRight className="w-4 h-4" />
@@ -945,7 +945,7 @@ export const EpisodeList: React.FC<EpisodeListProps> = ({
                 >
                   <div
                     className={`w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center ${
-                      isCurrent ? 'bg-[#E50914] text-white shadow-md' : 'bg-white/90 text-black'
+                      isCurrent ? 'bg-[#0284C7] text-white shadow-md' : 'bg-white/90 text-black'
                     }`}
                   >
                     <Play className="w-3 h-3 sm:w-3.5 sm:h-3.5 ml-0.5 fill-current" />
@@ -989,7 +989,7 @@ export const EpisodeList: React.FC<EpisodeListProps> = ({
                     )}
                   </div>
                   {isCurrent && (
-                    <span className="text-[8.5px] sm:text-[9px] px-2 py-0.5 rounded-full bg-[#E50914] text-white font-bold uppercase tracking-wider shadow-sm shrink-0 whitespace-nowrap">
+                    <span className="text-[8.5px] sm:text-[9px] px-2 py-0.5 rounded-full bg-[#0284C7] text-white font-bold uppercase tracking-wider shadow-sm shrink-0 whitespace-nowrap">
                       {t('nowPlaying')}
                     </span>
                   )}

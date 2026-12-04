@@ -183,7 +183,7 @@ export const VpnDnsNoticeModal: React.FC<VpnDnsNoticeModalProps> = ({
 
             {/* Solution 3: Server S1-S6 / Tab Penuh */}
             <div className="p-2.5 sm:p-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.07] border border-white/10 transition-colors flex items-start gap-2.5 sm:gap-3">
-              <div className="p-1.5 rounded-lg bg-[#E50914]/20 text-[#E50914] shrink-0 mt-0.5">
+              <div className="p-1.5 rounded-lg bg-[#0284C7]/20 text-[#0284C7] shrink-0 mt-0.5">
                 <Server className="w-4 h-4" />
               </div>
               <div className="min-w-0 flex-1">
@@ -213,7 +213,7 @@ export const VpnDnsNoticeModal: React.FC<VpnDnsNoticeModalProps> = ({
           <button
             onClick={handleDismiss}
             onMouseEnter={playHover}
-            className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#E50914] via-orange-600 to-amber-500 hover:from-red-600 hover:to-amber-400 text-white font-bold text-xs sm:text-sm tracking-wide shadow-lg shadow-red-600/30 hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center gap-2 shrink-0"
+            className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#06B6D4] via-[#0284C7] to-[#4F46E5] hover:from-[#22D3EE] hover:to-[#6366F1] text-white font-bold text-xs sm:text-sm tracking-wide shadow-lg shadow-cyan-600/30 hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center gap-2 shrink-0"
           >
             <CheckCircle2 className="w-4 h-4 stroke-[2.5]" />
             <span>{t('vpnDnsUnderstandBtn')}</span>

@@ -1354,7 +1354,7 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
                   onBack();
                 }}
                 onMouseEnter={playHover}
-                className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-full bg-white/[0.04] hover:bg-[#E50914] hover:text-white border border-white/[0.08] text-slate-200 font-medium transition-all group shadow-sm cursor-pointer"
+                className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-full bg-white/[0.04] hover:bg-[#0284C7] hover:text-white border border-white/[0.08] text-slate-200 font-medium transition-all group shadow-sm cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
                 <span>{t('backToHome')}</span>
@@ -1381,7 +1381,7 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
                 onMouseEnter={playHover}
                 className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-full border text-xs font-semibold tracking-wide transition-all ${
                   isBookmarked
-                    ? 'bg-[#E50914] border-[#E50914] text-white shadow-glow-red'
+                    ? 'bg-[#0284C7] border-[#0284C7] text-white shadow-glow-red'
                     : 'bg-white/[0.05] border-white/[0.12] text-slate-300 hover:text-white hover:bg-white/[0.1]'
                 }`}
               >
@@ -1717,7 +1717,7 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
                 onMouseEnter={playHover}
                 className={`flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                   nextEpisode
-                    ? 'bg-gradient-to-r from-[#E50914] via-[#ee1d28] to-[#b80710] hover:brightness-110 text-white shadow-lg shadow-red-950/60 border border-red-500/40 active:scale-95'
+                    ? 'bg-gradient-to-r from-[#06B6D4] via-[#0284C7] to-[#4F46E5] hover:brightness-110 text-white shadow-lg shadow-cyan-950/60 border border-cyan-400/40 active:scale-95'
                     : 'bg-white/[0.02] text-slate-600 border border-white/5 cursor-not-allowed opacity-40'
                 }`}
                 title={nextEpisode ? `${t('nextEpisode')}: S${nextEpisode.seasonNumber ?? 1}:E${nextEpisode.episodeNumber} - ${getLocalizedEpisodeTitle(nextEpisode, language)}` : t('noNextEpisode')}
@@ -1739,18 +1739,18 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
 
           {/* 🚀 FITUR UTAMA: Direct Full Tab Cinema Mode Banner */}
           {!isMiniPlayer && !isFullscreen && !isBlockedByAuth && (
-            <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-red-950/80 via-[#181818] to-amber-950/60 border border-amber-500/40 shadow-2xl backdrop-blur-xl flex flex-col md:flex-row md:items-center justify-between gap-4 relative overflow-hidden group">
-              <div className="absolute -top-12 -right-12 w-48 h-48 rounded-full bg-amber-500/10 blur-3xl pointer-events-none" />
+            <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-sky-950/80 via-[#0e1424] to-indigo-950/65 border border-cyan-400/35 shadow-2xl backdrop-blur-xl flex flex-col md:flex-row md:items-center justify-between gap-4 relative overflow-hidden group">
+              <div className="absolute -top-12 -right-12 w-48 h-48 rounded-full bg-cyan-500/10 blur-3xl pointer-events-none" />
               <div className="flex items-center gap-3.5 min-w-0 relative z-10">
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#E50914] via-orange-500 to-amber-400 flex items-center justify-center text-black font-black shadow-lg shadow-red-600/30 shrink-0">
-                  <ExternalLink className="w-6 h-6 stroke-[2.5] text-black" />
+                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#22D3EE] via-[#0EA5E9] to-[#6366F1] flex items-center justify-center text-white font-black shadow-lg shadow-cyan-600/30 shrink-0">
+                  <ExternalLink className="w-6 h-6 stroke-[2.5] text-white" />
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <h3 className="font-display font-black text-white text-sm sm:text-base tracking-wide flex items-center gap-1.5">
                       <span>{language === 'en' ? 'Direct Full Tab Player' : 'Mode Pemutar Tab Penuh'}</span>
                     </h3>
-                    <span className="text-[10px] uppercase font-mono px-2.5 py-0.5 rounded-full bg-[#E50914] text-white font-black tracking-wider shadow-sm animate-pulse">
+                    <span className="text-[10px] uppercase font-mono px-2.5 py-0.5 rounded-full bg-[#0284C7] text-white font-black tracking-wider shadow-sm animate-pulse">
                       {language === 'en' ? '★ Primary Feature' : '★ Fitur Utama'}
                     </span>
                     <span className="text-[11px] font-mono text-amber-300 font-semibold bg-amber-500/20 px-2 py-0.5 rounded-full border border-amber-500/30">
@@ -1801,7 +1801,7 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
                 onClick={handleOpenDirectStream}
                 onMouseEnter={playHover}
                 aria-disabled={!directFullTabUrl}
-                className={`w-full md:w-auto py-3 px-6 rounded-xl bg-gradient-to-r from-[#E50914] via-orange-600 to-amber-500 hover:from-red-600 hover:to-amber-400 active:scale-[0.98] text-white font-black text-xs sm:text-sm tracking-wide shadow-xl shadow-red-600/30 flex items-center justify-center gap-2.5 transition-all cursor-pointer shrink-0 hover:shadow-glow-red relative z-10 no-underline ${!directFullTabUrl ? 'opacity-50 pointer-events-none' : ''}`}
+                className={`w-full md:w-auto py-3 px-6 rounded-xl bg-gradient-to-r from-[#06B6D4] via-[#0284C7] to-[#4F46E5] hover:from-[#22D3EE] hover:to-[#6366F1] active:scale-[0.98] text-white font-black text-xs sm:text-sm tracking-wide shadow-xl shadow-cyan-600/30 flex items-center justify-center gap-2.5 transition-all cursor-pointer shrink-0 hover:shadow-glow-red relative z-10 no-underline ${!directFullTabUrl ? 'opacity-50 pointer-events-none' : ''}`}
               >
                 <ExternalLink className="w-4 h-4 stroke-[2.5]" />
                 <span>
@@ -1851,7 +1851,7 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
             <div className="space-y-3 max-w-4xl">
               {/* Badges Chips */}
               <div className="flex flex-wrap items-center gap-2.5 text-xs">
-                <span className="px-3 py-1 rounded-full bg-[#E50914] text-white text-[11px] font-sans uppercase tracking-[0.18em] font-bold shadow-glow-red">
+                <span className="px-3 py-1 rounded-full bg-[#0284C7] text-white text-[11px] font-sans uppercase tracking-[0.18em] font-bold shadow-glow-red">
                   {media.type.toUpperCase()}
                 </span>
                 {(() => {
@@ -2014,7 +2014,7 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
                 onMouseEnter={playHover}
                 className={`flex items-center gap-2 px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-full text-xs font-semibold tracking-wide transition-all shrink-0 whitespace-nowrap ${
                   activeTab === 'episodes'
-                    ? 'bg-[#E50914] text-white shadow-glow-red'
+                    ? 'bg-[#0284C7] text-white shadow-glow-red'
                     : 'text-slate-400 hover:text-white bg-white/[0.04]'
                 }`}
               >
@@ -2031,7 +2031,7 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
               onMouseEnter={playHover}
               className={`flex items-center gap-2 px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-full text-xs font-semibold tracking-wide transition-all shrink-0 whitespace-nowrap ${
                 activeTab === 'info'
-                  ? 'bg-[#E50914] text-white shadow-glow-red'
+                  ? 'bg-[#0284C7] text-white shadow-glow-red'
                   : 'text-slate-400 hover:text-white bg-white/[0.04]'
               }`}
             >
@@ -2050,7 +2050,7 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
               onMouseEnter={playHover}
               className={`flex items-center gap-2 px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-full text-xs font-semibold tracking-wide transition-all shrink-0 whitespace-nowrap ${
                 activeTab === 'trailer'
-                  ? 'bg-[#E50914] text-white shadow-glow-red'
+                  ? 'bg-[#0284C7] text-white shadow-glow-red'
                   : 'text-slate-400 hover:text-white bg-white/[0.04]'
               }`}
             >
@@ -2066,7 +2066,7 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
               onMouseEnter={playHover}
               className={`flex items-center gap-2 px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-full text-xs font-semibold tracking-wide transition-all shrink-0 whitespace-nowrap ${
                 activeTab === 'reviews'
-                  ? 'bg-[#E50914] text-white shadow-glow-red'
+                  ? 'bg-[#0284C7] text-white shadow-glow-red'
                   : 'text-slate-400 hover:text-white bg-white/[0.04]'
               }`}
             >
@@ -2194,7 +2194,7 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
                         }}
                         className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-all ${
                           synopsisActiveLang === 'id'
-                            ? 'bg-[#E50914] text-white shadow-sm'
+                            ? 'bg-[#0284C7] text-white shadow-sm'
                             : 'text-slate-400 hover:text-white'
                         }`}
                       >
@@ -2373,7 +2373,7 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
                           key={c.name}
                           onClick={() => handleOpenCuration({ type: 'cast', name: c.name, avatar: c.avatar, role: c.role })}
                           onMouseEnter={playHover}
-                          className="group flex flex-col items-center text-center p-3 rounded-2xl bg-white/[0.02] border border-white/[0.05] hover:border-[#E50914]/50 hover:bg-white/[0.04] hover:shadow-glow-red/15 hover:-translate-y-0.5 transition-all duration-300 cursor-pointer"
+                          className="group flex flex-col items-center text-center p-3 rounded-2xl bg-white/[0.02] border border-white/[0.05] hover:border-[#0284C7]/50 hover:bg-white/[0.04] hover:shadow-glow-red/15 hover:-translate-y-0.5 transition-all duration-300 cursor-pointer"
                           title={language === 'en' ? `Explore filmography of ${c.name}` : `Lihat filmografi ${c.name}`}
                         >
                           <div className="relative mb-2.5">
@@ -2383,19 +2383,19 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
                               onError={(e) => {
                                 (e.currentTarget as HTMLImageElement).src = `https://ui-avatars.com/api/?name=${encodeURIComponent(c.name || 'Actor')}&background=1f1215&color=ff4d57&bold=true&size=240`;
                               }}
-                              className="w-14 h-14 rounded-full object-cover border border-white/10 group-hover:border-[#E50914]/70 shadow-md group-hover:scale-105 transition-all duration-300"
+                              className="w-14 h-14 rounded-full object-cover border border-white/10 group-hover:border-[#0284C7]/70 shadow-md group-hover:scale-105 transition-all duration-300"
                             />
-                            <div className="absolute inset-0 rounded-full bg-[#E50914]/15 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                              <Film className="w-4 h-4 text-[#ff4d57] drop-shadow" />
+                            <div className="absolute inset-0 rounded-full bg-[#0284C7]/15 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                              <Film className="w-4 h-4 text-[#38BDF8] drop-shadow" />
                             </div>
                           </div>
-                          <div className="font-medium text-xs text-white group-hover:text-[#ff4d57] truncate w-full transition-colors">
+                          <div className="font-medium text-xs text-white group-hover:text-[#38BDF8] truncate w-full transition-colors">
                             {c.name}
                           </div>
                           <div className="text-[11px] text-slate-400 truncate w-full font-light mt-0.5">
                             {c.role}
                           </div>
-                          <span className="text-[9px] font-mono text-[#ff4d57]/80 opacity-0 group-hover:opacity-100 transition-opacity mt-1">
+                          <span className="text-[9px] font-mono text-[#38BDF8]/80 opacity-0 group-hover:opacity-100 transition-opacity mt-1">
                             {language === 'en' ? 'Filmography ↗' : 'Filmografi ↗'}
                           </span>
                         </button>

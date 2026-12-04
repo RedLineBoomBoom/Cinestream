@@ -253,11 +253,11 @@ export const SearchModal: React.FC<SearchModalProps> = ({
         {/* Search Input Bar */}
         <div className="flex items-center gap-3 px-5 sm:px-6 py-4 border-b border-white/10 bg-[#141414]">
           {isSearching ? (
-            <Loader2 className={`w-4 h-4 ${searchSource === 'ai' ? 'text-purple-400' : 'text-[#E50914]'} animate-spin flex-shrink-0`} />
+            <Loader2 className={`w-4 h-4 ${searchSource === 'ai' ? 'text-purple-400' : 'text-[#0284C7]'} animate-spin flex-shrink-0`} />
           ) : searchSource === 'ai' ? (
             <Sparkles className="w-4 h-4 text-purple-400 animate-pulse flex-shrink-0" />
           ) : (
-            <Search className="w-4 h-4 text-[#E50914] flex-shrink-0" />
+            <Search className="w-4 h-4 text-[#0284C7] flex-shrink-0" />
           )}
           <input
             ref={inputRef}
@@ -455,7 +455,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
               title={language === 'en' ? 'AI CineFinder (Semantic Plot Search)' : 'AI CineFinder (Pencarian Alur Cerita)'}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full font-bold transition-all whitespace-nowrap text-[11px] sm:text-xs shrink-0 cursor-pointer ${
                 searchSource === 'ai'
-                  ? 'bg-gradient-to-r from-purple-600 via-pink-600 to-[#E50914] text-white shadow-lg shadow-purple-600/30'
+                  ? 'bg-gradient-to-r from-purple-600 via-pink-600 to-[#0284C7] text-white shadow-lg shadow-purple-600/30'
                   : 'text-purple-300 hover:text-white bg-purple-950/30 hover:bg-purple-900/40 border border-purple-500/30'
               }`}
             >
@@ -473,7 +473,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
               title={language === 'en' ? 'Multi-Source Hybrid Search' : 'Pencarian Gabungan Multi-Database'}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full font-semibold transition-all whitespace-nowrap text-[11px] sm:text-xs shrink-0 cursor-pointer ${
                 searchSource === 'all'
-                  ? 'bg-[#E50914] text-white shadow-glow-red'
+                  ? 'bg-[#0284C7] text-white shadow-glow-red'
                   : 'text-slate-400 hover:text-white hover:bg-white/[0.08]'
               }`}
             >
@@ -491,7 +491,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
               title="The Movie Database (Global Cinema & Series)"
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full font-semibold transition-all whitespace-nowrap text-[11px] sm:text-xs shrink-0 cursor-pointer ${
                 searchSource === 'tmdb'
-                  ? 'bg-[#E50914] text-white shadow-glow-red'
+                  ? 'bg-[#0284C7] text-white shadow-glow-red'
                   : 'text-slate-400 hover:text-white hover:bg-white/[0.08]'
               }`}
             >
@@ -562,7 +562,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
               title={t('catalogCurated')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full font-semibold transition-all whitespace-nowrap text-[11px] sm:text-xs shrink-0 cursor-pointer ${
                 searchSource === 'local'
-                  ? 'bg-[#E50914] text-white shadow-glow-red'
+                  ? 'bg-[#0284C7] text-white shadow-glow-red'
                   : 'text-slate-400 hover:text-white hover:bg-white/[0.08]'
               }`}
             >
@@ -911,18 +911,18 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                           e.stopPropagation();
                           playClick();
                         }}
-                        className="w-8 h-8 rounded-full bg-white/[0.04] hover:bg-[#E50914] hover:text-white text-slate-400 hover:border-[#E50914] border border-white/10 flex items-center justify-center transition-all duration-200 cursor-pointer no-underline"
+                        className="w-8 h-8 rounded-full bg-white/[0.04] hover:bg-[#0284C7] hover:text-white text-slate-400 hover:border-[#0284C7] border border-white/10 flex items-center justify-center transition-all duration-200 cursor-pointer no-underline"
                         title={t('openInNewTabTooltip') || (language === 'en' ? 'Open in new tab' : 'Buka di tab baru')}
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
                       </a>
 
                       {isLoadingThis ? (
-                        <div className="w-9 h-9 rounded-full bg-[#E50914]/20 text-[#E50914] flex items-center justify-center">
+                        <div className="w-9 h-9 rounded-full bg-[#0284C7]/20 text-[#0284C7] flex items-center justify-center">
                           <Loader2 className="w-4 h-4 animate-spin" />
                         </div>
                       ) : (
-                        <div className="w-9 h-9 rounded-full bg-white/[0.05] text-slate-300 group-hover:bg-[#E50914] group-hover:text-white group-hover:shadow-glow-red flex items-center justify-center transition-all duration-300">
+                        <div className="w-9 h-9 rounded-full bg-white/[0.05] text-slate-300 group-hover:bg-[#0284C7] group-hover:text-white group-hover:shadow-glow-red flex items-center justify-center transition-all duration-300">
                           <Play className="w-4 h-4 ml-0.5 fill-current" />
                         </div>
                       )}
@@ -957,7 +957,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                       onClose();
                     }}
                     onMouseEnter={playHover}
-                    className="group flex items-center gap-3.5 p-2.5 rounded-xl bg-white/[0.03] hover:bg-white/[0.08] border border-white/10 hover:border-[#E50914]/40 cursor-pointer transition-all duration-200"
+                    className="group flex items-center gap-3.5 p-2.5 rounded-xl bg-white/[0.03] hover:bg-white/[0.08] border border-white/10 hover:border-[#0284C7]/40 cursor-pointer transition-all duration-200"
                   >
                     <div className="relative w-12 h-16 sm:w-14 sm:h-20 rounded-lg overflow-hidden bg-neutral-900 flex-shrink-0 shadow-md">
                       <img
@@ -976,7 +976,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
 
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-1 flex-wrap">
-                        <span className="text-[9px] uppercase font-sans tracking-wider px-2 py-0.5 rounded-full bg-[#E50914]/20 text-white border border-[#E50914]/40 font-bold">
+                        <span className="text-[9px] uppercase font-sans tracking-wider px-2 py-0.5 rounded-full bg-[#0284C7]/20 text-white border border-[#0284C7]/40 font-bold">
                           {item.type === 'movie'
                             ? t('badgeFilm')
                             : item.type === 'series'
@@ -1053,13 +1053,13 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                         e.stopPropagation();
                         playClick();
                       }}
-                      className="w-8 h-8 rounded-full bg-white/[0.04] hover:bg-[#E50914] hover:text-white text-slate-400 hover:border-[#E50914] border border-white/10 flex items-center justify-center transition-all duration-200 cursor-pointer no-underline"
+                      className="w-8 h-8 rounded-full bg-white/[0.04] hover:bg-[#0284C7] hover:text-white text-slate-400 hover:border-[#0284C7] border border-white/10 flex items-center justify-center transition-all duration-200 cursor-pointer no-underline"
                       title={t('openInNewTabTooltip') || (language === 'en' ? 'Open in new tab' : 'Buka di tab baru')}
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
                     </a>
 
-                    <div className="w-9 h-9 rounded-full bg-white/[0.05] text-slate-300 group-hover:bg-[#E50914] group-hover:text-white group-hover:shadow-glow-red flex items-center justify-center transition-all duration-300 flex-shrink-0">
+                    <div className="w-9 h-9 rounded-full bg-white/[0.05] text-slate-300 group-hover:bg-[#0284C7] group-hover:text-white group-hover:shadow-glow-red flex items-center justify-center transition-all duration-300 flex-shrink-0">
                       <Play className="w-4 h-4 ml-0.5 fill-current" />
                     </div>
                   </div>

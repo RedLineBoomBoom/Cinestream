@@ -22,6 +22,7 @@ import {
 import { useLanguage } from '../../context/LanguageContext';
 import { useSound } from '../../context/SoundContext';
 import { APP_VERSION } from '../../utils/pwaUpdate';
+import { NovaEmblem } from '../common/BrandLogo';
 
 interface AppDownloadViewProps {
   onBackToHome?: () => void;
@@ -148,12 +149,12 @@ export const AppDownloadView: React.FC<AppDownloadViewProps> = ({ onBackToHome }
     {
       q:
         language === 'en'
-          ? 'Why is Cinestream not on Google Play Store?'
-          : 'Mengapa Cinestream tidak ada di Google Play Store?',
+          ? 'Why is Cinestream Nova not on Google Play Store?'
+          : 'Mengapa Cinestream Nova tidak ada di Google Play Store?',
       a:
         language === 'en'
-          ? 'Cinestream is an independent cinematic platform. Providing the APK directly allows us to ship instant updates, avoid third-party store restrictions, and deliver an ad-free experience without commercial trackers.'
-          : 'Cinestream adalah platform kurasi sinema independen. Distribusi APK langsung memungkinkan kami merilis pembaruan fitur lebih cepat, menghindari batasan toko pihak ketiga, dan menjamin pengalaman bebas iklan tanpa pelacak komersial.',
+          ? 'Cinestream Nova is an independent cinematic platform. Providing the APK directly allows us to ship instant updates, avoid third-party store restrictions, and deliver an ad-free experience without commercial trackers.'
+          : 'Cinestream Nova adalah platform kurasi sinema independen. Distribusi APK langsung memungkinkan kami merilis pembaruan fitur lebih cepat, menghindari batasan toko pihak ketiga, dan menjamin pengalaman bebas iklan tanpa pelacak komersial.',
     },
     {
       q:
@@ -163,7 +164,7 @@ export const AppDownloadView: React.FC<AppDownloadViewProps> = ({ onBackToHome }
       a:
         language === 'en'
           ? 'Yes, 100% safe. Our APK is built directly from the official open repository without any spyware, adware, or sensitive permission requests. The "File might be harmful" warning is standard Android notice for all sideloaded apps.'
-          : 'Ya, 100% aman. APK Cinestream dikompilasi langsung dari kode resmi repositori tanpa spyware, adware, atau permintaan izin privasi berbahaya. Peringatan "File mungkin berbahaya" adalah notifikasi standar Android untuk semua unduhan di luar Play Store.',
+          : 'Ya, 100% aman. APK Cinestream Nova dikompilasi langsung dari kode resmi repositori tanpa spyware, adware, atau permintaan izin privasi berbahaya. Peringatan "File mungkin berbahaya" adalah notifikasi standar Android untuk semua unduhan di luar Play Store.',
     },
     {
       q:
@@ -172,8 +173,8 @@ export const AppDownloadView: React.FC<AppDownloadViewProps> = ({ onBackToHome }
           : 'Apakah bisa dipasang di Android TV, Google TV, atau Fire TV?',
       a:
         language === 'en'
-          ? 'Yes! Cinestream APK is fully compatible with Android TV, Mi Box, Google TV, and Fire TV. Simply copy the APK to a USB flash drive or transfer it via "Send Files to TV", then install using any TV file manager.'
-          : 'Bisa! APK Cinestream sepenuhnya kompatibel dengan Android TV, Mi Box, Google TV, dan Fire TV. Cukup pindahkan APK ke flashdisk atau kirim via aplikasi "Send Files to TV", lalu pasang lewat File Manager di TV Anda.',
+          ? 'Yes! Cinestream Nova APK is fully compatible with Android TV, Mi Box, Google TV, and Fire TV. Simply copy the APK to a USB flash drive or transfer it via "Send Files to TV", then install using any TV file manager.'
+          : 'Bisa! APK Cinestream Nova sepenuhnya kompatibel dengan Android TV, Mi Box, Google TV, dan Fire TV. Cukup pindahkan APK ke flashdisk atau kirim via aplikasi "Send Files to TV", lalu pasang lewat File Manager di TV Anda.',
     },
     {
       q:
@@ -182,19 +183,19 @@ export const AppDownloadView: React.FC<AppDownloadViewProps> = ({ onBackToHome }
           : 'Bagaimana cara update aplikasi saat ada versi baru?',
       a:
         language === 'en'
-          ? 'Cinestream includes an automated update notifier. When a new version is released, the app will notify you with a direct 1-click update prompt, or you can re-download the latest APK anytime from this page.'
-          : 'Cinestream dilengkapi detektor pembaruan otomatis. Saat versi baru rilis, aplikasi akan menampilkan notifikasi pembaruan 1-klik, atau Anda dapat mengunduh versi terbaru kapan saja dari halaman ini.',
+          ? 'Cinestream Nova includes an automated update notifier. When a new version is released, the app will notify you with a direct 1-click update prompt, or you can re-download the latest APK anytime from this page.'
+          : 'Cinestream Nova dilengkapi detektor pembaruan otomatis. Saat versi baru rilis, aplikasi akan menampilkan notifikasi pembaruan 1-klik, atau Anda dapat mengunduh versi terbaru kapan saja dari halaman ini.',
     },
   ];
 
   return (
-    <div className="w-full min-h-screen bg-[#0A0A0A] text-slate-100 overflow-x-hidden animate-in fade-in duration-300">
+    <div className="w-full min-h-screen bg-[#07080c] text-slate-100 overflow-x-hidden animate-in fade-in duration-300">
       {/* ── FULL-BLEED HERO BANNER SECTION ──────────────────────── */}
-      <section className="relative w-full overflow-hidden bg-gradient-to-b from-[#2a070a] via-[#160608] via-45% to-[#0A0A0A] pt-24 sm:pt-28 pb-16 sm:pb-24 border-b border-white/[0.06]">
+      <section className="relative w-full overflow-hidden bg-gradient-to-b from-[#0a1930] via-[#091122] via-45% to-[#07080c] pt-24 sm:pt-28 pb-16 sm:pb-24 border-b border-white/[0.06]">
         {/* Cinematic glow ambient background elements spanning full width */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1200px] sm:w-[1500px] h-[500px] bg-red-600/15 rounded-full blur-[130px] pointer-events-none" />
-        <div className="absolute top-1/4 right-0 w-[500px] h-[500px] bg-amber-600/10 rounded-full blur-[120px] pointer-events-none" />
-        <div className="absolute -bottom-20 left-0 w-[450px] h-[450px] bg-rose-900/15 rounded-full blur-[110px] pointer-events-none" />
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1200px] sm:w-[1500px] h-[500px] bg-cyan-500/15 rounded-full blur-[130px] pointer-events-none" />
+        <div className="absolute top-1/4 right-0 w-[500px] h-[500px] bg-indigo-600/12 rounded-full blur-[120px] pointer-events-none" />
+        <div className="absolute -bottom-20 left-0 w-[450px] h-[450px] bg-sky-900/20 rounded-full blur-[110px] pointer-events-none" />
 
         {/* Content Container (Centered, responsive width) */}
         <div className="max-w-[1440px] 2xl:max-w-[1600px] mx-auto px-4 sm:px-8 lg:px-12 w-full relative z-10">
@@ -217,7 +218,7 @@ export const AppDownloadView: React.FC<AppDownloadViewProps> = ({ onBackToHome }
             {/* Left Column: Headline & Actions */}
             <div className="lg:col-span-7 space-y-6">
               {/* Release Status Badge */}
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-red-500/15 border border-red-500/30 text-red-400 text-xs font-bold tracking-wide">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-500/15 border border-cyan-400/35 text-cyan-300 text-xs font-bold tracking-wide">
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
                 <span>OFFICIAL FULL RELEASE • v{APP_VERSION}</span>
               </div>
@@ -228,15 +229,15 @@ export const AppDownloadView: React.FC<AppDownloadViewProps> = ({ onBackToHome }
                   {language === 'en' ? (
                     <>
                       Stream Freely. <br />
-                      <span className="bg-gradient-to-r from-[#E50914] via-rose-500 to-amber-400 bg-clip-text text-transparent">
-                        Get Cinestream App.
+                      <span className="bg-gradient-to-r from-[#22D3EE] via-[#38BDF8] to-[#818CF8] bg-clip-text text-transparent">
+                        Get Cinestream Nova.
                       </span>
                     </>
                   ) : (
                     <>
                       Nonton Bebas Iklan. <br />
-                      <span className="bg-gradient-to-r from-[#E50914] via-rose-500 to-amber-400 bg-clip-text text-transparent">
-                        Download Cinestream App.
+                      <span className="bg-gradient-to-r from-[#22D3EE] via-[#38BDF8] to-[#818CF8] bg-clip-text text-transparent">
+                        Download Cinestream Nova.
                       </span>
                     </>
                   )}
@@ -284,14 +285,14 @@ export const AppDownloadView: React.FC<AppDownloadViewProps> = ({ onBackToHome }
                       setTimeout(() => setDownloadStarted(false), 6000);
                     }}
                     onMouseEnter={playHover}
-                    className="flex-1 flex items-center justify-center gap-3 py-3.5 px-6 rounded-2xl bg-gradient-to-r from-[#E50914] via-red-600 to-rose-600 hover:from-red-600 hover:to-rose-500 text-white font-bold text-sm tracking-wide shadow-xl shadow-red-950/60 hover:shadow-red-900/80 transition-all transform active:scale-98 cursor-pointer group no-underline"
+                    className="flex-1 flex items-center justify-center gap-3 py-3.5 px-6 rounded-2xl bg-gradient-to-r from-[#06B6D4] via-[#0284C7] to-[#4F46E5] hover:from-[#22D3EE] hover:to-[#6366F1] text-white font-bold text-sm tracking-wide shadow-xl shadow-cyan-950/60 hover:shadow-cyan-900/80 transition-all transform active:scale-98 cursor-pointer group no-underline"
                   >
                     <Download className="w-5 h-5 group-hover:translate-y-0.5 transition-transform" />
                     <div className="text-left">
                       <div className="leading-tight">
-                        {language === 'en' ? 'Download Cinestream APK' : 'Download Cinestream APK'}
+                        {language === 'en' ? 'Download Cinestream Nova APK' : 'Download Cinestream Nova APK'}
                       </div>
-                      <div className="text-[10px] text-red-200 font-mono font-normal">
+                      <div className="text-[10px] text-cyan-100 font-mono font-normal">
                         {language === 'en' ? `Direct Download (v${APP_VERSION})` : `Unduh Langsung (v${APP_VERSION})`}
                       </div>
                     </div>
@@ -372,7 +373,7 @@ export const AppDownloadView: React.FC<AppDownloadViewProps> = ({ onBackToHome }
             <div className="lg:col-span-5 flex flex-col items-center justify-center">
               <div className="w-full max-w-sm rounded-2xl bg-black/70 backdrop-blur-xl border border-white/12 p-6 shadow-2xl shadow-black/80 text-center space-y-4">
                 <div className="flex items-center justify-center gap-2 text-xs font-bold text-slate-200 uppercase tracking-wider">
-                  <Smartphone className="w-4 h-4 text-[#E50914]" />
+                  <Smartphone className="w-4 h-4 text-cyan-400" />
                   <span>{language === 'en' ? 'Scan to Download on Phone' : 'Scan untuk Download di HP'}</span>
                 </div>
 
@@ -381,7 +382,7 @@ export const AppDownloadView: React.FC<AppDownloadViewProps> = ({ onBackToHome }
                   {qrDataUrl ? (
                     <img
                       src={qrDataUrl}
-                      alt="Cinestream App Download QR Code"
+                      alt="Cinestream Nova App Download QR Code"
                       className="w-full h-full object-contain"
                     />
                   ) : (
@@ -391,8 +392,8 @@ export const AppDownloadView: React.FC<AppDownloadViewProps> = ({ onBackToHome }
                   )}
                   {/* Logo badge in center of QR */}
                   <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                    <div className="w-8 h-8 rounded-full bg-[#E50914] border-2 border-white shadow-md flex items-center justify-center">
-                      <span className="font-display font-black text-white text-[10px]">C</span>
+                    <div className="w-9 h-9 rounded-xl bg-[#070B14] border-2 border-white shadow-md flex items-center justify-center p-0.5">
+                      <NovaEmblem className="w-full h-full" withFrame={false} />
                     </div>
                   </div>
                 </div>
@@ -431,7 +432,7 @@ export const AppDownloadView: React.FC<AppDownloadViewProps> = ({ onBackToHome }
         <div>
         <div className="text-center max-w-2xl mx-auto space-y-2 mb-8">
           <h2 className="font-display font-black text-2xl sm:text-3xl text-white tracking-wide uppercase">
-            {language === 'en' ? 'Why Choose Cinestream App?' : 'Mengapa Harus Cinestream App?'}
+            {language === 'en' ? 'Why Choose Cinestream Nova?' : 'Mengapa Harus Cinestream Nova?'}
           </h2>
           <p className="text-xs sm:text-sm text-slate-400 font-light">
             {language === 'en'
@@ -446,12 +447,12 @@ export const AppDownloadView: React.FC<AppDownloadViewProps> = ({ onBackToHome }
             return (
               <div
                 key={idx}
-                className="p-5 sm:p-6 rounded-2xl bg-[#141414] border border-white/[0.08] hover:border-white/[0.18] transition-all hover:-translate-y-0.5 group space-y-3"
+                className="p-5 sm:p-6 rounded-2xl bg-[#0c0e16] border border-white/[0.08] hover:border-cyan-400/30 transition-all hover:-translate-y-0.5 group space-y-3"
               >
                 <div className={`w-10 h-10 rounded-xl flex items-center justify-center border ${f.color}`}>
                   <Icon className="w-5 h-5" />
                 </div>
-                <h3 className="font-sans font-bold text-white text-base group-hover:text-red-400 transition-colors">
+                <h3 className="font-sans font-bold text-white text-base group-hover:text-cyan-300 transition-colors">
                   {f.title}
                 </h3>
                 <p className="text-xs text-slate-400 leading-relaxed font-light">{f.desc}</p>
@@ -483,7 +484,7 @@ export const AppDownloadView: React.FC<AppDownloadViewProps> = ({ onBackToHome }
             }}
             className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               activeGuideTab === 'android'
-                ? 'bg-[#E50914] text-white shadow-md'
+                ? 'bg-gradient-to-r from-[#0284C7] to-[#4F46E5] text-white shadow-md'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
@@ -498,7 +499,7 @@ export const AppDownloadView: React.FC<AppDownloadViewProps> = ({ onBackToHome }
             }}
             className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               activeGuideTab === 'tv'
-                ? 'bg-[#E50914] text-white shadow-md'
+                ? 'bg-gradient-to-r from-[#0284C7] to-[#4F46E5] text-white shadow-md'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
@@ -513,7 +514,7 @@ export const AppDownloadView: React.FC<AppDownloadViewProps> = ({ onBackToHome }
             }}
             className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               activeGuideTab === 'ios'
-                ? 'bg-[#E50914] text-white shadow-md'
+                ? 'bg-gradient-to-r from-[#0284C7] to-[#4F46E5] text-white shadow-md'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
@@ -524,10 +525,10 @@ export const AppDownloadView: React.FC<AppDownloadViewProps> = ({ onBackToHome }
 
         {/* Guide Content: Android Smartphone & Tablet */}
         {activeGuideTab === 'android' && (
-          <div className="max-w-3xl mx-auto rounded-3xl bg-[#141414] border border-white/10 p-6 sm:p-8 space-y-6">
+          <div className="max-w-3xl mx-auto rounded-3xl bg-[#0c0e16] border border-white/10 p-6 sm:p-8 space-y-6">
             <div className="flex items-center gap-3 border-b border-white/[0.08] pb-4">
-              <div className="w-10 h-10 rounded-xl bg-red-600/20 border border-red-500/30 flex items-center justify-center">
-                <Smartphone className="w-5 h-5 text-red-400" />
+              <div className="w-10 h-10 rounded-xl bg-cyan-500/20 border border-cyan-400/35 flex items-center justify-center">
+                <Smartphone className="w-5 h-5 text-cyan-400" />
               </div>
               <div>
                 <h3 className="font-bold text-white text-base">
@@ -541,23 +542,23 @@ export const AppDownloadView: React.FC<AppDownloadViewProps> = ({ onBackToHome }
 
             <ol className="space-y-4">
               <li className="flex gap-4 items-start">
-                <div className="w-7 h-7 rounded-full bg-[#E50914] text-white font-mono font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
+                <div className="w-7 h-7 rounded-full bg-gradient-to-r from-[#0284C7] to-[#4F46E5] text-white font-mono font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
                   1
                 </div>
                 <div className="space-y-1">
                   <div className="text-xs font-bold text-white">
-                    {language === 'en' ? 'Download Cinestream APK' : 'Download file Cinestream.apk'}
+                    {language === 'en' ? 'Download Cinestream Nova APK' : 'Download file Cinestream APK'}
                   </div>
                   <div className="text-xs text-slate-400 leading-relaxed">
                     {language === 'en'
-                      ? 'Tap the "Download Cinestream APK" button above to start downloading the latest package.'
-                      : 'Klik tombol "Download Cinestream APK" di atas untuk mengunduh paket instalasi versi terbaru.'}
+                      ? 'Tap the "Download Cinestream Nova APK" button above to start downloading the latest package.'
+                      : 'Klik tombol "Download Cinestream Nova APK" di atas untuk mengunduh paket instalasi versi terbaru.'}
                   </div>
                 </div>
               </li>
 
               <li className="flex gap-4 items-start">
-                <div className="w-7 h-7 rounded-full bg-[#E50914] text-white font-mono font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
+                <div className="w-7 h-7 rounded-full bg-gradient-to-r from-[#0284C7] to-[#4F46E5] text-white font-mono font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
                   2
                 </div>
                 <div className="space-y-1">
@@ -573,7 +574,7 @@ export const AppDownloadView: React.FC<AppDownloadViewProps> = ({ onBackToHome }
               </li>
 
               <li className="flex gap-4 items-start">
-                <div className="w-7 h-7 rounded-full bg-[#E50914] text-white font-mono font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
+                <div className="w-7 h-7 rounded-full bg-gradient-to-r from-[#0284C7] to-[#4F46E5] text-white font-mono font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
                   3
                 </div>
                 <div className="space-y-1">
@@ -589,7 +590,7 @@ export const AppDownloadView: React.FC<AppDownloadViewProps> = ({ onBackToHome }
               </li>
 
               <li className="flex gap-4 items-start">
-                <div className="w-7 h-7 rounded-full bg-[#E50914] text-white font-mono font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
+                <div className="w-7 h-7 rounded-full bg-gradient-to-r from-[#0284C7] to-[#4F46E5] text-white font-mono font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
                   4
                 </div>
                 <div className="space-y-1">
@@ -598,8 +599,8 @@ export const AppDownloadView: React.FC<AppDownloadViewProps> = ({ onBackToHome }
                   </div>
                   <div className="text-xs text-slate-400 leading-relaxed">
                     {language === 'en'
-                      ? 'Tap "Install". Once finished, launch Cinestream directly from your home screen and enjoy unlimited streaming.'
-                      : 'Tekan tombol "Install". Setelah selesai, buka Cinestream dari layar utama HP Anda dan selamat menikmati film favorit.'}
+                      ? 'Tap "Install". Once finished, launch Cinestream Nova directly from your home screen and enjoy unlimited streaming.'
+                      : 'Tekan tombol "Install". Setelah selesai, buka Cinestream Nova dari layar utama HP Anda dan selamat menikmati film favorit.'}
                   </div>
                 </div>
               </li>
@@ -679,12 +680,12 @@ export const AppDownloadView: React.FC<AppDownloadViewProps> = ({ onBackToHome }
                 </div>
                 <div className="space-y-1">
                   <div className="text-xs font-bold text-white">
-                    {language === 'en' ? 'Launch on Big Screen' : 'Buka Cinestream di Layar Lebar'}
+                    {language === 'en' ? 'Launch on Big Screen' : 'Buka Cinestream Nova di Layar Lebar'}
                   </div>
                   <div className="text-xs text-slate-400 leading-relaxed">
                     {language === 'en'
-                      ? 'Open Cinestream from your TV Apps row. Enjoy seamless cinema navigation using your TV remote D-pad.'
-                      : 'Cinestream siap digunakan. Navigasi lancar menggunakan tombol panah dan OK pada remote kontrol TV Anda.'}
+                      ? 'Open Cinestream Nova from your TV Apps row. Enjoy seamless cinema navigation using your TV remote D-pad.'
+                      : 'Cinestream Nova siap digunakan. Navigasi lancar menggunakan tombol panah dan OK pada remote kontrol TV Anda.'}
                   </div>
                 </div>
               </li>
@@ -720,8 +721,8 @@ export const AppDownloadView: React.FC<AppDownloadViewProps> = ({ onBackToHome }
                   </div>
                   <div className="text-xs text-slate-400 leading-relaxed">
                     {language === 'en'
-                      ? 'Ensure you are browsing Cinestream in the default Apple Safari browser.'
-                      : 'Pastikan Anda membuka website Cinestream melalui browser bawaan Apple Safari di iPhone atau iPad.'}
+                      ? 'Ensure you are browsing Cinestream Nova in the default Apple Safari browser.'
+                      : 'Pastikan Anda membuka website Cinestream Nova melalui browser bawaan Apple Safari di iPhone atau iPad.'}
                   </div>
                 </div>
               </li>
@@ -768,8 +769,8 @@ export const AppDownloadView: React.FC<AppDownloadViewProps> = ({ onBackToHome }
                   </div>
                   <div className="text-xs text-slate-400 leading-relaxed">
                     {language === 'en'
-                      ? 'Tap "Add" in the top-right corner. Cinestream will appear on your iOS home screen as a standalone app with no browser address bar!'
-                      : 'Tekan "Add" di pojok kanan atas. Ikon Cinestream akan muncul di Home Screen iPhone Anda dan berjalan layaknya aplikasi native tanpa bar browser!'}
+                      ? 'Tap "Add" in the top-right corner. Cinestream Nova will appear on your iOS home screen as a standalone app with no browser address bar!'
+                      : 'Tekan "Add" di pojok kanan atas. Ikon Cinestream Nova akan muncul di Home Screen iPhone Anda dan berjalan layaknya aplikasi native tanpa bar browser!'}
                   </div>
                 </div>
               </li>
@@ -785,7 +786,7 @@ export const AppDownloadView: React.FC<AppDownloadViewProps> = ({ onBackToHome }
             {language === 'en' ? 'Frequently Asked Questions' : 'Tanya Jawab Seputar Aplikasi (FAQ)'}
           </h2>
           <p className="text-xs text-slate-400">
-            {language === 'en' ? 'Common questions about Cinestream APK' : 'Pertanyaan umum mengenai APK Cinestream'}
+            {language === 'en' ? 'Common questions about Cinestream Nova APK' : 'Pertanyaan umum mengenai APK Cinestream Nova'}
           </p>
         </div>
 
@@ -794,15 +795,15 @@ export const AppDownloadView: React.FC<AppDownloadViewProps> = ({ onBackToHome }
           return (
             <div
               key={index}
-              className="rounded-2xl bg-[#141414] border border-white/[0.08] overflow-hidden transition-all"
+              className="rounded-2xl bg-[#0c0e16] border border-white/[0.08] overflow-hidden transition-all"
             >
               <button
                 onClick={() => toggleFaq(index)}
-                className="w-full flex items-center justify-between p-4 sm:p-5 text-left text-xs sm:text-sm font-bold text-white hover:text-red-400 transition-colors cursor-pointer"
+                className="w-full flex items-center justify-between p-4 sm:p-5 text-left text-xs sm:text-sm font-bold text-white hover:text-cyan-300 transition-colors cursor-pointer"
               >
                 <span>{faq.q}</span>
                 {isOpen ? (
-                  <ChevronUp className="w-4 h-4 text-red-400 shrink-0 ml-3" />
+                  <ChevronUp className="w-4 h-4 text-cyan-400 shrink-0 ml-3" />
                 ) : (
                   <ChevronDown className="w-4 h-4 text-slate-400 shrink-0 ml-3" />
                 )}

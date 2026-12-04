@@ -278,7 +278,7 @@ export const PrimeHoverCard: React.FC<PrimeHoverCardProps> = ({
             e.stopPropagation();
             onAction(item, 'play');
           }}
-          className="md:hidden absolute bottom-2 right-2 z-20 w-7 h-7 rounded-full bg-[#E50914] text-white flex items-center justify-center shadow-md active:scale-90 transition-transform"
+          className="md:hidden absolute bottom-2 right-2 z-20 w-7 h-7 rounded-full bg-gradient-to-r from-[#0284C7] to-[#4F46E5] text-white flex items-center justify-center shadow-md active:scale-90 transition-transform"
           aria-label="Play Now"
         >
           {isLoading ? (
@@ -431,7 +431,7 @@ export const PrimeHoverCard: React.FC<PrimeHoverCardProps> = ({
                   onClick={handleWatchlistToggle}
                   className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full border flex items-center justify-center transition-all hover:scale-105 active:scale-95 cursor-pointer shrink-0 ${
                     isBookmarked
-                      ? 'bg-[#E50914] border-[#E50914] text-white shadow-glow-red'
+                      ? 'bg-gradient-to-r from-[#0284C7] to-[#4F46E5] border-cyan-400 text-white shadow-glow-red'
                       : 'bg-white/10 hover:bg-white/20 border-white/25 text-white'
                   }`}
                   title={

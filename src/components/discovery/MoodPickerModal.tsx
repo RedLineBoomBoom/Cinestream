@@ -563,7 +563,7 @@ export const MoodPickerModal: React.FC<MoodPickerModalProps> = ({ onClose, onSel
                           <button
                             onClick={() => handlePlayRecommendation(rec)}
                             disabled={isActionLoading}
-                            className="mt-3 w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-[#E50914] hover:bg-red-600 active:scale-95 text-white text-xs font-bold transition-all shadow-md cursor-pointer disabled:opacity-60"
+                            className="mt-3 w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-gradient-to-r from-[#0284C7] to-[#4F46E5] hover:from-[#0EA5E9] hover:to-[#6366F1] active:scale-95 text-white text-xs font-bold transition-all shadow-md cursor-pointer disabled:opacity-60"
                           >
                             {isActionLoading ? (
                               <RefreshCw className="w-3.5 h-3.5 animate-spin text-white" />

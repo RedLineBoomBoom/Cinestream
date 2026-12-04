@@ -172,20 +172,20 @@ export const MovieCard: React.FC<MovieCardProps> = ({
             );
           })()}
 
-          {/* Right: Compact Crimson Rating Badge */}
+          {/* Right: Compact Nova Rating Badge */}
           {media.rating > 0 && (
-            <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/75 backdrop-blur-md border border-[#E50914]/45 text-[9.5px] font-mono font-bold text-white shadow-sm">
-              <Star className="w-2.5 h-2.5 fill-[#E50914] text-[#E50914]" />
+            <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/75 backdrop-blur-md border border-cyan-400/45 text-[9.5px] font-mono font-bold text-white shadow-sm">
+              <Star className="w-2.5 h-2.5 fill-cyan-400 text-cyan-400" />
               <span>{media.rating.toFixed(1)}</span>
             </div>
           )}
         </div>
 
-        {/* Continue Watching Progress Line - Netflix Red */}
+        {/* Continue Watching Progress Line - Nova Cyan */}
         {progressPercent !== undefined && progressPercent > 0 && (
           <div className="absolute bottom-0 inset-x-0 h-1 bg-white/25">
             <div
-              className="h-full bg-[#E50914] shadow-glow-red"
+              className="h-full bg-gradient-to-r from-[#06B6D4] to-[#6366F1] shadow-glow-red"
               style={{ width: `${Math.min(100, progressPercent)}%` }}
             />
           </div>
@@ -229,7 +229,7 @@ export const MovieCard: React.FC<MovieCardProps> = ({
             onClick={handleBookmarkToggle}
             className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center border transition-all duration-200 hover:scale-110 cursor-pointer ${
               isBookmarked
-                ? 'bg-[#E50914] border-[#E50914] text-white shadow-glow-red'
+                ? 'bg-gradient-to-r from-[#0284C7] to-[#4F46E5] border-cyan-400 text-white shadow-glow-red'
                 : 'bg-black/60 border-white/30 text-white hover:border-white hover:bg-white/20'
             }`}
             title={isBookmarked ? t('removeWatchlistTooltip') : t('addWatchlistTooltip')}
@@ -276,7 +276,7 @@ export const MovieCard: React.FC<MovieCardProps> = ({
             onClick={handleBookmarkToggle}
             className={`w-7 h-7 rounded-full flex items-center justify-center shadow-md backdrop-blur-md transition-all active:scale-90 ${
               isBookmarked
-                ? 'bg-[#E50914] text-white shadow-glow-red'
+                ? 'bg-gradient-to-r from-[#0284C7] to-[#4F46E5] text-white shadow-glow-red'
                 : 'bg-black/60 border border-white/25 text-white/90 active:bg-white/20'
             }`}
             title={isBookmarked ? t('removeWatchlistTooltip') : t('addWatchlistTooltip')}
@@ -304,7 +304,7 @@ export const MovieCard: React.FC<MovieCardProps> = ({
       {/* Info Title & Subtitle Footer */}
       <div className="p-3 sm:p-3.5 flex flex-col justify-between gap-1.5 flex-1 bg-gradient-to-b from-[#0f121d] to-[#0a0c13]">
         <div className="flex items-start gap-2">
-          <h4 className="font-sans font-bold text-white text-xs sm:text-sm line-clamp-2 group-hover:text-[#ff4d57] transition-colors tracking-normal flex-1 leading-snug">
+          <h4 className="font-sans font-bold text-white text-xs sm:text-sm line-clamp-2 group-hover:text-cyan-300 transition-colors tracking-normal flex-1 leading-snug">
             <a
               href={getAbsoluteWatchUrl(media.id)}
               target="_blank"
@@ -341,7 +341,7 @@ export const MovieCard: React.FC<MovieCardProps> = ({
             {durationLabel ? (
               <span className="w-0.5 h-0.5 rounded-full bg-white/30" />
             ) : null}
-            <span className="text-red-200 font-mono text-[9px] font-bold tracking-wider px-1.5 py-0.5 rounded border border-[#E50914]/40 bg-[#E50914]/15">
+            <span className="text-cyan-200 font-mono text-[9px] font-bold tracking-wider px-1.5 py-0.5 rounded border border-cyan-400/40 bg-cyan-500/15">
               HD
             </span>
           </div>

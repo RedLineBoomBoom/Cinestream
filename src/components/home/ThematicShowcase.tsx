@@ -1056,7 +1056,7 @@ export const ThematicShowcase: React.FC<ThematicShowcaseProps> = ({
                             e.stopPropagation();
                             handleItemAction(item, 'play');
                           }}
-                          className="md:hidden absolute bottom-2.5 right-2.5 z-20 w-7 h-7 rounded-full bg-[#E50914] text-white flex items-center justify-center shadow-md active:scale-90 transition-transform"
+                          className="md:hidden absolute bottom-2.5 right-2.5 z-20 w-7 h-7 rounded-full bg-[#0284C7] text-white flex items-center justify-center shadow-md active:scale-90 transition-transform"
                           aria-label="Play Now"
                         >
                           {isLoading ? (
@@ -1074,7 +1074,7 @@ export const ThematicShowcase: React.FC<ThematicShowcaseProps> = ({
                               e.stopPropagation();
                               handleItemAction(item, 'play');
                             }}
-                            className="w-11 h-11 rounded-full bg-[#E50914] hover:bg-[#f40612] text-white flex items-center justify-center shadow-glow-red hover:scale-110 active:scale-95 transition-transform cursor-pointer"
+                            className="w-11 h-11 rounded-full bg-[#0284C7] hover:bg-[#0EA5E9] text-white flex items-center justify-center shadow-glow-red hover:scale-110 active:scale-95 transition-transform cursor-pointer"
                             title={language === 'en' ? 'Play Now' : 'Putar Sekarang'}
                           >
                             {isLoading ? (

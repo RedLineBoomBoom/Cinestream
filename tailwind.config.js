@@ -21,9 +21,9 @@ export default {
       },
       colors: {
         netflix: {
-          red: '#E50914',
-          redHover: '#F40612',
-          redDark: '#B80710',
+          red: '#0284C7',
+          redHover: '#0EA5E9',
+          redDark: '#0369A1',
           dark: '#07080c',
           black: '#040407',
           card: '#0c0e16',
@@ -40,12 +40,20 @@ export default {
           600: '#353c56',
         },
         brand: {
-          red: '#E50914',
-          gold: '#E50914',
-          champagne: '#fecdd3',
-          amber: '#E50914',
-          crimson: '#E50914',
-          burgundy: '#99060d',
+          red: '#0284C7',
+          gold: '#22D3EE',
+          champagne: '#7DD3FC',
+          amber: '#38BDF8',
+          crimson: '#0891B2',
+          burgundy: '#1E3A8A',
+        },
+        nova: {
+          cyan: '#22D3EE',
+          sky: '#0EA5E9',
+          azure: '#0284C7',
+          deep: '#0369A1',
+          indigo: '#6366F1',
+          ice: '#BAE6FD',
         }
       },
       fontFamily: {
@@ -56,10 +64,10 @@ export default {
         mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
       },
       boxShadow: {
-        'glow-red': '0 0 38px -5px rgba(229, 9, 20, 0.5)',
+        'glow-red': '0 0 38px -5px rgba(14, 165, 233, 0.48)',
         'glow-white': '0 0 28px -5px rgba(255, 255, 255, 0.35)',
-        'glow-gold': '0 0 35px -6px rgba(229, 9, 20, 0.5)',
-        'glow-crimson': '0 0 35px -8px rgba(229, 9, 20, 0.45)',
+        'glow-gold': '0 0 35px -6px rgba(34, 211, 238, 0.48)',
+        'glow-crimson': '0 0 35px -8px rgba(99, 102, 241, 0.45)',
         'glass-luxury': '0 20px 50px -10px rgba(0, 0, 0, 0.88), inset 0 1px 0 0 rgba(255, 255, 255, 0.12)',
         'netflix-card': '0 18px 40px -8px rgba(0, 0, 0, 0.92), inset 0 1px 0 0 rgba(255, 255, 255, 0.1)',
       },

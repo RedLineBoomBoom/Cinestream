@@ -21,12 +21,12 @@ export default defineConfig({
         'pwa-maskable-512x512.png',
       ],
       manifest: {
-        name: 'Cinestream — Modern Cinematic Streaming',
-        short_name: 'Cinestream',
+        name: 'Cinestream Nova — Modern Cinematic Streaming',
+        short_name: 'Cinestream Nova',
         description:
           'Nonton film, serial TV, drama, dan anime dengan pengalaman sinematik modern dan Watch Party.',
-        theme_color: '#141414',
-        background_color: '#0b0b0f',
+        theme_color: '#070B14',
+        background_color: '#07080c',
         display: 'standalone',
         display_override: ['standalone', 'minimal-ui', 'browser'],
         orientation: 'any',
@@ -83,7 +83,7 @@ export default defineConfig({
           {
             name: 'Beranda',
             short_name: 'Home',
-            description: 'Ke halaman utama Cinestream',
+            description: 'Ke halaman utama Cinestream Nova',
             url: '/',
             icons: [{ src: '/pwa-192x192.png', sizes: '192x192' }],
           },
@@ -105,7 +105,7 @@ export default defineConfig({
       },
       workbox: {
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-        cacheId: 'cinestream-pwa-v1.6.1',
+        cacheId: 'cinestream-nova-pwa-v1.6.5',
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff2}'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//, /^\/privacy/, /^\/terms/, /^\/version\.json/, /^\/Cinestream/],

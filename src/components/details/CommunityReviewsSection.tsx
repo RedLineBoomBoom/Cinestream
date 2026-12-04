@@ -295,16 +295,16 @@ export const CommunityReviewsSection: React.FC<CommunityReviewsSectionProps> = (
 
   return (
     <div className={`space-y-6 ${className}`}>
-      {/* ── 1. Cinestream Community Score Summary Card ── */}
-      <div className="p-4 sm:p-6 rounded-2xl bg-gradient-to-br from-white/[0.04] via-[#161618] to-black/60 border border-white/10 shadow-2xl relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-80 h-80 bg-red-600/10 rounded-full blur-[80px] pointer-events-none" />
+      {/* ── 1. Cinestream Nova Community Score Summary Card ── */}
+      <div className="p-4 sm:p-6 rounded-2xl bg-gradient-to-br from-white/[0.04] via-[#0e121e] to-black/60 border border-white/10 shadow-2xl relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-80 h-80 bg-cyan-500/10 rounded-full blur-[80px] pointer-events-none" />
 
         <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           {/* Big Rating Badge & Title */}
           <div className="space-y-2">
             <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full bg-[#E50914] text-white text-[10px] font-black tracking-wider uppercase">
-                Cinestream
+              <span className="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-[#0284C7] to-[#4F46E5] text-white text-[10px] font-black tracking-wider uppercase">
+                Cinestream Nova
               </span>
               <span className="text-xs font-semibold text-slate-300">
                 {language === 'en' ? 'Community Audience Score' : 'Skor Komunitas Penonton'}
@@ -496,7 +496,7 @@ export const CommunityReviewsSection: React.FC<CommunityReviewsSectionProps> = (
                 ? 'Share your thoughts on the plot, cinematography, performance, and pacing...'
                 : 'Bagikan ulasan Anda tentang alur cerita, akting pemeran, visual sinematografi, atau musik...'
             }
-            className="w-full bg-black/40 border border-white/10 rounded-xl p-3.5 text-xs sm:text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-[#E50914] focus:ring-1 focus:ring-[#E50914]/40 transition-all resize-none leading-relaxed"
+            className="w-full bg-black/40 border border-white/10 rounded-xl p-3.5 text-xs sm:text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-[#0284C7] focus:ring-1 focus:ring-[#0284C7]/40 transition-all resize-none leading-relaxed"
           />
 
           <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
@@ -544,7 +544,7 @@ export const CommunityReviewsSection: React.FC<CommunityReviewsSectionProps> = (
               <button
                 type="submit"
                 disabled={isSubmitting || !reviewContent.trim()}
-                className="px-5 py-2.5 rounded-full bg-[#E50914] hover:bg-red-600 disabled:opacity-40 disabled:hover:bg-[#E50914] text-white font-bold text-xs flex items-center gap-2 shadow-lg shadow-red-950/50 transition-all cursor-pointer"
+                className="px-5 py-2.5 rounded-full bg-gradient-to-r from-[#0284C7] to-[#4F46E5] hover:from-[#0EA5E9] hover:to-[#6366F1] disabled:opacity-40 disabled:hover:bg-[#0284C7] text-white font-bold text-xs flex items-center gap-2 shadow-lg shadow-cyan-950/50 transition-all cursor-pointer"
               >
                 {myExistingReview ? <Check className="w-3.5 h-3.5" /> : <Send className="w-3.5 h-3.5" />}
                 <span>

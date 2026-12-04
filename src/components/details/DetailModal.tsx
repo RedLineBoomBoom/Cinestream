@@ -242,7 +242,7 @@ export const DetailModal: React.FC<DetailModalProps> = ({
           onMouseEnter={playHover}
           aria-label={language === 'en' ? 'Open in new tab' : 'Buka di tab baru'}
           title={t('openInNewTabTooltip') || (language === 'en' ? 'Open in new tab' : 'Buka di tab baru')}
-          className="absolute top-4 right-16 z-40 p-2.5 rounded-full bg-black/70 hover:bg-[#E50914] hover:text-white border border-white/10 text-white transition-all shadow-xl backdrop-blur-md no-underline cursor-pointer flex items-center justify-center"
+          className="absolute top-4 right-16 z-40 p-2.5 rounded-full bg-black/70 hover:bg-[#0284C7] hover:text-white border border-white/10 text-white transition-all shadow-xl backdrop-blur-md no-underline cursor-pointer flex items-center justify-center"
         >
           <ExternalLink className="w-4 h-4" />
         </a>
@@ -255,7 +255,7 @@ export const DetailModal: React.FC<DetailModalProps> = ({
           }}
           onMouseEnter={playHover}
           aria-label={language === 'en' ? 'Close' : 'Tutup'}
-          className="absolute top-4 right-4 z-40 p-2.5 rounded-full bg-black/70 hover:bg-[#E50914] hover:text-white border border-white/10 text-white transition-all shadow-xl backdrop-blur-md"
+          className="absolute top-4 right-4 z-40 p-2.5 rounded-full bg-black/70 hover:bg-[#0284C7] hover:text-white border border-white/10 text-white transition-all shadow-xl backdrop-blur-md"
         >
           <X className="w-4 h-4" />
         </button>
@@ -294,7 +294,7 @@ export const DetailModal: React.FC<DetailModalProps> = ({
           <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 pb-6 border-b border-white/[0.06]">
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="px-2.5 py-0.5 rounded-md bg-[#E50914] text-white text-[10px] font-sans font-bold uppercase tracking-wider shadow-sm">
+                <span className="px-2.5 py-0.5 rounded-md bg-[#0284C7] text-white text-[10px] font-sans font-bold uppercase tracking-wider shadow-sm">
                   {media.type.toUpperCase()}
                 </span>
                 {(() => {
@@ -400,11 +400,11 @@ export const DetailModal: React.FC<DetailModalProps> = ({
                       key={g}
                       onClick={() => handleOpenCuration({ type: 'genre', name: g })}
                       onMouseEnter={playHover}
-                      className="group inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/[0.05] hover:bg-[#E50914]/20 text-slate-300 hover:text-white text-xs border border-white/10 hover:border-[#E50914]/40 font-medium transition-all duration-200 cursor-pointer shadow-sm hover:shadow-glow-red/20"
+                      className="group inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/[0.05] hover:bg-[#0284C7]/20 text-slate-300 hover:text-white text-xs border border-white/10 hover:border-[#0284C7]/40 font-medium transition-all duration-200 cursor-pointer shadow-sm hover:shadow-glow-red/20"
                       title={language === 'en' ? `Explore all ${formatGenre(g, 'en')} titles` : `Jelajahi semua film & series ${formatGenre(g, 'id')}`}
                     >
                       <span>{formatGenre(g, language)}</span>
-                      <Sparkles className="w-2.5 h-2.5 text-[#E50914] transition-colors" />
+                      <Sparkles className="w-2.5 h-2.5 text-[#0284C7] transition-colors" />
                     </button>
                   ))}
                 </div>
@@ -422,7 +422,7 @@ export const DetailModal: React.FC<DetailModalProps> = ({
                 onMouseEnter={playHover}
                 className={`flex items-center gap-2 px-4 py-2.5 rounded-full border text-xs font-semibold tracking-wide transition-all ${
                   isBookmarked
-                    ? 'bg-[#E50914] border-[#E50914] text-white shadow-glow-red'
+                    ? 'bg-[#0284C7] border-[#0284C7] text-white shadow-glow-red'
                     : 'bg-white/[0.05] border-white/15 text-slate-300 hover:text-white hover:bg-white/10'
                 }`}
               >
@@ -473,9 +473,9 @@ export const DetailModal: React.FC<DetailModalProps> = ({
                 onClick={() => playClick()}
                 onMouseEnter={playHover}
                 title={t('openInNewTabTooltip')}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-white/[0.05] border border-white/15 text-slate-300 hover:text-white hover:bg-white/10 hover:border-[#E50914]/40 text-xs font-medium transition-all no-underline"
+                className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-white/[0.05] border border-white/15 text-slate-300 hover:text-white hover:bg-white/10 hover:border-[#0284C7]/40 text-xs font-medium transition-all no-underline"
               >
-                <ExternalLink className="w-3.5 h-3.5 text-[#E50914]" />
+                <ExternalLink className="w-3.5 h-3.5 text-[#0284C7]" />
                 <span>{t('openInNewTab')}</span>
               </a>
             </div>
@@ -492,7 +492,7 @@ export const DetailModal: React.FC<DetailModalProps> = ({
                 onMouseEnter={playHover}
                 className={`px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-full text-xs font-semibold tracking-wide transition-all shrink-0 whitespace-nowrap ${
                   activeTab === 'episodes'
-                    ? 'bg-[#E50914] text-white shadow-glow-red'
+                    ? 'bg-[#0284C7] text-white shadow-glow-red'
                     : 'text-slate-400 hover:text-white bg-white/[0.04]'
                 }`}
               >
@@ -508,7 +508,7 @@ export const DetailModal: React.FC<DetailModalProps> = ({
               onMouseEnter={playHover}
               className={`px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-full text-xs font-semibold tracking-wide transition-all shrink-0 whitespace-nowrap ${
                 activeTab === 'info'
-                  ? 'bg-[#E50914] text-white shadow-glow-red'
+                  ? 'bg-[#0284C7] text-white shadow-glow-red'
                   : 'text-slate-400 hover:text-white bg-white/[0.04]'
               }`}
             >
@@ -523,7 +523,7 @@ export const DetailModal: React.FC<DetailModalProps> = ({
               onMouseEnter={playHover}
               className={`px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-full text-xs font-semibold tracking-wide transition-all shrink-0 whitespace-nowrap ${
                 activeTab === 'reviews'
-                  ? 'bg-[#E50914] text-white shadow-glow-red'
+                  ? 'bg-[#0284C7] text-white shadow-glow-red'
                   : 'text-slate-400 hover:text-white bg-white/[0.04]'
               }`}
             >

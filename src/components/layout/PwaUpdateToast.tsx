@@ -78,11 +78,11 @@ export const PwaUpdateToast: React.FC = () => {
                   <h4 className="text-xs sm:text-sm font-bold text-white tracking-tight">
                     {isNative
                       ? language === 'en'
-                        ? `Cinestream APK v${displayVersion} Available`
-                        : `Pembaruan APK Cinestream v${displayVersion}`
+                        ? `Cinestream Nova APK v${displayVersion} Available`
+                        : `Pembaruan APK Cinestream Nova v${displayVersion}`
                       : language === 'en'
-                      ? `Cinestream v${displayVersion} Available`
-                      : `Pembaruan Cinestream v${displayVersion}`}
+                      ? `Cinestream Nova v${displayVersion} Available`
+                      : `Pembaruan Cinestream Nova v${displayVersion}`}
                   </h4>
                   <span className="text-[10px] uppercase font-extrabold px-1.5 py-0.5 rounded bg-emerald-500/25 border border-emerald-400/40 text-emerald-300">
                     New

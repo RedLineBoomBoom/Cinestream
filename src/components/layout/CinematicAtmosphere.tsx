@@ -19,7 +19,7 @@ export const CinematicAtmosphere: React.FC<CinematicAtmosphereProps> = memo(({ a
         className="absolute -top-[28%] left-1/2 -translate-x-1/2 w-[1300px] h-[680px] rounded-full opacity-45 pointer-events-none"
         style={{
           background:
-            'radial-gradient(ellipse at top, rgba(229, 9, 20, 0.16) 0%, rgba(184, 7, 16, 0.06) 45%, transparent 75%)',
+            'radial-gradient(ellipse at top, rgba(14, 165, 233, 0.16) 0%, rgba(99, 102, 241, 0.08) 45%, transparent 75%)',
           filter: 'blur(110px)',
         }}
       />
@@ -66,12 +66,12 @@ export const CinematicAtmosphere: React.FC<CinematicAtmosphereProps> = memo(({ a
           <div
             className="absolute -top-[20%] left-1/2 -translate-x-1/2 w-[1100px] h-[650px] rounded-full opacity-60 animate-aurora-pulse"
             style={{
-              background: 'radial-gradient(ellipse at top, rgba(229, 9, 20, 0.18) 0%, rgba(153, 6, 13, 0.08) 45%, transparent 75%)',
+              background: 'radial-gradient(ellipse at top, rgba(34, 211, 238, 0.18) 0%, rgba(79, 70, 229, 0.09) 45%, transparent 75%)',
               filter: 'blur(100px)',
             }}
           />
 
-          {/* 4. Cosmic Nebula Orbs (Indigo, Cyan Aurora, Velvet Crimson) */}
+          {/* 4. Cosmic Nebula Orbs (Indigo, Cyan Aurora, Sapphire Glow) */}
           {/* Orb A: Mystic Indigo/Violet - Top Right */}
           <div
             className="absolute top-[8%] -right-[10%] w-[750px] h-[750px] rounded-full opacity-45 animate-aurora-float"
@@ -90,11 +90,11 @@ export const CinematicAtmosphere: React.FC<CinematicAtmosphereProps> = memo(({ a
             }}
           />
 
-          {/* Orb C: Theatrical Velvet Crimson - Lower Right */}
+          {/* Orb C: Deep Nova Sapphire - Lower Right */}
           <div
             className="absolute bottom-[10%] right-[15%] w-[650px] h-[650px] rounded-full opacity-35 animate-aurora-pulse"
             style={{
-              background: 'radial-gradient(circle, rgba(163, 29, 36, 0.15) 0%, rgba(103, 20, 25, 0.06) 50%, transparent 75%)',
+              background: 'radial-gradient(circle, rgba(14, 165, 233, 0.15) 0%, rgba(56, 189, 248, 0.06) 50%, transparent 75%)',
               filter: 'blur(120px)',
             }}
           />

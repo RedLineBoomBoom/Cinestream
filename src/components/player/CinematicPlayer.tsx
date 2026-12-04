@@ -4082,7 +4082,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
 
           {/* Active Snap Badge preview while dragging */}
           {isDraggingPlayer && activeSnapCorner && (
-            <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E50914] text-white font-bold text-[9px] shadow-glow-red animate-pulse pointer-events-none">
+            <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#0284C7] text-white font-bold text-[9px] shadow-glow-red animate-pulse pointer-events-none">
               <Check className="w-2.5 h-2.5 stroke-[3]" />
               <span>
                 Snap: {activeSnapCorner === 'top-left' ? (language === 'en' ? 'Top Left' : 'Kiri Atas') :
@@ -4101,7 +4101,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
             <button
               type="button"
               onClick={cycleMiniPlayerSize}
-              className="px-2 py-1 rounded-md bg-black/60 hover:bg-[#E50914] hover:text-white text-slate-300 transition-all cursor-pointer flex items-center gap-1 text-[10px] font-mono border border-white/10 hover:border-red-500/50 group/size"
+              className="px-2 py-1 rounded-md bg-black/60 hover:bg-[#0284C7] hover:text-white text-slate-300 transition-all cursor-pointer flex items-center gap-1 text-[10px] font-mono border border-white/10 hover:border-red-500/50 group/size"
               title={language === 'en' ? 'Change Size (S / M / L / XL)' : 'Ubah Ukuran (S / M / L / XL)'}
             >
               <Scaling className="w-3 h-3 text-brand-champagne group-hover/size:text-white transition-colors" />
@@ -4119,7 +4119,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
             <button
               type="button"
               onClick={onToggleMiniPlayer}
-              className="p-1 rounded-md bg-black/60 hover:bg-[#E50914] hover:text-white text-slate-300 transition-all cursor-pointer border border-white/10"
+              className="p-1 rounded-md bg-black/60 hover:bg-[#0284C7] hover:text-white text-slate-300 transition-all cursor-pointer border border-white/10"
               title={t('restorePlayer')}
             >
               <Maximize2 className="w-3.5 h-3.5 text-brand-champagne hover:text-white" />
@@ -4342,7 +4342,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                               : isActive
                                 ? isDirect
                                   ? 'bg-emerald-600 text-white font-bold shadow-lg shadow-emerald-500/30 border border-emerald-400/50 cursor-pointer'
-                                  : 'bg-[#E50914] text-white font-bold shadow-glow-red cursor-pointer'
+                                  : 'bg-[#0284C7] text-white font-bold shadow-glow-red cursor-pointer'
                                 : isDirect
                                   ? 'bg-emerald-950/40 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/20 cursor-pointer'
                                   : 'hover:bg-white/15 text-slate-300 cursor-pointer'
@@ -4542,7 +4542,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                     onClick={toggleTheaterMode}
                     className={`flex items-center gap-1.5 backdrop-blur-md px-2.5 sm:px-3 py-1 rounded-full border text-[10px] sm:text-[11px] font-medium transition-all shadow-lg cursor-pointer ${
                       isTheaterMode
-                        ? 'bg-[#E50914] text-white border-[#E50914] shadow-glow-red font-bold'
+                        ? 'bg-[#0284C7] text-white border-[#0284C7] shadow-glow-red font-bold'
                         : 'bg-cinema-950/85 hover:bg-white/20 text-slate-300 border-white/10'
                     }`}
                     title={isTheaterMode ? t('exitTheaterMode') : t('theaterMode')}
@@ -4560,7 +4560,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={handleOpenFullTab}
-                    className="flex items-center gap-1.5 backdrop-blur-md px-2.5 sm:px-3 py-1 rounded-full border text-[10px] sm:text-[11px] font-bold transition-all shadow-lg cursor-pointer bg-gradient-to-r from-[#E50914] via-orange-600 to-amber-500 hover:from-red-600 hover:to-amber-400 text-white border-amber-400/40 shadow-glow-red hover:scale-105 active:scale-95 no-underline"
+                    className="flex items-center gap-1.5 backdrop-blur-md px-2.5 sm:px-3 py-1 rounded-full border text-[10px] sm:text-[11px] font-bold transition-all shadow-lg cursor-pointer bg-gradient-to-r from-[#06B6D4] via-[#0284C7] to-[#4F46E5] hover:from-[#22D3EE] hover:to-[#6366F1] text-white border-cyan-400/45 shadow-glow-red hover:scale-105 active:scale-95 no-underline"
                     title={t('openInFullTabTooltip')}
                   >
                     <ExternalLink className="w-3 h-3 stroke-[2.5]" />
@@ -4573,7 +4573,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                   onClick={toggleFullscreen}
                   className={`flex items-center gap-1.5 backdrop-blur-md px-3 py-1 sm:py-1.5 rounded-full border text-[11px] font-semibold transition-all shadow-lg cursor-pointer ${
                     isFullscreen
-                      ? 'bg-[#E50914] hover:bg-[#F40612] text-white border-[#E50914] shadow-glow-red'
+                      ? 'bg-[#0284C7] hover:bg-[#0EA5E9] text-white border-[#0284C7] shadow-glow-red'
                       : 'bg-cinema-950/85 hover:bg-white/20 text-slate-300 border-white/10'
                   }`}
                   title={isFullscreen ? t('exitFullscreen') : t('fullscreen')}
@@ -4958,7 +4958,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                         playClick();
                         onSelectServer?.(fallbackServer);
                       }}
-                      className="flex items-center gap-2 px-4 py-2 rounded-full bg-[#E50914] hover:bg-[#F40612] text-white text-xs font-semibold shadow-glow-red transition-all cursor-pointer"
+                      className="flex items-center gap-2 px-4 py-2 rounded-full bg-[#0284C7] hover:bg-[#0EA5E9] text-white text-xs font-semibold shadow-glow-red transition-all cursor-pointer"
                     >
                       <span>{label}</span>
                       <ChevronRight className="w-4 h-4" />
@@ -5280,7 +5280,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                         : isActive
                           ? isDirect
                             ? 'bg-emerald-600 text-white font-bold shadow-lg shadow-emerald-500/30 border border-emerald-400/50 cursor-pointer'
-                            : 'bg-[#E50914] text-white font-bold shadow-glow-red cursor-pointer'
+                            : 'bg-[#0284C7] text-white font-bold shadow-glow-red cursor-pointer'
                           : isDirect
                             ? 'bg-emerald-950/40 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/20 cursor-pointer'
                             : 'hover:bg-white/15 text-slate-300 cursor-pointer'
@@ -5501,7 +5501,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
               onMouseEnter={playHover}
               className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition-all ${
                 playbackRate === s
-                  ? 'bg-[#E50914] text-white font-bold'
+                  ? 'bg-[#0284C7] text-white font-bold'
                   : 'text-slate-300 hover:bg-white/10'
               }`}
             >
@@ -5524,7 +5524,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
             onMouseEnter={playHover}
             className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition-all cursor-pointer ${
               currentQualityIndex === -1
-                ? 'bg-[#E50914] text-white font-bold'
+                ? 'bg-[#0284C7] text-white font-bold'
                 : 'text-slate-300 hover:bg-white/10'
             }`}
           >
@@ -5545,7 +5545,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
               onMouseEnter={playHover}
               className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition-all cursor-pointer ${
                 currentQualityIndex === lvl.index
-                  ? 'bg-[#E50914] text-white font-bold'
+                  ? 'bg-[#0284C7] text-white font-bold'
                   : 'text-slate-300 hover:bg-white/10'
               }`}
             >
@@ -5597,13 +5597,13 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
 
             {/* Current Progress Red Bar */}
             <div
-              className="absolute top-1/2 -translate-y-1/2 left-0 h-1 rounded-full bg-[#E50914] shadow-glow-red pointer-events-none transition-all group-hover/progress:h-1.5"
+              className="absolute top-1/2 -translate-y-1/2 left-0 h-1 rounded-full bg-[#0284C7] shadow-glow-red pointer-events-none transition-all group-hover/progress:h-1.5"
               style={{ width: `${progressPercent}%` }}
             />
 
             {/* Custom Scrubber Thumb (Netflix-style, tracks red progress bar and scales on hover) */}
             <div
-              className="absolute top-1/2 -translate-y-1/2 w-3.5 h-3.5 -ml-1.75 rounded-full bg-[#E50914] shadow-glow-red scale-0 group-hover/progress:scale-100 transition-transform pointer-events-none z-10"
+              className="absolute top-1/2 -translate-y-1/2 w-3.5 h-3.5 -ml-1.75 rounded-full bg-[#0284C7] shadow-glow-red scale-0 group-hover/progress:scale-100 transition-transform pointer-events-none z-10"
               style={{ left: `${progressPercent}%` }}
             />
 
@@ -5777,7 +5777,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
                 onMouseEnter={playHover}
                 className={`px-1.5 py-1 rounded text-xs font-mono transition-all cursor-pointer flex items-center gap-1 ${
                   showQualityMenu
-                    ? 'bg-[#E50914] text-white shadow-glow-red font-bold'
+                    ? 'bg-[#0284C7] text-white shadow-glow-red font-bold'
                     : 'text-slate-300 hover:text-white bg-white/5 hover:bg-white/10'
                 }`}
                 title={language === 'en' ? 'Video Quality' : 'Kualitas Video'}
@@ -5889,7 +5889,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
               onMouseEnter={playHover}
               className={`p-1.5 sm:p-2 rounded-lg transition-all cursor-pointer flex items-center justify-center flex-shrink-0 z-10 ${
                 isFullscreen
-                  ? 'bg-[#E50914] hover:bg-[#F40612] text-white px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full shadow-glow-red'
+                  ? 'bg-[#0284C7] hover:bg-[#0EA5E9] text-white px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full shadow-glow-red'
                   : 'text-white hover:text-brand-gold bg-white/15 hover:bg-white/25 border border-white/20'
               }`}
               title={isFullscreen ? t('exitFullscreen') : t('fullscreen')}
@@ -6067,7 +6067,7 @@ export const CinematicPlayer: React.FC<CinematicPlayerProps> = ({
               {/* Play Now Primary Button */}
               <button
                 onClick={triggerNextEpisode}
-                className="flex-1 py-2.5 sm:py-3 px-4 sm:px-5 rounded-xl sm:rounded-2xl bg-gradient-to-r from-[#E50914] to-red-600 hover:brightness-110 active:scale-95 text-white text-xs sm:text-sm md:text-base font-bold transition-all shadow-lg shadow-red-950/60 border border-red-500/40 flex items-center justify-center gap-2 cursor-pointer min-h-[42px] sm:min-h-[46px]"
+                className="flex-1 py-2.5 sm:py-3 px-4 sm:px-5 rounded-xl sm:rounded-2xl bg-gradient-to-r from-[#0284C7] to-[#4F46E5] hover:brightness-110 active:scale-95 text-white text-xs sm:text-sm md:text-base font-bold transition-all shadow-lg shadow-cyan-950/60 border border-cyan-400/40 flex items-center justify-center gap-2 cursor-pointer min-h-[42px] sm:min-h-[46px]"
               >
                 <Play className="w-4 h-4 sm:w-5 sm:h-5 fill-current text-white flex-shrink-0" />
                 <span>{t('playNow')}</span>

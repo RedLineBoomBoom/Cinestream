@@ -13,8 +13,16 @@ export interface UserColorPalette {
 
 export const PROFILE_PALETTES: UserColorPalette[] = [
   {
+    id: 'nova-aurora',
+    name: 'Nova Aurora',
+    gradient: 'from-[#0EA5E9] to-[#4F46E5]',
+    border: 'border-cyan-400/60',
+    shadow: 'shadow-cyan-900/40',
+    accent: '#22D3EE',
+  },
+  {
     id: 'netflix-crimson',
-    name: 'Netflix Crimson',
+    name: 'Crimson Ruby',
     gradient: 'from-[#E50914] to-[#99060E]',
     border: 'border-[#E50914]/60',
     shadow: 'shadow-red-900/40',
@@ -162,7 +170,7 @@ export function generateGuestProfile(): UserProfile {
     initials: 'CS',
     emoji: '🍿',
     avatarType: 'emoji',
-    paletteId: 'netflix-crimson',
+    paletteId: 'nova-aurora',
     createdAt: Date.now(),
   };
 }
@@ -705,7 +713,7 @@ export const UserProfileProvider: React.FC<{ children: React.ReactNode }> = ({ c
     initials: 'CS',
     emoji: '🍿',
     avatarType: 'emoji',
-    paletteId: 'netflix-crimson',
+    paletteId: 'nova-aurora',
     createdAt: Date.now(),
   };
 

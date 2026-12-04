@@ -444,13 +444,13 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
       {/* Studio Banner Header */}
       <div className="relative overflow-hidden rounded-2xl bg-[#141414] border border-white/10 p-6 sm:p-8 shadow-2xl">
         {/* Glow ambient background accents */}
-        <div className="absolute top-0 right-1/4 w-96 h-96 bg-[#E50914]/10 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20" />
-        <div className="absolute bottom-0 left-1/3 w-80 h-80 bg-[#E50914]/5 rounded-full blur-3xl pointer-events-none -ml-20 -mb-20" />
+        <div className="absolute top-0 right-1/4 w-96 h-96 bg-[#0284C7]/10 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20" />
+        <div className="absolute bottom-0 left-1/3 w-80 h-80 bg-[#0284C7]/5 rounded-full blur-3xl pointer-events-none -ml-20 -mb-20" />
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#E50914]/15 border border-[#E50914]/30 text-white text-[11px] font-sans font-bold uppercase tracking-wider">
-              <SlidersHorizontal className="w-3.5 h-3.5 text-[#E50914]" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0284C7]/15 border border-[#0284C7]/30 text-white text-[11px] font-sans font-bold uppercase tracking-wider">
+              <SlidersHorizontal className="w-3.5 h-3.5 text-[#0284C7]" />
               <span>Cinema Discovery Hub</span>
             </div>
             <h1 className="text-2xl sm:text-4xl font-display font-black text-white tracking-wide uppercase">
@@ -485,7 +485,7 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
               onMouseEnter={playHover}
               className="px-4 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-semibold text-slate-300 hover:text-white transition-all flex items-center gap-2"
             >
-              <Filter className="w-4 h-4 text-[#E50914]" />
+              <Filter className="w-4 h-4 text-[#0284C7]" />
               <span>
                 {isFilterPanelOpen
                   ? language === 'en'
@@ -502,7 +502,7 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
         {/* 1-Click Discovery Presets Bar */}
         <div className="relative z-10 mt-6 pt-5 border-t border-white/[0.08]">
           <div className="flex items-center gap-2 mb-2.5 text-[11px] font-sans font-bold tracking-wider uppercase text-slate-400">
-            <Sparkles className="w-3.5 h-3.5 text-[#E50914]" />
+            <Sparkles className="w-3.5 h-3.5 text-[#0284C7]" />
             <span>{language === 'en' ? 'Quick Curated Presets:' : 'Preset Rekomendasi Cepat (1-Klik):'}</span>
           </div>
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
@@ -511,7 +511,7 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
                 key={p.id}
                 onClick={() => handleApplyPreset(p)}
                 onMouseEnter={playHover}
-                className="px-3.5 py-1.5 rounded-full text-xs font-medium bg-white/[0.04] hover:bg-[#E50914] hover:text-white border border-white/10 hover:border-[#E50914] text-slate-300 transition-all whitespace-nowrap flex items-center gap-1.5 shadow-sm active:scale-95"
+                className="px-3.5 py-1.5 rounded-full text-xs font-medium bg-white/[0.04] hover:bg-[#0284C7] hover:text-white border border-white/10 hover:border-[#0284C7] text-slate-300 transition-all whitespace-nowrap flex items-center gap-1.5 shadow-sm active:scale-95"
               >
                 <span>{language === 'en' ? p.labelEn : p.labelId}</span>
               </button>
@@ -543,7 +543,7 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
                     ? 'Search by title, director, or actor...'
                     : 'Cari judul, sutradara, atau aktor...'
                 }
-                className="w-full bg-black/50 border border-white/10 focus:border-[#E50914] rounded-xl pl-10 pr-10 py-2.5 text-xs text-white placeholder-neutral-500 focus:outline-none focus:ring-1 focus:ring-[#E50914]/50 transition-all font-normal"
+                className="w-full bg-black/50 border border-white/10 focus:border-[#0284C7] rounded-xl pl-10 pr-10 py-2.5 text-xs text-white placeholder-neutral-500 focus:outline-none focus:ring-1 focus:ring-[#0284C7]/50 transition-all font-normal"
               />
               {query && (
                 <button
@@ -596,7 +596,7 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
                   title="Reset Semua Filter"
                   className="px-3.5 py-2.5 rounded-xl bg-white/[0.05] hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-400 hover:text-white transition-all flex items-center gap-1.5"
                 >
-                  <RotateCcw className="w-3.5 h-3.5 text-[#E50914]" />
+                  <RotateCcw className="w-3.5 h-3.5 text-[#0284C7]" />
                   <span className="hidden sm:inline">{language === 'en' ? 'Reset' : 'Atur Ulang'}</span>
                 </button>
               )}
@@ -607,7 +607,7 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
                   executeFilter(1, false);
                 }}
                 onMouseEnter={playHover}
-                className="flex-1 lg:flex-none px-6 py-2.5 rounded-xl bg-[#E50914] hover:bg-[#F40612] text-white text-xs font-bold uppercase tracking-wider shadow-lg shadow-[#E50914]/30 hover:shadow-[#E50914]/50 transition-all flex items-center justify-center gap-2 active:scale-98"
+                className="flex-1 lg:flex-none px-6 py-2.5 rounded-xl bg-[#0284C7] hover:bg-[#0EA5E9] text-white text-xs font-bold uppercase tracking-wider shadow-lg shadow-[#0284C7]/30 hover:shadow-[#0284C7]/50 transition-all flex items-center justify-center gap-2 active:scale-98"
               >
                 {isLoading ? (
                   <Loader2 className="w-4 h-4 animate-spin text-white" />
@@ -624,7 +624,7 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
             {/* 1. Type (Movie, Series, Anime, Drama) */}
             <div className="space-y-2">
               <label className="text-[11px] font-sans font-bold tracking-wider uppercase text-neutral-300 flex items-center gap-1.5">
-                <Film className="w-3.5 h-3.5 text-[#E50914]" />
+                <Film className="w-3.5 h-3.5 text-[#0284C7]" />
                 <span>{language === 'en' ? 'Type' : 'Tipe Tayangan'}</span>
               </label>
               <div className="flex flex-wrap gap-1.5">
@@ -648,7 +648,7 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
                       onMouseEnter={playHover}
                       className={`px-3 py-1 rounded-full text-xs font-semibold transition-all ${
                         active
-                          ? 'bg-[#E50914] text-white shadow-md shadow-[#E50914]/30'
+                          ? 'bg-[#0284C7] text-white shadow-md shadow-[#0284C7]/30'
                           : 'bg-white/[0.04] text-slate-400 hover:text-white border border-white/10'
                       }`}
                     >
@@ -662,7 +662,7 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
             {/* 2. Series Status (All, On-going, Completed) */}
             <div className="space-y-2">
               <label className="text-[11px] font-sans font-bold tracking-wider uppercase text-neutral-300 flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-[#E50914]" />
+                <Clock className="w-3.5 h-3.5 text-[#0284C7]" />
                 <span>{language === 'en' ? 'Series Status' : 'Status Serial'}</span>
               </label>
               <div className="flex flex-wrap gap-1.5">
@@ -682,7 +682,7 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
                       onMouseEnter={playHover}
                       className={`px-3 py-1 rounded-full text-xs font-semibold transition-all ${
                         active
-                          ? 'bg-[#E50914] text-white shadow-md shadow-[#E50914]/30'
+                          ? 'bg-[#0284C7] text-white shadow-md shadow-[#0284C7]/30'
                           : 'bg-white/[0.04] text-slate-400 hover:text-white border border-white/10'
                       }`}
                     >
@@ -696,7 +696,7 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
             {/* 3. Quality (Bluray, HC Web-DL, HDTV, NF Web-DL, Web-DL, Full HD) */}
             <div className="space-y-2">
               <label className="text-[11px] font-sans font-bold tracking-wider uppercase text-neutral-300 flex items-center gap-1.5">
-                <Layers className="w-3.5 h-3.5 text-[#E50914]" />
+                <Layers className="w-3.5 h-3.5 text-[#0284C7]" />
                 <span>{language === 'en' ? 'Quality' : 'Kualitas'}</span>
               </label>
               <select
@@ -705,7 +705,7 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
                   playClick();
                   setQuality(e.target.value);
                 }}
-                className="w-full bg-[#141414] border border-white/10 focus:border-[#E50914] rounded-xl px-3 py-2 text-xs text-white focus:outline-none cursor-pointer"
+                className="w-full bg-[#141414] border border-white/10 focus:border-[#0284C7] rounded-xl px-3 py-2 text-xs text-white focus:outline-none cursor-pointer"
               >
                 {ADVANCED_QUALITIES.map((q) => (
                   <option key={q.id} value={q.id} className="bg-[#181818] text-white">
@@ -718,7 +718,7 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
             {/* 4. Release Year */}
             <div className="space-y-2">
               <label className="text-[11px] font-sans font-bold tracking-wider uppercase text-neutral-300 flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5 text-[#E50914]" />
+                <Calendar className="w-3.5 h-3.5 text-[#0284C7]" />
                 <span>{language === 'en' ? 'Release Year' : 'Tahun Rilis'}</span>
               </label>
               <select
@@ -727,7 +727,7 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
                   playClick();
                   setYear(e.target.value);
                 }}
-                className="w-full bg-[#141414] border border-white/10 focus:border-[#E50914] rounded-xl px-3 py-2 text-xs text-white focus:outline-none cursor-pointer"
+                className="w-full bg-[#141414] border border-white/10 focus:border-[#0284C7] rounded-xl px-3 py-2 text-xs text-white focus:outline-none cursor-pointer"
               >
                 {ADVANCED_YEARS.map((y) => (
                   <option key={y.id} value={y.id} className="bg-[#181818] text-white">
@@ -740,7 +740,7 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
             {/* 5. Rating */}
             <div className="space-y-2">
               <label className="text-[11px] font-sans font-bold tracking-wider uppercase text-neutral-300 flex items-center gap-1.5">
-                <Star className="w-3.5 h-3.5 text-[#E50914]" />
+                <Star className="w-3.5 h-3.5 text-[#0284C7]" />
                 <span>{language === 'en' ? 'Rating' : 'Rating'}</span>
               </label>
               <select
@@ -749,7 +749,7 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
                   playClick();
                   setMinRating(parseFloat(e.target.value) || 0);
                 }}
-                className="w-full bg-[#141414] border border-white/10 focus:border-[#E50914] rounded-xl px-3 py-2 text-xs text-white focus:outline-none cursor-pointer"
+                className="w-full bg-[#141414] border border-white/10 focus:border-[#0284C7] rounded-xl px-3 py-2 text-xs text-white focus:outline-none cursor-pointer"
               >
                 {ADVANCED_RATINGS.map((r) => (
                   <option key={r.value} value={r.value} className="bg-[#181818] text-white">
@@ -764,14 +764,14 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
           <div className="pt-4 border-t border-white/[0.08] space-y-3">
             <div className="flex items-center justify-between">
               <label className="text-[11px] font-sans font-bold tracking-wider uppercase text-neutral-300 flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-[#E50914]" />
+                <Sparkles className="w-3.5 h-3.5 text-[#0284C7]" />
                 <span>
                   {language === 'en'
                     ? 'Genres (Multi-Select):'
                     : 'Pilih Genre (Bisa Pilih Banyak):'}
                 </span>
                 {selectedGenres.length > 0 && (
-                  <span className="ml-2 px-2 py-0.5 rounded-full bg-[#E50914]/20 text-white text-[10px] font-mono font-bold">
+                  <span className="ml-2 px-2 py-0.5 rounded-full bg-[#0284C7]/20 text-white text-[10px] font-mono font-bold">
                     {selectedGenres.length} {language === 'en' ? 'selected' : 'dipilih'}
                   </span>
                 )}
@@ -800,7 +800,7 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
                     onMouseEnter={playHover}
                     className={`px-3 py-1.5 rounded-xl text-xs text-left transition-all duration-200 flex items-center justify-between border ${
                       isSelected
-                        ? 'bg-[#E50914]/20 border-[#E50914] text-white font-semibold shadow-sm shadow-[#E50914]/20'
+                        ? 'bg-[#0284C7]/20 border-[#0284C7] text-white font-semibold shadow-sm shadow-[#0284C7]/20'
                         : 'bg-white/[0.03] border-white/10 text-slate-300 hover:text-white hover:bg-white/[0.07]'
                     }`}
                   >
@@ -808,7 +808,7 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
                       <span>{g.icon}</span>
                       <span className="truncate">{language === 'en' ? g.nameEn : g.nameId}</span>
                     </span>
-                    {isSelected && <Check className="w-3.5 h-3.5 text-[#E50914] shrink-0 ml-1" />}
+                    {isSelected && <Check className="w-3.5 h-3.5 text-[#0284C7] shrink-0 ml-1" />}
                   </button>
                 );
               })}
@@ -819,14 +819,14 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
           <div className="pt-4 border-t border-white/[0.08] space-y-3">
             <div className="flex items-center justify-between">
               <label className="text-[11px] font-sans font-bold tracking-wider uppercase text-neutral-300 flex items-center gap-1.5">
-                <Globe className="w-3.5 h-3.5 text-[#E50914]" />
+                <Globe className="w-3.5 h-3.5 text-[#0284C7]" />
                 <span>
                   {language === 'en'
                     ? 'Country / Region (Multi-Select):'
                     : 'Negara / Wilayah Produksi (Bisa Pilih Banyak):'}
                 </span>
                 {selectedCountries.length > 0 && (
-                  <span className="ml-2 px-2 py-0.5 rounded-full bg-[#E50914]/20 text-white text-[10px] font-mono font-bold">
+                  <span className="ml-2 px-2 py-0.5 rounded-full bg-[#0284C7]/20 text-white text-[10px] font-mono font-bold">
                     {selectedCountries.length} {language === 'en' ? 'selected' : 'dipilih'}
                   </span>
                 )}
@@ -855,7 +855,7 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
                     onMouseEnter={playHover}
                     className={`px-3 py-1.5 rounded-xl text-xs text-left transition-all duration-200 flex items-center justify-between border ${
                       isSelected
-                        ? 'bg-[#E50914]/20 border-[#E50914] text-white font-semibold shadow-sm shadow-[#E50914]/20'
+                        ? 'bg-[#0284C7]/20 border-[#0284C7] text-white font-semibold shadow-sm shadow-[#0284C7]/20'
                         : 'bg-white/[0.03] border-white/10 text-slate-300 hover:text-white hover:bg-white/[0.07]'
                     }`}
                   >
@@ -863,7 +863,7 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
                       <span className="text-base">{c.flag}</span>
                       <span className="truncate">{language === 'en' ? c.nameEn : c.nameId}</span>
                     </span>
-                    {isSelected && <Check className="w-3.5 h-3.5 text-[#E50914] shrink-0 ml-1" />}
+                    {isSelected && <Check className="w-3.5 h-3.5 text-[#0284C7] shrink-0 ml-1" />}
                   </button>
                 );
               })}
@@ -878,7 +878,7 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
               </span>
 
               {query && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#E50914]/15 border border-[#E50914]/30 text-xs text-red-200">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#0284C7]/15 border border-[#0284C7]/30 text-xs text-cyan-200">
                   <span>"{query}"</span>
                   <X
                     className="w-3 h-3 cursor-pointer hover:text-white"
@@ -888,7 +888,7 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
               )}
 
               {mediaType !== 'all' && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#E50914]/15 border border-[#E50914]/30 text-xs text-red-200">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#0284C7]/15 border border-[#0284C7]/30 text-xs text-cyan-200">
                   <span>
                     {language === 'en' ? 'Type' : 'Tipe'}:{' '}
                     {mediaType === 'anime-hentai'
@@ -911,7 +911,7 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
               )}
 
               {seriesStatus !== 'all' && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#E50914]/15 border border-[#E50914]/30 text-xs text-red-200">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#0284C7]/15 border border-[#0284C7]/30 text-xs text-cyan-200">
                   <span>
                     {language === 'en' ? 'Status' : 'Status'}:{' '}
                     {seriesStatus === 'ongoing'
@@ -926,7 +926,7 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
               )}
 
               {quality !== 'all' && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#E50914]/15 border border-[#E50914]/30 text-xs text-red-200">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#0284C7]/15 border border-[#0284C7]/30 text-xs text-cyan-200">
                   <span>
                     {language === 'en'
                       ? ADVANCED_QUALITIES.find((q) => q.id === quality)?.labelEn || quality.toUpperCase()
@@ -940,7 +940,7 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
               )}
 
               {year !== 'all' && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#E50914]/15 border border-[#E50914]/30 text-xs text-red-200">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#0284C7]/15 border border-[#0284C7]/30 text-xs text-cyan-200">
                   <span>
                     {language === 'en'
                       ? ADVANCED_YEARS.find((y) => y.id === year)?.labelEn || year
@@ -954,7 +954,7 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
               )}
 
               {minRating > 0 && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#E50914]/15 border border-[#E50914]/30 text-xs text-red-200">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#0284C7]/15 border border-[#0284C7]/30 text-xs text-cyan-200">
                   <span>
                     {language === 'en'
                       ? ADVANCED_RATINGS.find((r) => r.value === minRating)?.labelEn || `⭐ ${minRating}+`
@@ -972,7 +972,7 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
                 return (
                   <span
                     key={g}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#E50914]/15 border border-[#E50914]/30 text-xs text-red-200"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#0284C7]/15 border border-[#0284C7]/30 text-xs text-cyan-200"
                   >
                     <span>{language === 'en' ? g : gObj?.nameId || g}</span>
                     <X
@@ -988,7 +988,7 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
                 return (
                   <span
                     key={cCode}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#E50914]/15 border border-[#E50914]/30 text-xs text-red-200"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#0284C7]/15 border border-[#0284C7]/30 text-xs text-cyan-200"
                   >
                     <span>
                       {countryObj?.flag} {(language === 'en' ? countryObj?.nameEn : countryObj?.nameId) || cCode}
@@ -1019,7 +1019,7 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
             <h2 className="text-xl sm:text-2xl font-display font-black text-white tracking-wide uppercase">
               {language === 'en' ? 'Filter Results' : 'Hasil Filter Sinema'}
             </h2>
-            <span className="text-xs font-mono text-white bg-[#E50914]/20 px-3 py-1 rounded-full border border-[#E50914]/40 font-bold">
+            <span className="text-xs font-mono text-white bg-[#0284C7]/20 px-3 py-1 rounded-full border border-[#0284C7]/40 font-bold">
               {results.length} {language === 'en' ? 'Loaded' : 'Ditampilkan'}
             </span>
           </div>
@@ -1035,7 +1035,7 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
               onMouseEnter={playHover}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-all cursor-pointer ${
                 fullSynopsisMode
-                  ? 'bg-[#E50914] text-white border-[#E50914] shadow-glow-red font-bold'
+                  ? 'bg-[#0284C7] text-white border-[#0284C7] shadow-glow-red font-bold'
                   : 'bg-white/[0.04] text-slate-300 border-white/10 hover:bg-white/[0.08] hover:text-white hover:border-white/20'
               }`}
               title={
@@ -1063,7 +1063,7 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
         {/* Loading Spinner */}
         {isLoading && results.length === 0 ? (
           <div className="py-24 text-center space-y-4">
-            <Loader2 className="w-10 h-10 mx-auto text-[#E50914] animate-spin" />
+            <Loader2 className="w-10 h-10 mx-auto text-[#0284C7] animate-spin" />
             <p className="text-sm text-slate-400 font-normal">
               {language === 'en'
                 ? 'Applying cinematic filters & querying databases...'
@@ -1087,7 +1087,7 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
             <button
               onClick={handleResetFilters}
               onMouseEnter={playHover}
-              className="px-6 py-2.5 rounded-md bg-[#E50914] hover:bg-[#F40612] text-white text-xs font-bold shadow-lg shadow-[#E50914]/30 transition-all"
+              className="px-6 py-2.5 rounded-md bg-[#0284C7] hover:bg-[#0EA5E9] text-white text-xs font-bold shadow-lg shadow-[#0284C7]/30 transition-all"
             >
               {language === 'en' ? 'Reset All Filters' : 'Atur Ulang Semua Filter'}
             </button>
@@ -1119,7 +1119,7 @@ export const AdvancedSearchView: React.FC<AdvancedSearchViewProps> = ({
                 >
                   {isLoading ? (
                     <span className="flex items-center gap-2">
-                      <Loader2 className="w-4 h-4 animate-spin text-[#E50914]" />
+                      <Loader2 className="w-4 h-4 animate-spin text-[#0284C7]" />
                       <span>{language === 'en' ? 'Loading more titles...' : 'Memuat lebih banyak...'}</span>
                     </span>
                   ) : (

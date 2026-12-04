@@ -317,7 +317,7 @@ export const FilmographyModal: React.FC<FilmographyModalProps> = ({
             <div className="flex items-center gap-4 sm:gap-6 min-w-0">
               {/* Avatar / Flag / Genre Icon */}
               {isPerson ? (
-                <div className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden border-2 border-[#E50914] shadow-glow-red shrink-0 bg-neutral-900 flex items-center justify-center">
+                <div className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden border-2 border-[#0284C7] shadow-glow-red shrink-0 bg-neutral-900 flex items-center justify-center">
                   {avatarUrl ? (
                     <img
                       src={avatarUrl}
@@ -325,9 +325,9 @@ export const FilmographyModal: React.FC<FilmographyModalProps> = ({
                       className="w-full h-full object-cover"
                     />
                   ) : target.type === 'director' ? (
-                    <Clapperboard className="w-8 h-8 text-[#E50914]" />
+                    <Clapperboard className="w-8 h-8 text-[#0284C7]" />
                   ) : (
-                    <User className="w-8 h-8 text-[#E50914]" />
+                    <User className="w-8 h-8 text-[#0284C7]" />
                   )}
                 </div>
               ) : target.type === 'country' ? (
@@ -335,7 +335,7 @@ export const FilmographyModal: React.FC<FilmographyModalProps> = ({
                   {countryProfile?.flag || '🌐'}
                 </div>
               ) : (
-                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-[#E50914]/15 border border-[#E50914]/30 flex items-center justify-center shrink-0 shadow-glow-red/15 text-[#E50914]">
+                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-[#0284C7]/15 border border-[#0284C7]/30 flex items-center justify-center shrink-0 shadow-glow-red/15 text-[#0284C7]">
                   <Tag className="w-8 h-8 sm:w-10 sm:h-10 stroke-[1.75]" />
                 </div>
               )}
@@ -343,15 +343,15 @@ export const FilmographyModal: React.FC<FilmographyModalProps> = ({
               {/* Names & Metadata */}
               <div className="min-w-0 space-y-1 sm:space-y-1.5">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-bold bg-[#E50914]/20 text-white border border-[#E50914]/40 uppercase tracking-wider">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-bold bg-[#0284C7]/20 text-white border border-[#0284C7]/40 uppercase tracking-wider">
                     {target.type === 'director' ? (
-                      <Clapperboard className="w-3 h-3 text-[#E50914]" />
+                      <Clapperboard className="w-3 h-3 text-[#0284C7]" />
                     ) : target.type === 'cast' ? (
-                      <User className="w-3 h-3 text-[#E50914]" />
+                      <User className="w-3 h-3 text-[#0284C7]" />
                     ) : target.type === 'country' ? (
-                      <Globe className="w-3 h-3 text-[#E50914]" />
+                      <Globe className="w-3 h-3 text-[#0284C7]" />
                     ) : (
-                      <Tag className="w-3 h-3 text-[#E50914]" />
+                      <Tag className="w-3 h-3 text-[#0284C7]" />
                     )}
                     {roleTitle}
                   </span>
@@ -663,7 +663,7 @@ export const FilmographyModal: React.FC<FilmographyModalProps> = ({
                             onClick={(e) => handleWatchlistToggle(item, e)}
                             className={`w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md border font-semibold text-xs transition-all hover:scale-105 cursor-pointer ${
                               isInWatchlist(item.id)
-                                ? 'bg-[#E50914] border-[#E50914] text-white shadow-glow-red'
+                                ? 'bg-[#0284C7] border-[#0284C7] text-white shadow-glow-red'
                                 : 'bg-white/10 hover:bg-white/20 border-white/15 text-white'
                             }`}
                           >
@@ -688,9 +688,9 @@ export const FilmographyModal: React.FC<FilmographyModalProps> = ({
                               playClick();
                             }}
                             title={t('openInNewTabTooltip')}
-                            className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md bg-black/50 hover:bg-[#E50914]/20 hover:border-[#E50914]/40 border border-white/10 text-slate-300 hover:text-white font-medium text-xs transition-all hover:scale-105 no-underline cursor-pointer"
+                            className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md bg-black/50 hover:bg-[#0284C7]/20 hover:border-[#0284C7]/40 border border-white/10 text-slate-300 hover:text-white font-medium text-xs transition-all hover:scale-105 no-underline cursor-pointer"
                           >
-                            <ExternalLink className="w-3 h-3 text-[#E50914]" />
+                            <ExternalLink className="w-3 h-3 text-[#0284C7]" />
                             <span>{t('openInNewTab')}</span>
                           </a>
                         </>

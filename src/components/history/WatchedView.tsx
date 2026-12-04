@@ -228,7 +228,7 @@ export const WatchedView: React.FC<WatchedViewProps> = ({
             }}
             className={`px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-full text-xs font-semibold transition-all duration-200 flex items-center gap-1.5 cursor-pointer ${
               filter === 'movie'
-                ? 'bg-[#E50914] text-white font-bold shadow-glow-red'
+                ? 'bg-[#0284C7] text-white font-bold shadow-glow-red'
                 : 'bg-white/[0.04] text-neutral-300 hover:text-white hover:bg-white/10'
             }`}
           >
@@ -244,7 +244,7 @@ export const WatchedView: React.FC<WatchedViewProps> = ({
             }}
             className={`px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-full text-xs font-semibold transition-all duration-200 flex items-center gap-1.5 cursor-pointer ${
               filter === 'series'
-                ? 'bg-[#E50914] text-white font-bold shadow-glow-red'
+                ? 'bg-[#0284C7] text-white font-bold shadow-glow-red'
                 : 'bg-white/[0.04] text-neutral-300 hover:text-white hover:bg-white/10'
             }`}
           >
@@ -284,7 +284,7 @@ export const WatchedView: React.FC<WatchedViewProps> = ({
                 onGoHome();
               }}
               onMouseEnter={playHover}
-              className="px-5 py-2.5 rounded-full bg-[#E50914] hover:bg-[#F40612] text-white text-xs font-bold shadow-glow-red transition-all cursor-pointer"
+              className="px-5 py-2.5 rounded-full bg-[#0284C7] hover:bg-[#0EA5E9] text-white text-xs font-bold shadow-glow-red transition-all cursor-pointer"
             >
               {t('exploreMovies')}
             </button>

@@ -417,16 +417,16 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
                 <span>{currentMedia.customBadge || (language === 'en' ? "CRITERION SPOTLIGHT" : 'SOROTAN UTAMA')}</span>
               </div>
             ) : (
-              <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-[#E50914] to-[#99060d] text-white text-[10px] sm:text-[10.5px] font-black uppercase tracking-[0.16em] border border-white/20 shadow-[0_4px_16px_rgba(229,9,20,0.45)]">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#fff2c2] animate-pulse" />
+              <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-[#0284C7] to-[#4F46E5] text-white text-[10px] sm:text-[10.5px] font-black uppercase tracking-[0.16em] border border-white/20 shadow-[0_4px_16px_rgba(14,165,233,0.42)]">
+                <span className="w-1.5 h-1.5 rounded-full bg-cyan-200 animate-pulse" />
                 <span>TOP 10 PREMIERE</span>
               </div>
             )}
 
-            {/* Crimson Rating Badge */}
+            {/* Nova Rating Badge */}
             {currentMedia.rating > 0 && (
-              <div className="flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-black/65 border border-[#E50914]/50 text-white text-[10.5px] sm:text-xs font-mono font-bold backdrop-blur-md shadow-sm">
-                <Star className="w-3 h-3 fill-[#E50914] text-[#E50914]" />
+              <div className="flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-black/65 border border-cyan-400/50 text-white text-[10.5px] sm:text-xs font-mono font-bold backdrop-blur-md shadow-sm">
+                <Star className="w-3 h-3 fill-cyan-400 text-cyan-400" />
                 <span>{currentMedia.rating.toFixed(1)}</span>
               </div>
             )}
@@ -444,7 +444,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
             </span>
 
             {/* Technical Quality Badge */}
-            <span className="px-2 py-0.5 bg-[#E50914]/15 border border-[#E50914]/45 text-red-200 text-[9.5px] sm:text-[10px] font-mono font-bold rounded tracking-widest uppercase backdrop-blur-md">
+            <span className="px-2 py-0.5 bg-cyan-500/15 border border-cyan-400/45 text-cyan-200 text-[9.5px] sm:text-[10px] font-mono font-bold rounded tracking-widest uppercase backdrop-blur-md">
               4K • DOLBY VISION
             </span>
 
@@ -484,8 +484,8 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
           {/* Custom Editorial Spotlight Tagline */}
           {currentMedia.customTagline && (
             <div className="flex items-center gap-2.5 py-0.5 animate-in fade-in slide-in-from-left-2 duration-300">
-              <span className="w-6 h-[1px] bg-gradient-to-r from-[#E50914] to-transparent shrink-0" />
-              <p className="text-xs sm:text-sm md:text-base editorial-serif italic text-red-200 drop-shadow-md">
+              <span className="w-6 h-[1px] bg-gradient-to-r from-cyan-400 to-transparent shrink-0" />
+              <p className="text-xs sm:text-sm md:text-base editorial-serif italic text-cyan-200 drop-shadow-md">
                 &ldquo;{currentMedia.customTagline}&rdquo;
               </p>
             </div>
@@ -493,7 +493,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
 
           {/* Editorial Director Credit & Glassmorphic Genre Pills */}
           <div className="flex flex-wrap items-center gap-2 text-xs text-slate-300">
-            <span className="editorial-serif italic text-red-200 text-xs sm:text-sm tracking-wide">
+            <span className="editorial-serif italic text-cyan-200 text-xs sm:text-sm tracking-wide">
               {currentMedia.director
                 ? language === 'en'
                   ? `Directed by ${currentMedia.director}`
@@ -544,7 +544,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
                 onPlay(currentMedia);
               }}
               onMouseEnter={playHover}
-              className="group/play flex items-center justify-center gap-2 sm:gap-2.5 px-5 sm:px-7 py-2.5 sm:py-3 rounded-full bg-gradient-to-r from-[#ff1f2c] via-[#E50914] to-[#b80710] hover:from-[#ff333e] hover:to-[#E50914] active:scale-95 text-white font-extrabold text-xs sm:text-sm tracking-wide shadow-[0_12px_32px_rgba(229,9,20,0.45),inset_0_1px_0_rgba(255,255,255,0.3)] hover:scale-[1.02] transition-all duration-300 no-underline cursor-pointer flex-1 sm:flex-initial"
+              className="group/play flex items-center justify-center gap-2 sm:gap-2.5 px-5 sm:px-7 py-2.5 sm:py-3 rounded-full bg-gradient-to-r from-[#06B6D4] via-[#0284C7] to-[#4F46E5] hover:from-[#22D3EE] hover:via-[#0EA5E9] hover:to-[#6366F1] active:scale-95 text-white font-extrabold text-xs sm:text-sm tracking-wide shadow-[0_12px_32px_rgba(14,165,233,0.42),inset_0_1px_0_rgba(255,255,255,0.3)] hover:scale-[1.02] transition-all duration-300 no-underline cursor-pointer flex-1 sm:flex-initial"
             >
               <Play className="w-4 h-4 sm:w-4.5 sm:h-4.5 fill-white text-white" />
               <span>{currentMedia.type === 'movie' ? t('watchMovie') : t('watchSeries')}</span>
@@ -559,9 +559,9 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
                 onOpenDetails(currentMedia);
               }}
               onMouseEnter={playHover}
-              className="flex items-center justify-center gap-2 px-4 sm:px-6 py-2.5 sm:py-3 rounded-full bg-white/[0.1] hover:bg-white/[0.18] border border-white/20 hover:border-[#E50914]/60 active:scale-95 text-white font-semibold text-xs sm:text-sm tracking-wide backdrop-blur-xl shadow-[0_10px_28px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.18)] transition-all duration-300 cursor-pointer flex-1 sm:flex-initial"
+              className="flex items-center justify-center gap-2 px-4 sm:px-6 py-2.5 sm:py-3 rounded-full bg-white/[0.1] hover:bg-white/[0.18] border border-white/20 hover:border-cyan-400/60 active:scale-95 text-white font-semibold text-xs sm:text-sm tracking-wide backdrop-blur-xl shadow-[0_10px_28px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.18)] transition-all duration-300 cursor-pointer flex-1 sm:flex-initial"
             >
-              <Info className="w-4 h-4 sm:w-4.5 sm:h-4.5 text-[#ff4d57]" />
+              <Info className="w-4 h-4 sm:w-4.5 sm:h-4.5 text-cyan-400" />
               <span>{t('detailsReviews')}</span>
             </button>
 
@@ -582,7 +582,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
                 className="flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 sm:py-3 rounded-full bg-black/50 hover:bg-white/[0.15] border border-white/15 hover:border-white/35 active:scale-95 text-white font-semibold text-xs sm:text-sm tracking-wide backdrop-blur-xl transition-all duration-300 cursor-pointer flex-1 sm:flex-initial"
                 title={language === 'en' ? 'Watch Official Trailer' : 'Putar Trailer Resmi'}
               >
-                <Film className="w-4 h-4 sm:w-4.5 sm:h-4.5 text-[#E50914]" />
+                <Film className="w-4 h-4 sm:w-4.5 sm:h-4.5 text-cyan-400" />
                 <span>{language === 'en' ? 'Trailer' : 'Trailer'}</span>
               </button>
             )}
@@ -597,7 +597,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
                 stopTrailerPlayback();
               }}
               onMouseEnter={playHover}
-              className="w-10 h-10 sm:w-11 sm:h-11 rounded-full border border-white/20 bg-black/50 hover:border-[#E50914]/60 hover:bg-white/15 text-white transition-all duration-300 shadow-lg backdrop-blur-xl cursor-pointer flex items-center justify-center active:scale-95 shrink-0"
+              className="w-10 h-10 sm:w-11 sm:h-11 rounded-full border border-white/20 bg-black/50 hover:border-cyan-400/60 hover:bg-white/15 text-white transition-all duration-300 shadow-lg backdrop-blur-xl cursor-pointer flex items-center justify-center active:scale-95 shrink-0"
               title={t('openInNewTabTooltip') || (language === 'en' ? 'Open in new tab' : 'Buka di tab baru')}
             >
               <ExternalLink className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
@@ -613,8 +613,8 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
               onMouseEnter={playHover}
               className={`w-10 h-10 sm:w-11 sm:h-11 rounded-full border transition-all duration-300 flex items-center justify-center active:scale-95 cursor-pointer shrink-0 backdrop-blur-xl ${
                 isBookmarked
-                  ? 'bg-[#E50914] border-[#E50914] text-white shadow-glow-red'
-                  : 'bg-black/50 border-white/20 text-white hover:border-[#E50914]/60 hover:bg-white/15'
+                  ? 'bg-gradient-to-r from-[#0284C7] to-[#4F46E5] border-cyan-400 text-white shadow-glow-red'
+                  : 'bg-black/50 border-white/20 text-white hover:border-cyan-400/60 hover:bg-white/15'
               }`}
               title={isBookmarked ? t('inWatchlist') : t('addToWatchlist')}
             >
@@ -626,7 +626,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
           <div className="flex 2xl:hidden flex-col gap-2 pt-2 sm:pt-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="text-[10px] sm:text-[11px] font-mono font-bold tracking-[0.18em] text-[#ff4d57] uppercase">
+                <span className="text-[10px] sm:text-[11px] font-mono font-bold tracking-[0.18em] text-cyan-400 uppercase">
                   {t('popularNow')}
                 </span>
                 <div className="flex items-center gap-1">
@@ -641,7 +641,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
                       aria-label={`Highlight ${idx + 1}`}
                       className={`transition-all duration-300 rounded-full ${
                         currentIndex === idx
-                          ? 'w-5 h-1.5 bg-[#E50914]'
+                          ? 'w-5 h-1.5 bg-cyan-400'
                           : 'w-1.5 h-1.5 bg-white/35 hover:bg-white/70'
                       }`}
                     />
@@ -675,7 +675,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
                   }}
                   className={`relative w-24 sm:w-28 md:w-32 h-14 sm:h-16 md:h-18 rounded-xl overflow-hidden border shrink-0 transition-all duration-300 ${
                     currentIndex === idx
-                      ? 'border-[#E50914] ring-2 ring-[#E50914]/60 scale-[1.03] shadow-lg shadow-black/80'
+                      ? 'border-cyan-400 ring-2 ring-cyan-400/60 scale-[1.03] shadow-lg shadow-black/80'
                       : 'border-white/15 opacity-60 hover:opacity-100'
                   }`}
                 >
@@ -691,7 +691,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
                     className="w-full h-full object-cover"
                   />
                   <div className={`absolute inset-0 transition-colors ${currentIndex === idx ? 'bg-black/15' : 'bg-black/45'}`} />
-                  <span className="absolute top-1 left-1.5 text-[7.5px] sm:text-[8px] font-mono font-bold text-red-200 drop-shadow">
+                  <span className="absolute top-1 left-1.5 text-[7.5px] sm:text-[8px] font-mono font-bold text-cyan-200 drop-shadow">
                     0{idx + 1}
                   </span>
                   <span className="absolute bottom-1 left-1.5 right-1 text-[8px] sm:text-[9px] font-bold text-white line-clamp-1 drop-shadow-md text-left leading-tight">
@@ -711,7 +711,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
               type="button"
               onClick={toggleTrailerMute}
               title={isMuted ? (language === 'en' ? 'Unmute Trailer' : 'Aktifkan Suara') : (language === 'en' ? 'Mute Trailer' : 'Bisukan Suara')}
-              className="flex items-center justify-center w-10 h-10 rounded-full obsidian-dock hover:border-[#E50914]/60 text-white transition-all hover:scale-110 active:scale-95 cursor-pointer shrink-0"
+              className="flex items-center justify-center w-10 h-10 rounded-full obsidian-dock hover:border-cyan-400/60 text-white transition-all hover:scale-110 active:scale-95 cursor-pointer shrink-0"
             >
               {isMuted ? <VolumeX className="w-4 h-4 text-slate-300" /> : <Volume2 className="w-4 h-4 text-emerald-400" />}
             </button>
@@ -719,7 +719,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
 
           <div className="flex items-center gap-2.5 p-2 rounded-2xl obsidian-dock">
             <div className="flex flex-col items-end px-2 border-r border-white/10">
-              <span className="text-[9px] font-mono font-bold tracking-[0.22em] text-[#ff4d57] uppercase">
+              <span className="text-[9px] font-mono font-bold tracking-[0.22em] text-cyan-400 uppercase">
                 {t('popularNow')}
               </span>
               <span className="text-[10px] font-mono text-slate-400">
@@ -737,7 +737,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
                 onMouseEnter={playHover}
                 className={`group/thumb relative w-24 h-14 rounded-xl overflow-hidden border transition-all duration-300 cursor-pointer ${
                   currentIndex === idx
-                    ? 'border-[#E50914] scale-105 shadow-[0_0_24px_rgba(229,9,20,0.45)] ring-1 ring-[#E50914]/70'
+                    ? 'border-cyan-400 scale-105 shadow-[0_0_24px_rgba(34,211,238,0.45)] ring-1 ring-cyan-400/70'
                     : 'border-white/15 opacity-55 hover:opacity-100 hover:border-white/40'
                 }`}
               >
@@ -754,7 +754,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
                 <span className={`absolute top-1 left-1.5 text-[8.5px] font-mono font-extrabold ${
-                  currentIndex === idx ? 'text-[#ff4d57]' : 'text-white/70'
+                  currentIndex === idx ? 'text-cyan-300' : 'text-white/70'
                 }`}>
                   0{idx + 1}
                 </span>

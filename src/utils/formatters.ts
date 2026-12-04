@@ -28,7 +28,7 @@ export function formatViews(count: number): string {
 export function getQualityBadgeColor(quality: string): string {
   switch (quality) {
     case '4K ULTRA HD':
-      return 'bg-[#E50914]/20 text-white border border-[#E50914]/40 font-semibold tracking-widest text-[9px] uppercase';
+      return 'bg-[#0284C7]/20 text-white border border-[#0284C7]/40 font-semibold tracking-widest text-[9px] uppercase';
     case '1080p FHD':
       return 'bg-white/10 text-slate-200 border border-white/15 tracking-wider text-[9px] uppercase';
     case '720p HD':

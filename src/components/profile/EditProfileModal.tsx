@@ -596,7 +596,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
                     onChange={(e) => setName(e.target.value)}
                     maxLength={50}
                     placeholder={language === 'en' ? 'Your full name...' : 'Contoh: Renaldy Maulana'}
-                    className="w-full bg-black/40 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-[#E50914] focus:ring-1 focus:ring-[#E50914] transition-all font-medium"
+                    className="w-full bg-black/40 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-[#0284C7] focus:ring-1 focus:ring-[#0284C7] transition-all font-medium"
                     required
                   />
                 </div>
@@ -872,7 +872,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
                       placeholder={language === 'en' ? 'New password (min 6 characters)' : 'Kata sandi baru (min 6 karakter)'}
-                      className="w-full bg-black/40 border border-white/10 rounded-xl pl-10 pr-10 py-2.5 text-xs text-white placeholder:text-slate-600 focus:outline-none focus:border-[#E50914] focus:ring-1 focus:ring-[#E50914] transition-all font-mono"
+                      className="w-full bg-black/40 border border-white/10 rounded-xl pl-10 pr-10 py-2.5 text-xs text-white placeholder:text-slate-600 focus:outline-none focus:border-[#0284C7] focus:ring-1 focus:ring-[#0284C7] transition-all font-mono"
                     />
                     <button
                       type="button"
@@ -914,7 +914,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         placeholder={language === 'en' ? 'Confirm new password' : 'Ulangi kata sandi baru'}
-                        className="w-full bg-black/40 border border-white/10 rounded-xl pl-10 pr-10 py-2.5 text-xs text-white placeholder:text-slate-600 focus:outline-none focus:border-[#E50914] focus:ring-1 focus:ring-[#E50914] transition-all font-mono"
+                        className="w-full bg-black/40 border border-white/10 rounded-xl pl-10 pr-10 py-2.5 text-xs text-white placeholder:text-slate-600 focus:outline-none focus:border-[#0284C7] focus:ring-1 focus:ring-[#0284C7] transition-all font-mono"
                       />
                       <button
                         type="button"
@@ -972,7 +972,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
                       onClose();
                       openAuthModal('signin');
                     }}
-                    className="py-2 px-4 rounded-xl bg-[#E50914] hover:bg-red-600 text-white text-xs font-bold tracking-wide shadow-md transition-all active:scale-95 cursor-pointer"
+                    className="py-2 px-4 rounded-xl bg-gradient-to-r from-[#0284C7] to-[#4F46E5] hover:from-[#0EA5E9] hover:to-[#6366F1] text-white text-xs font-bold tracking-wide shadow-md transition-all active:scale-95 cursor-pointer"
                   >
                     {language === 'en' ? 'Sign In / Register Account' : 'Masuk / Daftar Akun'}
                   </button>
@@ -1010,7 +1010,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
               className={`px-5 py-2.5 rounded-xl text-white text-xs font-bold flex items-center gap-2 shadow-xl ring-1 transition-all ${
                 isSaveDisabled
                   ? 'bg-white/5 border border-white/10 text-slate-500 opacity-50 cursor-not-allowed shadow-none ring-0'
-                  : 'bg-gradient-to-r from-[#E50914] via-[#D80813] to-[#B8060F] hover:from-red-600 hover:to-red-700 shadow-red-950/60 ring-red-400/30 cursor-pointer active:scale-95'
+                  : 'bg-gradient-to-r from-[#06B6D4] via-[#0284C7] to-[#4F46E5] hover:from-[#22D3EE] hover:to-[#6366F1] shadow-cyan-950/60 ring-cyan-400/30 cursor-pointer active:scale-95'
               }`}
             >
               {isSaving ? (

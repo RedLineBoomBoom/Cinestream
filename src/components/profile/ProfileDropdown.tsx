@@ -364,14 +364,14 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
                     onClose();
                     openAuthModal('signin');
                   }}
-                  className="w-full py-2 px-3 rounded-lg bg-[#E50914] hover:bg-red-600 text-white text-xs font-bold tracking-wide shadow-md transition-all active:scale-95 cursor-pointer"
+                  className="w-full py-2 px-3 rounded-lg bg-gradient-to-r from-[#0284C7] to-[#4F46E5] hover:from-[#0EA5E9] hover:to-[#6366F1] text-white text-xs font-bold tracking-wide shadow-md transition-all active:scale-95 cursor-pointer"
                 >
                   {language === 'en' ? 'Sign In / Register' : 'Masuk / Daftar Akun'}
                 </button>
               </div>
             )}
 
-            {/* Cinestream App / Download APK Button (Dedicated App Access) */}
+            {/* Cinestream Nova App / Download APK Button (Dedicated App Access) */}
             <button
               type="button"
               onClick={() => {
@@ -380,16 +380,16 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
                 onClose();
               }}
               onMouseEnter={playHover}
-              className="w-full p-3 rounded-xl bg-gradient-to-r from-red-950/70 via-zinc-900 to-black/90 hover:from-red-900/80 hover:via-zinc-800 hover:to-black border border-red-500/40 hover:border-red-500/70 shadow-lg shadow-black/50 transition-all cursor-pointer group flex items-center justify-between"
+              className="w-full p-3 rounded-xl bg-gradient-to-r from-sky-950/75 via-[#0e1424] to-indigo-950/75 hover:from-sky-900/80 hover:via-[#121a30] hover:to-indigo-900/80 border border-cyan-500/40 hover:border-cyan-400/70 shadow-lg shadow-black/50 transition-all cursor-pointer group flex items-center justify-between"
             >
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-[#E50914]/20 border border-[#E50914]/40 flex items-center justify-center group-hover:scale-105 transition-transform shrink-0">
-                  <Smartphone className="w-4 h-4 text-[#E50914]" />
+                <div className="w-8 h-8 rounded-lg bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center group-hover:scale-105 transition-transform shrink-0">
+                  <Smartphone className="w-4 h-4 text-cyan-400" />
                 </div>
                 <div className="text-left">
                   <div className="text-xs font-bold text-white flex items-center gap-1.5">
-                    <span className="text-red-500 font-extrabold tracking-wide">Cinestream App</span>
-                    <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-black bg-[#E50914] text-white">APK</span>
+                    <span className="text-cyan-300 font-extrabold tracking-wide">Cinestream Nova App</span>
+                    <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-black bg-gradient-to-r from-[#0284C7] to-[#4F46E5] text-white">APK</span>
                   </div>
                   <div className="text-[10px] text-slate-300 font-medium">
                     {Capacitor.isNativePlatform()
@@ -398,7 +398,7 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
                   </div>
                 </div>
               </div>
-              <ChevronRight className="w-4 h-4 text-red-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
+              <ChevronRight className="w-4 h-4 text-cyan-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
             </button>
 
             {/* Install Web App (PWA) button for browser users */}
@@ -411,11 +411,11 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
                   onClose();
                 }}
                 onMouseEnter={playHover}
-                className="w-full p-2.5 rounded-xl bg-white/[0.04] hover:bg-[#E50914]/15 border border-white/[0.08] hover:border-[#E50914]/40 text-left transition-all cursor-pointer group flex items-center justify-between"
+                className="w-full p-2.5 rounded-xl bg-white/[0.04] hover:bg-[#0284C7]/15 border border-white/[0.08] hover:border-[#0284C7]/40 text-left transition-all cursor-pointer group flex items-center justify-between"
               >
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-lg bg-white/[0.06] group-hover:bg-[#E50914]/20 flex items-center justify-center transition-colors shrink-0">
-                    <Download className="w-4 h-4 text-slate-300 group-hover:text-[#E50914] transition-colors" />
+                  <div className="w-8 h-8 rounded-lg bg-white/[0.06] group-hover:bg-[#0284C7]/20 flex items-center justify-center transition-colors shrink-0">
+                    <Download className="w-4 h-4 text-slate-300 group-hover:text-[#0284C7] transition-colors" />
                   </div>
                   <div>
                     <div className="text-xs font-bold text-slate-200 group-hover:text-white flex items-center gap-1.5">
@@ -449,7 +449,7 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
                   <div className="text-left">
                     <div className="text-xs font-bold text-white flex items-center gap-1.5">
                       <span>Admin Command Center</span>
-                      <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-black bg-[#E50914] text-white">PRO</span>
+                      <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-black bg-[#0284C7] text-white">PRO</span>
                     </div>
                     <div className="text-[10px] text-red-200/80 font-mono">
                       {language === 'en' ? 'Exclusive Admin Dashboard' : 'Panel Khusus Administrator'}
@@ -471,7 +471,7 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
                 className="p-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.06] text-left transition-all cursor-pointer group"
               >
                 <div className="flex items-center justify-between text-slate-400 mb-1">
-                  <Bookmark className="w-3.5 h-3.5 text-[#E50914]" />
+                  <Bookmark className="w-3.5 h-3.5 text-[#0284C7]" />
                   <ChevronRight className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
                 </div>
                 <div className="text-base font-mono font-black text-white">{watchlist.length}</div>
@@ -527,7 +527,7 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
                 <div className="flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
                   <span className="text-xs font-bold text-white tracking-wide">
-                    Cinestream v{APP_VERSION}
+                    Cinestream Nova v{APP_VERSION}
                   </span>
                 </div>
                 <span className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">
@@ -543,11 +543,11 @@ export const ProfileDropdown: React.FC<ProfileDropdownProps> = ({
                     ? (language === 'en' ? 'Offline connection' : 'Koneksi offline')
                     : updateResult.hasUpdate
                     ? (language === 'en'
-                        ? `Cinestream update v${updateResult.version} found and ready to install!`
-                        : `Pembaruan Cinestream v${updateResult.version} ditemukan dan siap dipasang!`)
+                        ? `Cinestream Nova update v${updateResult.version} found and ready to install!`
+                        : `Pembaruan Cinestream Nova v${updateResult.version} ditemukan dan siap dipasang!`)
                     : (language === 'en'
-                        ? `Cinestream is up to date (v${updateResult.version || APP_VERSION})`
-                        : `Cinestream sudah versi terbaru (v${updateResult.version || APP_VERSION})`)}
+                        ? `Cinestream Nova is up to date (v${updateResult.version || APP_VERSION})`
+                        : `Cinestream Nova sudah versi terbaru (v${updateResult.version || APP_VERSION})`)}
                 </p>
               )}
 

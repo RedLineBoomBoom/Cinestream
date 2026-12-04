@@ -91,7 +91,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
   const [selectedAvatarType, setSelectedAvatarType] = useState<'emoji' | 'monogram'>('emoji');
   const [selectedEmoji, setSelectedEmoji] = useState('🍿');
   const [selectedInitials, setSelectedInitials] = useState('CS');
-  const [selectedPaletteId, setSelectedPaletteId] = useState('netflix-crimson');
+  const [selectedPaletteId, setSelectedPaletteId] = useState('nova-aurora');
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
 
   // Status States
@@ -418,8 +418,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
           playSuccess();
           setSuccessMsg(
             language === 'en'
-              ? 'Password updated successfully! Welcome back to Cinestream.'
-              : 'Password baru berhasil disimpan! Selamat menikmati tayangan Cinestream.'
+              ? 'Password updated successfully! Welcome back to Cinestream Nova.'
+              : 'Password baru berhasil disimpan! Selamat menikmati tayangan Cinestream Nova.'
           );
           setTimeout(() => {
             closeAuthModal();
@@ -561,8 +561,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
           } else {
             setSuccessMsg(
               language === 'en'
-                ? 'Account and Cinema Profile created! Welcome to CineStream.'
-                : 'Akun dan Profil Bioskop berhasil dibuat! Selamat datang di CineStream.'
+                ? 'Account and Cinema Profile created! Welcome to Cinestream Nova.'
+                : 'Akun dan Profil Bioskop berhasil dibuat! Selamat datang di Cinestream Nova.'
             );
             setTimeout(() => {
               closeAuthModal();
@@ -639,11 +639,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
         <div className="overflow-y-auto custom-scrollbar p-5 sm:p-8 space-y-5 flex-1">
           {/* Header Title */}
           <div className="text-center space-y-1.5">
-            <div className="inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full bg-red-600/15 border border-red-500/30 text-[11px] font-bold tracking-wider uppercase text-red-400">
+            <div className="inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-[11px] font-bold tracking-wider uppercase text-cyan-300">
               {isConfirmEmail ? (
                 <>
                   <Mail className="w-3.5 h-3.5" />
-                  <span>Cinestream Email Verification</span>
+                  <span>Cinestream Nova Email Verification</span>
                 </>
               ) : isVerifyOtp ? (
                 <>
@@ -653,17 +653,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
               ) : isForgot ? (
                 <>
                   <KeyRound className="w-3.5 h-3.5" />
-                  <span>Cinestream Account Recovery</span>
+                  <span>Cinestream Nova Account Recovery</span>
                 </>
               ) : isUpdatePassword ? (
                 <>
                   <Lock className="w-3.5 h-3.5" />
-                  <span>Cinestream Password Update</span>
+                  <span>Cinestream Nova Password Update</span>
                 </>
               ) : (
                 <>
                   <Sparkles className="w-3.5 h-3.5" />
-                  <span>Cinestream Cloud Sync</span>
+                  <span>Cinestream Nova Cloud Sync</span>
                 </>
               )}
             </div>
@@ -1379,7 +1379,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
                             playClick();
                             setLegalTab('privacy');
                           }}
-                          className="text-red-400 font-semibold hover:underline hover:text-red-300 transition-colors cursor-pointer inline focus:outline-none"
+                          className="text-cyan-400 font-semibold hover:underline hover:text-cyan-300 transition-colors cursor-pointer inline focus:outline-none"
                         >
                           Kebijakan Privasi
                         </button>{' '}
@@ -1387,7 +1387,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
                           onClick={() => setAgreeTerms(!agreeTerms)}
                           className="cursor-pointer hover:text-slate-300"
                         >
-                          Cinestream.
+                          Cinestream Nova.
                         </span>
                       </>
                     )}
@@ -1400,7 +1400,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
             <button
               type="submit"
               disabled={isLoading || (isSignUp && !agreeTerms)}
-              className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#E50914] hover:bg-[#ff0f1b] text-white font-bold text-sm tracking-wide shadow-lg shadow-red-950/50 hover:shadow-red-900/60 active:scale-[0.98] transition-all cursor-pointer disabled:opacity-40 disabled:pointer-events-none mt-2"
+              className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-gradient-to-r from-[#0284C7] to-[#4F46E5] hover:from-[#0EA5E9] hover:to-[#6366F1] text-white font-bold text-sm tracking-wide shadow-lg shadow-cyan-950/50 hover:shadow-cyan-900/60 active:scale-[0.98] transition-all cursor-pointer disabled:opacity-40 disabled:pointer-events-none mt-2"
             >
               {isLoading ? (
                 <>

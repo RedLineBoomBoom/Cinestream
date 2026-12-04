@@ -90,7 +90,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                 onReset();
               }}
               onMouseEnter={playHover}
-              className="flex items-center gap-1.5 text-xs text-red-400 hover:text-white font-medium whitespace-nowrap px-3.5 py-2 rounded-full bg-[#E50914]/15 hover:bg-[#E50914] border border-[#E50914]/30 transition-all duration-200 shadow-sm"
+              className="flex items-center gap-1.5 text-xs text-cyan-300 hover:text-white font-medium whitespace-nowrap px-3.5 py-2 rounded-full bg-cyan-500/15 hover:bg-[#0284C7] border border-cyan-400/35 transition-all duration-200 shadow-sm"
             >
               <RotateCcw className="w-3 h-3" />
               <span>{t('resetFilter')}</span>
@@ -111,7 +111,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                 playClick();
                 onSelectGenre(e.target.value);
               }}
-              className="w-full bg-[#181818]/90 hover:bg-[#202020] border border-white/10 hover:border-white/25 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[#E50914] focus:ring-1 focus:ring-[#E50914]/40 cursor-pointer transition-all shadow-sm"
+              className="w-full bg-[#181818]/90 hover:bg-[#202020] border border-white/10 hover:border-white/25 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400/40 cursor-pointer transition-all shadow-sm"
             >
               {GENRE_LIST.map((g) => (
                 <option key={g} value={g} className="bg-[#181818] text-white">
@@ -132,7 +132,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                 playClick();
                 onSelectCountry(e.target.value);
               }}
-              className="w-full bg-[#181818]/90 hover:bg-[#202020] border border-white/10 hover:border-white/25 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[#E50914] focus:ring-1 focus:ring-[#E50914]/40 cursor-pointer transition-all shadow-sm"
+              className="w-full bg-[#181818]/90 hover:bg-[#202020] border border-white/10 hover:border-white/25 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400/40 cursor-pointer transition-all shadow-sm"
             >
               {COUNTRY_LIST.map((c) => (
                 <option key={c} value={c} className="bg-[#181818] text-white">
@@ -153,7 +153,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                 playClick();
                 onSelectYear(e.target.value);
               }}
-              className="w-full bg-[#181818]/90 hover:bg-[#202020] border border-white/10 hover:border-white/25 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[#E50914] focus:ring-1 focus:ring-[#E50914]/40 cursor-pointer transition-all shadow-sm"
+              className="w-full bg-[#181818]/90 hover:bg-[#202020] border border-white/10 hover:border-white/25 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400/40 cursor-pointer transition-all shadow-sm"
             >
               {YEAR_LIST.map((y) => (
                 <option key={y} value={y} className="bg-[#181818] text-white">
@@ -174,7 +174,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                 playClick();
                 onSelectSort(e.target.value);
               }}
-              className="w-full bg-[#181818]/90 hover:bg-[#202020] border border-white/10 hover:border-white/25 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[#E50914] focus:ring-1 focus:ring-[#E50914]/40 cursor-pointer transition-all shadow-sm"
+              className="w-full bg-[#181818]/90 hover:bg-[#202020] border border-white/10 hover:border-white/25 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400/40 cursor-pointer transition-all shadow-sm"
             >
               <option value="popular" className="bg-[#181818] text-white">{t('sortCurated')}</option>
               <option value="rating" className="bg-[#181818] text-white">{t('sortRating')}</option>

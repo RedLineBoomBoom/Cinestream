@@ -171,7 +171,7 @@ export const PublicProfileModal: React.FC<PublicProfileModalProps> = ({ onClose,
     };
   }, [onClose]);
 
-  const accentColor = displayPalette?.accent || '#E50914';
+  const accentColor = displayPalette?.accent || '#0284C7';
 
   return createPortal(
     <div

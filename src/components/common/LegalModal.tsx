@@ -52,11 +52,11 @@ export const LegalModal: React.FC<LegalModalProps> = ({
         {/* Modal Header */}
         <div className="p-4 sm:p-6 border-b border-white/[0.08] flex items-center justify-between gap-3 bg-black/40">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-[#E50914]/15 border border-[#E50914]/30 flex items-center justify-center shrink-0 shadow-lg shadow-red-950/30">
+            <div className="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-400/30 flex items-center justify-center shrink-0 shadow-lg shadow-cyan-950/30">
               {activeTab === 'privacy' ? (
-                <Lock className="w-5 h-5 text-[#E50914]" />
+                <Lock className="w-5 h-5 text-cyan-400" />
               ) : (
-                <FileText className="w-5 h-5 text-[#E50914]" />
+                <FileText className="w-5 h-5 text-cyan-400" />
               )}
             </div>
 
@@ -71,8 +71,8 @@ export const LegalModal: React.FC<LegalModalProps> = ({
                     ? 'Terms of Service'
                     : 'Ketentuan Layanan'}
                 </span>
-                <span className="hidden sm:inline-block px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-white/10 text-slate-300">
-                  CINESTREAM
+                <span className="hidden sm:inline-block px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-cyan-500/15 text-cyan-200 border border-cyan-400/30">
+                  CINESTREAM NOVA
                 </span>
               </h2>
               <p className="text-[11px] text-slate-400 truncate">
@@ -95,7 +95,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
                 }}
                 className={`px-2 py-1 rounded-lg text-[10px] font-mono font-bold transition-all cursor-pointer ${
                   language === 'id'
-                    ? 'bg-[#E50914] text-white shadow-sm'
+                    ? 'bg-gradient-to-r from-[#0284C7] to-[#4F46E5] text-white shadow-sm'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
@@ -109,7 +109,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
                 }}
                 className={`px-2 py-1 rounded-lg text-[10px] font-mono font-bold transition-all cursor-pointer ${
                   language === 'en'
-                    ? 'bg-[#E50914] text-white shadow-sm'
+                    ? 'bg-gradient-to-r from-[#0284C7] to-[#4F46E5] text-white shadow-sm'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
@@ -157,7 +157,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
             }}
             className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold transition-all cursor-pointer border-b-2 ${
               activeTab === 'privacy'
-                ? 'border-[#E50914] text-[#E50914]'
+                ? 'border-cyan-400 text-cyan-400'
                 : 'border-transparent text-slate-400 hover:text-white'
             }`}
           >
@@ -173,7 +173,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
             }}
             className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold transition-all cursor-pointer border-b-2 ${
               activeTab === 'terms'
-                ? 'border-[#E50914] text-[#E50914]'
+                ? 'border-cyan-400 text-cyan-400'
                 : 'border-transparent text-slate-400 hover:text-white'
             }`}
           >
@@ -190,36 +190,36 @@ export const LegalModal: React.FC<LegalModalProps> = ({
               <div className="space-y-6">
                 <div>
                   <h3 className="text-xl sm:text-2xl font-display font-black text-white tracking-tight mb-1">
-                    Kebijakan Privasi Cinestream
+                    Kebijakan Privasi Cinestream Nova
                   </h3>
                   <p className="text-[11px] text-slate-500 font-mono">Terakhir diperbarui: 20 September 2026</p>
                 </div>
 
                 <div className="space-y-3">
                   <h4 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-                    <span className="w-1.5 h-4 bg-[#E50914] rounded-full" />
+                    <span className="w-1.5 h-4 bg-cyan-400 rounded-full" />
                     <span>1. Informasi yang Kami Kumpulkan</span>
                   </h4>
                   <p className="text-slate-300">
-                    Ketika Anda menggunakan fitur login Google di Cinestream, kami hanya mengakses informasi profil dasar akun Anda berupa nama, alamat email, dan foto profil yang disediakan oleh Google OAuth. Kami tidak mengakses kontak, file Google Drive, atau data sensitif pribadi lainnya.
+                    Ketika Anda menggunakan fitur login Google di Cinestream Nova, kami hanya mengakses informasi profil dasar akun Anda berupa nama, alamat email, dan foto profil yang disediakan oleh Google OAuth. Kami tidak mengakses kontak, file Google Drive, atau data sensitif pribadi lainnya.
                   </p>
                 </div>
 
                 <div className="space-y-3">
                   <h4 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-                    <span className="w-1.5 h-4 bg-[#E50914] rounded-full" />
+                    <span className="w-1.5 h-4 bg-cyan-400 rounded-full" />
                     <span>2. Penggunaan Informasi</span>
                   </h4>
                   <p className="text-slate-300">Informasi akun Anda hanya digunakan untuk kebutuhan fungsional aplikasi:</p>
                   <ul className="list-disc list-inside space-y-1.5 pl-2 text-slate-300">
-                    <li>Mengidentifikasi profil pengguna Anda di platform Cinestream.</li>
+                    <li>Mengidentifikasi profil pengguna Anda di platform Cinestream Nova.</li>
                     <li>Menyimpan dan menyinkronkan daftar tontonan (Watchlist) serta riwayat tontonan (Watch History) Anda secara pribadi lintas perangkat (HP, tablet, komputer).</li>
                   </ul>
                 </div>
 
                 <div className="space-y-3">
                   <h4 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-                    <span className="w-1.5 h-4 bg-[#E50914] rounded-full" />
+                    <span className="w-1.5 h-4 bg-cyan-400 rounded-full" />
                     <span>3. Penyimpanan dan Keamanan Data</span>
                   </h4>
                   <p className="text-slate-300">
@@ -229,22 +229,22 @@ export const LegalModal: React.FC<LegalModalProps> = ({
 
                 <div className="space-y-3">
                   <h4 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-                    <span className="w-1.5 h-4 bg-[#E50914] rounded-full" />
+                    <span className="w-1.5 h-4 bg-cyan-400 rounded-full" />
                     <span>4. Hak Pengguna & Penghapusan Akun</span>
                   </h4>
                   <p className="text-slate-300">
-                    Anda memiliki kontrol penuh atas data Anda. Anda dapat memutuskan izin akses aplikasi Cinestream kapan saja melalui pengaturan keamanan Akun Google Anda, atau meminta penghapusan seluruh riwayat data yang tersimpan dengan menghubungi tim dukungan kami.
+                    Anda memiliki kontrol penuh atas data Anda. Anda dapat memutuskan izin akses aplikasi Cinestream Nova kapan saja melalui pengaturan keamanan Akun Google Anda, atau meminta penghapusan seluruh riwayat data yang tersimpan dengan menghubungi tim dukungan kami.
                   </p>
                 </div>
 
                 <div className="space-y-3">
                   <h4 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-                    <span className="w-1.5 h-4 bg-[#E50914] rounded-full" />
+                    <span className="w-1.5 h-4 bg-cyan-400 rounded-full" />
                     <span>5. Kontak & Dukungan</span>
                   </h4>
                   <p className="text-slate-300">
                     Jika Anda memiliki pertanyaan mengenai kebijakan privasi ini atau ingin mengajukan permohonan terkait data akun Anda, silakan hubungi tim kami melalui email resmi:{' '}
-                    <a href="mailto:support@cinestream.app" className="text-[#E50914] hover:underline font-mono font-bold">
+                    <a href="mailto:support@cinestream.app" className="text-cyan-400 hover:underline font-mono font-bold">
                       support@cinestream.app
                     </a>.
                   </p>
@@ -254,36 +254,36 @@ export const LegalModal: React.FC<LegalModalProps> = ({
               <div className="space-y-6">
                 <div>
                   <h3 className="text-xl sm:text-2xl font-display font-black text-white tracking-tight mb-1">
-                    Cinestream Privacy Policy
+                    Cinestream Nova Privacy Policy
                   </h3>
                   <p className="text-[11px] text-slate-500 font-mono">Last updated: September 20, 2026</p>
                 </div>
 
                 <div className="space-y-3">
                   <h4 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-                    <span className="w-1.5 h-4 bg-[#E50914] rounded-full" />
+                    <span className="w-1.5 h-4 bg-cyan-400 rounded-full" />
                     <span>1. Information We Collect</span>
                   </h4>
                   <p className="text-slate-300">
-                    When you sign in using Google on Cinestream, we only access your basic account profile information, which includes your display name, email address, and profile photo provided via Google OAuth. We never access your contacts, Google Drive files, or any other sensitive personal data.
+                    When you sign in using Google on Cinestream Nova, we only access your basic account profile information, which includes your display name, email address, and profile photo provided via Google OAuth. We never access your contacts, Google Drive files, or any other sensitive personal data.
                   </p>
                 </div>
 
                 <div className="space-y-3">
                   <h4 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-                    <span className="w-1.5 h-4 bg-[#E50914] rounded-full" />
+                    <span className="w-1.5 h-4 bg-cyan-400 rounded-full" />
                     <span>2. How We Use Your Information</span>
                   </h4>
                   <p className="text-slate-300">Your account information is solely used for core functional application features:</p>
                   <ul className="list-disc list-inside space-y-1.5 pl-2 text-slate-300">
-                    <li>To identify and manage your user profile across the Cinestream platform.</li>
+                    <li>To identify and manage your user profile across the Cinestream Nova platform.</li>
                     <li>To privately store and securely synchronize your Watchlist and Watch History across all your devices (smartphone, tablet, and PC).</li>
                   </ul>
                 </div>
 
                 <div className="space-y-3">
                   <h4 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-                    <span className="w-1.5 h-4 bg-[#E50914] rounded-full" />
+                    <span className="w-1.5 h-4 bg-cyan-400 rounded-full" />
                     <span>3. Data Storage & Security</span>
                   </h4>
                   <p className="text-slate-300">
@@ -293,22 +293,22 @@ export const LegalModal: React.FC<LegalModalProps> = ({
 
                 <div className="space-y-3">
                   <h4 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-                    <span className="w-1.5 h-4 bg-[#E50914] rounded-full" />
+                    <span className="w-1.5 h-4 bg-cyan-400 rounded-full" />
                     <span>4. User Rights & Data Deletion</span>
                   </h4>
                   <p className="text-slate-300">
-                    You maintain full ownership and control over your personal data. You may revoke Cinestream's access at any time through your Google Account Security Settings, or request complete deletion of all your stored data by contacting our support team.
+                    You maintain full ownership and control over your personal data. You may revoke Cinestream Nova's access at any time through your Google Account Security Settings, or request complete deletion of all your stored data by contacting our support team.
                   </p>
                 </div>
 
                 <div className="space-y-3">
                   <h4 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-                    <span className="w-1.5 h-4 bg-[#E50914] rounded-full" />
+                    <span className="w-1.5 h-4 bg-cyan-400 rounded-full" />
                     <span>5. Contact & Support</span>
                   </h4>
                   <p className="text-slate-300">
                     If you have any questions, inquiries, or requests regarding this Privacy Policy, please reach out to our team at:{' '}
-                    <a href="mailto:support@cinestream.app" className="text-[#E50914] hover:underline font-mono font-bold">
+                    <a href="mailto:support@cinestream.app" className="text-cyan-400 hover:underline font-mono font-bold">
                       support@cinestream.app
                     </a>.
                   </p>
@@ -321,34 +321,34 @@ export const LegalModal: React.FC<LegalModalProps> = ({
               <div className="space-y-6">
                 <div>
                   <h3 className="text-xl sm:text-2xl font-display font-black text-white tracking-tight mb-1">
-                    Ketentuan Layanan Cinestream
+                    Ketentuan Layanan Cinestream Nova
                   </h3>
                   <p className="text-[11px] text-slate-500 font-mono">Terakhir diperbarui: 20 September 2026</p>
                 </div>
 
                 <div className="space-y-3">
                   <h4 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-                    <span className="w-1.5 h-4 bg-[#E50914] rounded-full" />
+                    <span className="w-1.5 h-4 bg-cyan-400 rounded-full" />
                     <span>1. Penerimaan Ketentuan</span>
                   </h4>
                   <p className="text-slate-300">
-                    Dengan mengakses, menjelajahi, atau menggunakan platform Cinestream, Anda menyetujui untuk terikat oleh seluruh Ketentuan Layanan ini. Jika Anda tidak menyetujui salah satu poin ketentuan, Anda diharapkan untuk tidak melanjutkan penggunaan platform.
+                    Dengan mengakses, menjelajahi, atau menggunakan platform Cinestream Nova, Anda menyetujui untuk terikat oleh seluruh Ketentuan Layanan ini. Jika Anda tidak menyetujui salah satu poin ketentuan, Anda diharapkan untuk tidak melanjutkan penggunaan platform.
                   </p>
                 </div>
 
                 <div className="space-y-3">
                   <h4 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-                    <span className="w-1.5 h-4 bg-[#E50914] rounded-full" />
+                    <span className="w-1.5 h-4 bg-cyan-400 rounded-full" />
                     <span>2. Penggunaan Layanan</span>
                   </h4>
                   <p className="text-slate-300">
-                    Cinestream disediakan sebagai platform agregasi media dan antarmuka hiburan sinematik berteknologi tinggi. Pengguna bertanggung jawab penuh atas keamanan perangkat dan kerahasiaan akses akun masing-masing.
+                    Cinestream Nova disediakan sebagai platform agregasi media dan antarmuka hiburan sinematik berteknologi tinggi. Pengguna bertanggung jawab penuh atas keamanan perangkat dan kerahasiaan akses akun masing-masing.
                   </p>
                 </div>
 
                 <div className="space-y-3">
                   <h4 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-                    <span className="w-1.5 h-4 bg-[#E50914] rounded-full" />
+                    <span className="w-1.5 h-4 bg-cyan-400 rounded-full" />
                     <span>3. Akun Pengguna & Autentikasi</span>
                   </h4>
                   <p className="text-slate-300">
@@ -358,22 +358,22 @@ export const LegalModal: React.FC<LegalModalProps> = ({
 
                 <div className="space-y-3">
                   <h4 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-                    <span className="w-1.5 h-4 bg-[#E50914] rounded-full" />
+                    <span className="w-1.5 h-4 bg-cyan-400 rounded-full" />
                     <span>4. Penolakan Tanggung Jawab (Disclaimer)</span>
                   </h4>
                   <p className="text-slate-300">
-                    Seluruh konten dan media yang terindeks melalui antarmuka Cinestream berasal dari penyedia pihak ketiga publik. Cinestream tidak mengunggah, menyimpan, atau memiliki hak cipta atas video atau materi media yang disiarkan.
+                    Seluruh konten dan media yang terindeks melalui antarmuka Cinestream Nova berasal dari penyedia pihak ketiga publik. Cinestream Nova tidak mengunggah, menyimpan, atau memiliki hak cipta atas video atau materi media yang disiarkan.
                   </p>
                 </div>
 
                 <div className="space-y-3">
                   <h4 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-                    <span className="w-1.5 h-4 bg-[#E50914] rounded-full" />
+                    <span className="w-1.5 h-4 bg-cyan-400 rounded-full" />
                     <span>5. Kontak & Bantuan</span>
                   </h4>
                   <p className="text-slate-300">
                     Pertanyaan, masukan, atau laporan kendala mengenai ketentuan layanan ini dapat dikirimkan ke email resmi:{' '}
-                    <a href="mailto:support@cinestream.app" className="text-[#E50914] hover:underline font-mono font-bold">
+                    <a href="mailto:support@cinestream.app" className="text-cyan-400 hover:underline font-mono font-bold">
                       support@cinestream.app
                     </a>.
                   </p>
@@ -383,34 +383,34 @@ export const LegalModal: React.FC<LegalModalProps> = ({
               <div className="space-y-6">
                 <div>
                   <h3 className="text-xl sm:text-2xl font-display font-black text-white tracking-tight mb-1">
-                    Cinestream Terms of Service
+                    Cinestream Nova Terms of Service
                   </h3>
                   <p className="text-[11px] text-slate-500 font-mono">Last updated: September 20, 2026</p>
                 </div>
 
                 <div className="space-y-3">
                   <h4 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-                    <span className="w-1.5 h-4 bg-[#E50914] rounded-full" />
+                    <span className="w-1.5 h-4 bg-cyan-400 rounded-full" />
                     <span>1. Acceptance of Terms</span>
                   </h4>
                   <p className="text-slate-300">
-                    By accessing, browsing, or using the Cinestream platform, you explicitly agree to be bound by these Terms of Service. If you disagree with any part of these terms, please discontinue use of the service.
+                    By accessing, browsing, or using the Cinestream Nova platform, you explicitly agree to be bound by these Terms of Service. If you disagree with any part of these terms, please discontinue use of the service.
                   </p>
                 </div>
 
                 <div className="space-y-3">
                   <h4 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-                    <span className="w-1.5 h-4 bg-[#E50914] rounded-full" />
+                    <span className="w-1.5 h-4 bg-cyan-400 rounded-full" />
                     <span>2. Service Usage</span>
                   </h4>
                   <p className="text-slate-300">
-                    Cinestream is provided as an advanced cinematic media curation and entertainment interface. Users are fully responsible for maintaining their device security and account confidentiality.
+                    Cinestream Nova is provided as an advanced cinematic media curation and entertainment interface. Users are fully responsible for maintaining their device security and account confidentiality.
                   </p>
                 </div>
 
                 <div className="space-y-3">
                   <h4 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-                    <span className="w-1.5 h-4 bg-[#E50914] rounded-full" />
+                    <span className="w-1.5 h-4 bg-cyan-400 rounded-full" />
                     <span>3. User Accounts & Authentication</span>
                   </h4>
                   <p className="text-slate-300">
@@ -420,22 +420,22 @@ export const LegalModal: React.FC<LegalModalProps> = ({
 
                 <div className="space-y-3">
                   <h4 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-                    <span className="w-1.5 h-4 bg-[#E50914] rounded-full" />
+                    <span className="w-1.5 h-4 bg-cyan-400 rounded-full" />
                     <span>4. Legal Disclaimer</span>
                   </h4>
                   <p className="text-slate-300">
-                    All indexed video streams and metadata displayed within Cinestream originate from external public third-party services. Cinestream does not host, upload, or own any copyrighted video assets.
+                    All indexed video streams and metadata displayed within Cinestream Nova originate from external public third-party services. Cinestream Nova does not host, upload, or own any copyrighted video assets.
                   </p>
                 </div>
 
                 <div className="space-y-3">
                   <h4 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-                    <span className="w-1.5 h-4 bg-[#E50914] rounded-full" />
+                    <span className="w-1.5 h-4 bg-cyan-400 rounded-full" />
                     <span>5. Contact & Support</span>
                   </h4>
                   <p className="text-slate-300">
                     Any questions, inquiries, or support requests regarding these terms of service can be directed to our team at:{' '}
-                    <a href="mailto:support@cinestream.app" className="text-[#E50914] hover:underline font-mono font-bold">
+                    <a href="mailto:support@cinestream.app" className="text-cyan-400 hover:underline font-mono font-bold">
                       support@cinestream.app
                     </a>.
                   </p>
@@ -448,8 +448,8 @@ export const LegalModal: React.FC<LegalModalProps> = ({
         {/* Modal Footer */}
         <div className="p-4 sm:p-5 border-t border-white/[0.08] bg-black/40 flex flex-wrap items-center justify-between gap-3">
           <div className="text-[11px] text-slate-500 flex items-center gap-1.5">
-            <Shield className="w-3.5 h-3.5 text-[#E50914]" />
-            <span>&copy; {new Date().getFullYear()} CINESTREAM • All Rights Reserved</span>
+            <Shield className="w-3.5 h-3.5 text-cyan-400" />
+            <span>&copy; {new Date().getFullYear()} CINESTREAM NOVA • All Rights Reserved</span>
           </div>
 
           <button
@@ -458,7 +458,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
               playClick();
               onClose();
             }}
-            className="px-5 py-2 rounded-xl bg-[#E50914] hover:bg-[#b80710] text-white text-xs font-bold transition-all shadow-md shadow-red-950/40 cursor-pointer"
+            className="px-5 py-2 rounded-xl bg-gradient-to-r from-[#0284C7] to-[#4F46E5] hover:from-[#0EA5E9] hover:to-[#6366F1] text-white text-xs font-bold transition-all shadow-md shadow-cyan-950/40 cursor-pointer"
           >
             {language === 'en' ? 'Close' : 'Tutup'}
           </button>

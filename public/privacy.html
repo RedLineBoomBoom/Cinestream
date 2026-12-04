@@ -3,13 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title id="page-title">Kebijakan Privasi - Cinestream</title>
-  <link rel="icon" type="image/png" href="/cinestream-icon.png">
+  <title id="page-title">Kebijakan Privasi - Cinestream Nova</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="alternate icon" type="image/png" href="/cinestream-icon.png">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-      background-color: #0c0c0c;
+      background-color: #07080c;
       color: #cbd5e1;
       line-height: 1.7;
       padding: 1.5rem 1rem 4rem;
@@ -41,20 +42,19 @@
       letter-spacing: 0.05em;
     }
     .brand-icon {
-      width: 32px;
-      height: 32px;
-      background: #E50914;
-      border-radius: 8px;
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 4px 14px rgba(229, 9, 20, 0.4);
+      overflow: hidden;
+      box-shadow: 0 4px 16px rgba(14, 165, 233, 0.35);
     }
-    .brand-icon svg {
-      width: 16px;
-      height: 16px;
-      fill: white;
-      margin-left: 2px;
+    .brand-icon img {
+      width: 100%;
+      height: 100%;
+      display: block;
     }
     .nav-actions {
       display: flex;
@@ -99,15 +99,15 @@
       transition: all 0.2s ease;
     }
     .lang-btn.active {
-      background: #E50914;
+      background: linear-gradient(135deg, #0284C7, #6366F1);
       color: white;
-      box-shadow: 0 2px 8px rgba(229, 9, 20, 0.45);
+      box-shadow: 0 2px 8px rgba(14, 165, 233, 0.45);
     }
     /* Main Content */
     h1 {
       font-size: 2.2rem;
       font-weight: 900;
-      color: #E50914;
+      color: #38BDF8;
       margin-bottom: 0.5rem;
       letter-spacing: -0.02em;
     }
@@ -117,7 +117,7 @@
       margin-bottom: 2rem;
     }
     .card {
-      background: #141414;
+      background: #0c0e16;
       border: 1px solid rgba(255, 255, 255, 0.08);
       border-radius: 14px;
       padding: 2.2rem;
@@ -141,7 +141,7 @@
       display: inline-block;
       width: 4px;
       height: 18px;
-      background: #E50914;
+      background: #22D3EE;
       border-radius: 2px;
     }
     p {
@@ -162,7 +162,7 @@
       color: #f8fafc;
     }
     a {
-      color: #E50914;
+      color: #38BDF8;
       text-decoration: none;
     }
     a:hover {
@@ -182,9 +182,9 @@
     <header class="top-nav">
       <a href="/" class="brand">
         <div class="brand-icon">
-          <svg viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>
+          <img src="/favicon.svg" alt="Cinestream Nova Logo">
         </div>
-        <span>CINE<span style="color:#E50914">STREAM</span></span>
+        <span>CINESTREAM <span style="color:#22D3EE">NOVA</span></span>
       </a>
 
       <div class="nav-actions">
@@ -200,17 +200,17 @@
 
     <!-- Indonesian Content -->
     <main id="content-id">
-      <h1>Kebijakan Privasi Cinestream</h1>
+      <h1>Kebijakan Privasi Cinestream Nova</h1>
       <p class="last-updated">Terakhir diperbarui: 20 September 2026</p>
 
       <div class="card">
         <h2>1. Informasi yang Kami Kumpulkan</h2>
-        <p>Ketika Anda menggunakan fitur login Google di Cinestream, kami hanya mengakses informasi profil dasar akun Anda berupa nama, alamat email, dan foto profil yang disediakan oleh Google OAuth. Kami tidak mengakses kontak, file Google Drive, atau data sensitif pribadi lainnya.</p>
+        <p>Ketika Anda menggunakan fitur login Google di Cinestream Nova, kami hanya mengakses informasi profil dasar akun Anda berupa nama, alamat email, dan foto profil yang disediakan oleh Google OAuth. Kami tidak mengakses kontak, file Google Drive, atau data sensitif pribadi lainnya.</p>
 
         <h2>2. Penggunaan Informasi</h2>
         <p>Informasi akun Anda hanya digunakan untuk kebutuhan fungsional aplikasi:</p>
         <ul>
-          <li>Mengidentifikasi profil pengguna Anda di platform Cinestream.</li>
+          <li>Mengidentifikasi profil pengguna Anda di platform Cinestream Nova.</li>
           <li>Menyimpan dan menyinkronkan daftar tontonan (Watchlist) serta riwayat tontonan (Watch History) Anda secara pribadi lintas perangkat (HP, tablet, komputer).</li>
         </ul>
 
@@ -218,7 +218,7 @@
         <p>Data Anda disimpan secara terenkripsi menggunakan infrastruktur basis data cloud PostgreSQL dari <strong>Supabase</strong> dengan standar keamanan <strong>Row Level Security (RLS)</strong>. Setiap pengguna hanya memiliki akses ke datanya masing-masing. Kami tidak membagikan, menyewakan, atau menjual data pribadi Anda kepada pihak ketiga mana pun.</p>
 
         <h2>4. Hak Pengguna & Penghapusan Akun</h2>
-        <p>Anda memiliki kontrol penuh atas data Anda. Anda dapat memutuskan izin akses aplikasi Cinestream kapan saja melalui pengaturan keamanan Akun Google Anda, atau meminta penghapusan seluruh riwayat data yang tersimpan dengan menghubungi tim dukungan kami.</p>
+        <p>Anda memiliki kontrol penuh atas data Anda. Anda dapat memutuskan izin akses aplikasi Cinestream Nova kapan saja melalui pengaturan keamanan Akun Google Anda, atau meminta penghapusan seluruh riwayat data yang tersimpan dengan menghubungi tim dukungan kami.</p>
 
         <h2>5. Kontak & Dukungan</h2>
         <p>Jika Anda memiliki pertanyaan mengenai kebijakan privasi ini atau ingin mengajukan permohonan terkait data akun Anda, silakan hubungi tim kami melalui email: <strong>support@cinestream.app</strong>.</p>
@@ -227,17 +227,17 @@
 
     <!-- English Content -->
     <main id="content-en" style="display: none;">
-      <h1>Cinestream Privacy Policy</h1>
+      <h1>Cinestream Nova Privacy Policy</h1>
       <p class="last-updated">Last updated: September 20, 2026</p>
 
       <div class="card">
         <h2>1. Information We Collect</h2>
-        <p>When you sign in using Google on Cinestream, we only access your basic account profile information, which includes your display name, email address, and profile photo provided via Google OAuth. We never access your contacts, Google Drive files, or any other sensitive personal data.</p>
+        <p>When you sign in using Google on Cinestream Nova, we only access your basic account profile information, which includes your display name, email address, and profile photo provided via Google OAuth. We never access your contacts, Google Drive files, or any other sensitive personal data.</p>
 
         <h2>2. How We Use Your Information</h2>
         <p>Your account information is solely used for core functional application features:</p>
         <ul>
-          <li>To identify and manage your user profile across the Cinestream platform.</li>
+          <li>To identify and manage your user profile across the Cinestream Nova platform.</li>
           <li>To privately store and securely synchronize your Watchlist and Watch History across all your devices (smartphone, tablet, and PC).</li>
         </ul>
 
@@ -245,7 +245,7 @@
         <p>Your data is securely stored and encrypted using <strong>Supabase</strong> PostgreSQL cloud infrastructure protected by rigorous <strong>Row Level Security (RLS)</strong> policies. Each user can strictly access only their own data. We never share, rent, or sell your personal data to any third parties.</p>
 
         <h2>4. User Rights & Data Deletion</h2>
-        <p>You maintain full ownership and control over your personal data. You may revoke Cinestream's access at any time through your Google Account Security Settings, or request complete deletion of all your stored data by contacting our support team.</p>
+        <p>You maintain full ownership and control over your personal data. You may revoke Cinestream Nova's access at any time through your Google Account Security Settings, or request complete deletion of all your stored data by contacting our support team.</p>
 
         <h2>5. Contact & Support</h2>
         <p>If you have any questions, inquiries, or requests regarding this Privacy Policy, please reach out to our team at: <strong>support@cinestream.app</strong>.</p>
@@ -253,7 +253,7 @@
     </main>
 
     <footer class="footer-note">
-      &copy; 2026 CINESTREAM • All Rights Reserved.
+      &copy; 2026 CINESTREAM NOVA • All Rights Reserved.
     </footer>
   </div>
 
@@ -272,7 +272,7 @@
         btnId.classList.remove('active');
         btnEn.classList.add('active');
         btnHomeText.textContent = '← Back to Home';
-        pageTitle.textContent = 'Privacy Policy - Cinestream';
+        pageTitle.textContent = 'Privacy Policy - Cinestream Nova';
         document.documentElement.lang = 'en';
       } else {
         contentId.style.display = 'block';
@@ -280,7 +280,7 @@
         btnId.classList.add('active');
         btnEn.classList.remove('active');
         btnHomeText.textContent = '← Kembali ke Beranda';
-        pageTitle.textContent = 'Kebijakan Privasi - Cinestream';
+        pageTitle.textContent = 'Kebijakan Privasi - Cinestream Nova';
         document.documentElement.lang = 'id';
       }
 

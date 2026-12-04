@@ -197,7 +197,7 @@ export const CustomStreamModal: React.FC<CustomStreamModalProps> = ({
               id="embedMode"
               checked={isEmbed}
               onChange={(e) => setIsEmbed(e.target.checked)}
-              className="rounded accent-[#E50914] cursor-pointer"
+              className="rounded accent-[#0284C7] cursor-pointer"
             />
             <label htmlFor="embedMode" className="text-xs text-slate-300 font-light cursor-pointer select-none">
               Tautan merupakan Iframe Embed (seperti pemutar Hydrax/Doodstream)
@@ -207,7 +207,7 @@ export const CustomStreamModal: React.FC<CustomStreamModalProps> = ({
           <div className="pt-2">
             <button
               type="submit"
-              className="w-full py-3 rounded-full bg-[#E50914] hover:bg-[#F40612] text-white font-bold text-xs tracking-wider uppercase shadow-glow-red flex items-center justify-center gap-2 hover:brightness-105 active:scale-98 transition-all cursor-pointer"
+              className="w-full py-3 rounded-full bg-[#0284C7] hover:bg-[#0EA5E9] text-white font-bold text-xs tracking-wider uppercase shadow-glow-red flex items-center justify-center gap-2 hover:brightness-105 active:scale-98 transition-all cursor-pointer"
             >
               <Play className="w-4 h-4 fill-white" />
               <span>Mulai Pemutaran di Player</span>

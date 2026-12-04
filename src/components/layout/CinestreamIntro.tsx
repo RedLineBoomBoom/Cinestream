@@ -1,15 +1,15 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Play } from 'lucide-react';
+import { NovaEmblem, BrandWordmark } from '../common/BrandLogo';
 
 interface CinestreamIntroProps {
   onComplete: () => void;
 }
 
-// Optimized prismatic ribbon spectrum (15 high-contrast beams, hardware-friendly)
+// Optimized prismatic ribbon spectrum (Nova Aurora Cyan, Electric Azure, Cosmic Indigo)
 const RIBBON_COLORS = [
-  '#E50914', '#FF2A36', '#B81D24', '#FF4D5A', '#E50914',
-  '#D4AF37', '#FF1E27', '#E50914', '#FF5A6B', '#D4AF37',
-  '#990000', '#FF2A36', '#E50914', '#FF0055', '#B81D24',
+  '#22D3EE', '#38BDF8', '#0EA5E9', '#818CF8', '#22D3EE',
+  '#6366F1', '#06B6D4', '#38BDF8', '#67E8F9', '#6366F1',
+  '#0284C7', '#22D3EE', '#818CF8', '#38BDF8', '#0EA5E9',
 ];
 
 export const CinestreamIntro: React.FC<CinestreamIntroProps> = ({ onComplete }) => {
@@ -197,7 +197,7 @@ export const CinestreamIntro: React.FC<CinestreamIntroProps> = ({ onComplete }) 
         phase === 'fade' ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
       style={{
-        background: 'radial-gradient(ellipse at center, #1b0709 0%, #08080a 72%)',
+        background: 'radial-gradient(ellipse at center, #0a152c 0%, #07080c 72%)',
         willChange: 'opacity',
       }}
     >
@@ -218,7 +218,7 @@ export const CinestreamIntro: React.FC<CinestreamIntroProps> = ({ onComplete }) 
       {/* Lightweight Dynamic Ambient Glow (Pure CSS Transform, No Backdrop-Filter) */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden flex items-center justify-center transform-gpu">
         <div
-          className={`w-[260px] h-[260px] sm:w-[440px] sm:h-[440px] rounded-full bg-[#E50914]/25 blur-[50px] sm:blur-[70px] transition-all duration-700 transform-gpu ${
+          className={`w-[260px] h-[260px] sm:w-[440px] sm:h-[440px] rounded-full bg-cyan-500/20 blur-[50px] sm:blur-[70px] transition-all duration-700 transform-gpu ${
             phase === 'impact' || phase === 'zoom' ? 'scale-130 opacity-95' : 'scale-90 opacity-40'
           }`}
           style={{ willChange: 'transform, opacity' }}
@@ -277,25 +277,18 @@ export const CinestreamIntro: React.FC<CinestreamIntroProps> = ({ onComplete }) 
         }`}
         style={{ willChange: 'transform, opacity' }}
       >
-        {/* Iconic Red Play Emblem */}
-        <div className="w-14 h-14 sm:w-18 sm:h-18 md:w-20 md:h-20 rounded-2xl bg-[#E50914] flex items-center justify-center shadow-[0_0_40px_rgba(229,9,20,0.85)] border border-red-400/40 p-3.5 sm:p-4 transform-gpu">
-          <Play className="w-7 h-7 sm:w-9 sm:h-9 md:w-10 md:h-10 text-white fill-white ml-0.5 sm:ml-1 filter drop-shadow-[0_2px_6px_rgba(0,0,0,0.7)]" />
-        </div>
+        {/* Custom Nova Emblem */}
+        <NovaEmblem className="w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 drop-shadow-[0_0_32px_rgba(34,211,238,0.55)] transform-gpu" />
 
         {/* Cinematic Wordmark */}
         <div className="relative text-center max-w-full px-2">
-          <h1
-            className="font-display font-black text-4xl sm:text-6xl md:text-7xl lg:text-8xl tracking-[0.16em] sm:tracking-[0.24em] text-[#E50914] uppercase select-none leading-none"
-            style={{
-              textShadow: '0 0 24px rgba(229, 9, 20, 0.85), 0 3px 8px rgba(0, 0, 0, 0.9)',
-            }}
-          >
-            CINESTREAM
-          </h1>
+          <div className="flex flex-col items-center">
+            <BrandWordmark variant="hero" showSubtitle={false} />
+          </div>
 
           {/* Subtitle Accent */}
-          <p className="text-center font-sans font-semibold tracking-[0.25em] sm:tracking-[0.45em] text-white/70 text-[9px] sm:text-[11px] md:text-xs uppercase mt-2 sm:mt-2.5 whitespace-nowrap">
-            Next-Gen Cinematic Streaming
+          <p className="text-center font-sans font-semibold tracking-[0.25em] sm:tracking-[0.45em] text-cyan-200/75 text-[9px] sm:text-[11px] md:text-xs uppercase mt-2.5 sm:mt-3 whitespace-nowrap">
+            Next-Gen Aurora Streaming
           </p>
         </div>
       </div>

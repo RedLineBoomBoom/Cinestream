@@ -323,7 +323,7 @@ export const ServerSelector: React.FC<ServerSelectorProps> = ({
     <div className="bg-[#181818]/90 border border-white/10 rounded-xl p-4 sm:p-5 backdrop-blur-xl shadow-xl shadow-black/40">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-white/[0.08]">
         <div className="flex items-center gap-2.5">
-          <div className="p-2 rounded-lg bg-[#E50914]/15 text-[#E50914]">
+          <div className="p-2 rounded-lg bg-[#0284C7]/15 text-[#0284C7]">
             <ServerIcon className="w-4 h-4" />
           </div>
           <div>
@@ -357,7 +357,7 @@ export const ServerSelector: React.FC<ServerSelectorProps> = ({
             )}
           </button>
           <div className="hidden md:flex items-center gap-1.5 text-[11px] text-slate-400 bg-white/[0.03] px-3.5 py-1.5 rounded-full border border-white/10">
-            <ShieldCheck className="w-3.5 h-3.5 text-[#E50914]" />
+            <ShieldCheck className="w-3.5 h-3.5 text-[#0284C7]" />
             <span>{t('encryptedStreamProtected')}</span>
           </div>
         </div>
@@ -449,7 +449,7 @@ export const ServerSelector: React.FC<ServerSelectorProps> = ({
                       ? 'bg-pink-500/20 border-pink-400 text-white shadow-lg shadow-pink-500/20 cursor-pointer'
                       : isDirect
                         ? 'bg-emerald-500/20 border-emerald-400 text-white shadow-lg shadow-emerald-500/20 cursor-pointer'
-                        : 'bg-[#E50914]/15 border-[#E50914] text-white shadow-glow-red cursor-pointer'
+                        : 'bg-[#0284C7]/15 border-[#0284C7] text-white shadow-glow-red cursor-pointer'
                     : isHentaiServer
                       ? 'bg-pink-950/20 border-pink-500/30 text-pink-200 hover:bg-pink-500/20 hover:border-pink-400/50 cursor-pointer'
                       : isDirect
@@ -465,7 +465,7 @@ export const ServerSelector: React.FC<ServerSelectorProps> = ({
                       : isActive
                         ? isDirect
                           ? 'bg-emerald-400 shadow-lg shadow-emerald-400/60 scale-110'
-                          : 'bg-[#E50914] shadow-glow-red scale-110'
+                          : 'bg-[#0284C7] shadow-glow-red scale-110'
                         : isDirect
                           ? 'bg-emerald-500/60'
                           : 'bg-slate-600'

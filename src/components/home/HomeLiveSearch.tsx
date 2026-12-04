@@ -541,7 +541,7 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
       className="relative w-full max-w-[1720px] 2xl:max-w-[1880px] 3xl:max-w-[2200px] 4xl:max-w-[2600px] mx-auto px-3.5 sm:px-8 lg:px-12 3xl:px-16 py-5 sm:py-8 z-20 transition-all duration-300"
     >
       {/* Background Ambient Glow */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-3/4 h-3/4 bg-[#E50914]/5 blur-[120px] pointer-events-none -z-10" />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-3/4 h-3/4 bg-cyan-500/5 blur-[120px] pointer-events-none -z-10" />
 
       {/* Floating Pop Up Search Bar (Appears when scrolling down past search bar, returns when scrolling back up) */}
       {typeof document !== 'undefined' &&
@@ -554,14 +554,14 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
               }`}
             >
               <div
-                className={`w-full bg-[#0c0e17]/95 backdrop-blur-2xl border border-white/20 hover:border-[#E50914]/55 rounded-full px-3 sm:px-4 py-2 sm:py-2.5 flex items-center gap-2 sm:gap-3 transition-all duration-300 shadow-2xl ${
+                className={`w-full bg-[#0c0e17]/95 backdrop-blur-2xl border border-white/20 hover:border-cyan-400/55 rounded-full px-3 sm:px-4 py-2 sm:py-2.5 flex items-center gap-2 sm:gap-3 transition-all duration-300 shadow-2xl ${
                   showFloatingBar && !navOverlayOpen
                     ? 'opacity-100 translate-y-0'
                     : 'opacity-0 -translate-y-6 pointer-events-none'
                 }`}
               >
-                {/* Glowing Red Search Icon / Spinner */}
-                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#E50914] text-white flex items-center justify-center shrink-0 shadow-md shadow-[#E50914]/40">
+                {/* Glowing Nova Search Icon / Spinner */}
+                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gradient-to-br from-[#0EA5E9] to-[#4F46E5] text-white flex items-center justify-center shrink-0 shadow-md shadow-cyan-500/35">
                   {isFloatingSearching ? (
                     <Loader2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 animate-spin" />
                   ) : (
@@ -634,7 +634,7 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
                             ? 'bg-fuchsia-600 text-white font-bold shadow-sm'
                             : filter === 'all'
                             ? 'bg-white text-black font-bold shadow-sm'
-                            : 'bg-[#E50914] text-white font-bold shadow-sm shadow-[#E50914]/40'
+                            : 'bg-gradient-to-r from-[#0284C7] to-[#4F46E5] text-white font-bold shadow-sm shadow-cyan-500/35'
                           : 'text-neutral-400 hover:text-white hover:bg-white/10'
                       }`}
                     >
@@ -666,7 +666,7 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
                     searchCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
                     setTimeout(() => inputRef.current?.focus(), 400);
                   }}
-                  className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/10 hover:bg-[#E50914] text-neutral-300 hover:text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                  className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/10 hover:bg-[#0284C7] text-neutral-300 hover:text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer"
                   title={language === 'en' ? 'Back to Search Card' : 'Kembali ke Kolom Pencarian'}
                   aria-label="Back to Search Card"
                 >
@@ -676,17 +676,17 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
 
               {/* Quick Floating Live Search Results Pop-up Dropdown */}
               {floatingQuery.trim() && isFloatingDropdownOpen && (
-                <div className="absolute top-full mt-2 inset-x-0 bg-[#181818]/98 backdrop-blur-2xl border border-white/20 rounded-2xl shadow-2xl overflow-hidden p-2 space-y-1 z-50 max-h-[min(380px,calc(100vh-160px))] overflow-y-auto animate-fadeIn">
+                <div className="absolute top-full mt-2 inset-x-0 bg-[#10131e]/98 backdrop-blur-2xl border border-white/20 rounded-2xl shadow-2xl overflow-hidden p-2 space-y-1 z-50 max-h-[min(380px,calc(100vh-160px))] overflow-y-auto animate-fadeIn">
                   {isFloatingSearching ? (
                     <div className="py-6 flex items-center justify-center gap-2 text-xs text-neutral-400">
-                      <Loader2 className="w-4 h-4 text-[#E50914] animate-spin" />
+                      <Loader2 className="w-4 h-4 text-cyan-400 animate-spin" />
                       <span>{language === 'en' ? 'Searching...' : 'Mencari...'}</span>
                     </div>
                   ) : floatingResults.length > 0 ? (
                     <>
                       <div className="px-3 py-1 flex items-center justify-between text-[11px] text-neutral-400 font-mono border-b border-white/[0.06]">
                         <span>{language === 'en' ? 'Quick Results' : 'Hasil Cepat'}</span>
-                        <span className="text-[#E50914]">{floatingResults.length} {language === 'en' ? 'found' : 'ditemukan'}</span>
+                        <span className="text-cyan-400">{floatingResults.length} {language === 'en' ? 'found' : 'ditemukan'}</span>
                       </div>
                       {floatingResults.slice(0, 5).map((item) => (
                         <div
@@ -704,7 +704,7 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
                             className="w-10 h-14 object-cover rounded-lg shrink-0 shadow-sm"
                           />
                           <div className="flex-1 min-w-0">
-                            <h4 className="text-xs font-bold text-white group-hover:text-[#E50914] truncate transition-colors">
+                            <h4 className="text-xs font-bold text-white group-hover:text-cyan-300 truncate transition-colors">
                               {getMediaTitle(item, language)}
                             </h4>
                             <div className="flex items-center gap-2 text-[10px] text-neutral-400 font-mono mt-0.5">
@@ -726,7 +726,7 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
                               setIsFloatingDropdownOpen(false);
                               handleSelectMedia(item, 'details');
                             }}
-                            className="p-1.5 rounded-lg bg-white/10 hover:bg-[#E50914] text-neutral-300 hover:text-white transition-colors cursor-pointer"
+                            className="p-1.5 rounded-lg bg-white/10 hover:bg-[#0284C7] text-neutral-300 hover:text-white transition-colors cursor-pointer"
                             title={language === 'en' ? 'Details' : 'Detail'}
                           >
                             <Info className="w-3.5 h-3.5" />
@@ -741,7 +741,7 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
                           setIsFloatingDropdownOpen(false);
                           searchCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                         }}
-                        className="w-full py-2 text-center text-xs text-[#E50914] hover:text-white font-semibold hover:bg-[#E50914]/20 rounded-xl transition-colors cursor-pointer mt-1"
+                        className="w-full py-2 text-center text-xs text-cyan-400 hover:text-white font-semibold hover:bg-cyan-500/20 rounded-xl transition-colors cursor-pointer mt-1"
                       >
                         {language === 'en'
                           ? `View all ${floatingResults.length} results in catalog ↓`
@@ -765,11 +765,11 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
         ref={searchCardRef}
         className="relative w-full obsidian-dock rounded-2xl sm:rounded-3xl p-4 sm:p-7 mb-7 overflow-hidden"
       >
-        {/* Subtle top crimson ambient rim glow */}
+        {/* Subtle top Nova ambient rim glow */}
         <div
           className="absolute -top-24 left-1/2 -translate-x-1/2 w-[520px] h-36 rounded-full opacity-40 pointer-events-none"
           style={{
-            background: 'radial-gradient(ellipse at center, rgba(229,9,20,0.45) 0%, rgba(153,6,13,0.22) 50%, transparent 75%)',
+            background: 'radial-gradient(ellipse at center, rgba(14,165,233,0.45) 0%, rgba(99,102,241,0.22) 50%, transparent 75%)',
             filter: 'blur(40px)',
           }}
         />
@@ -778,7 +778,7 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
           {/* Multi-Database Connected Indicator */}
           <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.04] border border-white/[0.08] mb-2.5 sm:mb-3">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-[9.5px] sm:text-[10.5px] font-mono tracking-[0.2em] uppercase text-red-200/90">
+            <span className="text-[9.5px] sm:text-[10.5px] font-mono tracking-[0.2em] uppercase text-cyan-200/90">
               {t('multiDatabaseConnected')}
             </span>
           </div>
@@ -798,9 +798,9 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
           <div className="relative w-full">
             <div className="absolute inset-y-0 left-0 pl-4 sm:pl-5 flex items-center pointer-events-none text-neutral-400">
               {isSearching ? (
-                <Loader2 className="w-4 h-4 sm:w-5 sm:h-5 text-[#E50914] animate-spin" />
+                <Loader2 className="w-4 h-4 sm:w-5 sm:h-5 text-cyan-400 animate-spin" />
               ) : (
-                <Search className="w-4 h-4 sm:w-5 sm:h-5 text-[#E50914]" />
+                <Search className="w-4 h-4 sm:w-5 sm:h-5 text-cyan-400" />
               )}
             </div>
 
@@ -816,7 +816,7 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
                     : 'Cari anime berdasarkan judul Romaji atau Jepang (Frieren, Kimetsu)...'
                   : t('searchPlaceholderMulti')
               }
-              className="w-full pl-11 sm:pl-14 pr-10 py-3.5 sm:py-4 rounded-xl sm:rounded-2xl bg-[#07080c]/95 border border-white/15 hover:border-white/25 text-white placeholder:text-slate-500 text-xs sm:text-base focus:outline-none focus:border-[#E50914]/70 focus:ring-2 focus:ring-[#E50914]/20 shadow-[inset_0_2px_10px_rgba(0,0,0,0.85)] font-normal transition-all"
+              className="w-full pl-11 sm:pl-14 pr-10 py-3.5 sm:py-4 rounded-xl sm:rounded-2xl bg-[#07080c]/95 border border-white/15 hover:border-white/25 text-white placeholder:text-slate-500 text-xs sm:text-base focus:outline-none focus:border-cyan-400/70 focus:ring-2 focus:ring-cyan-400/20 shadow-[inset_0_2px_10px_rgba(0,0,0,0.85)] font-normal transition-all"
             />
 
             {query && (
@@ -849,7 +849,7 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
               onClick={() => handleSelectFilter('movie')}
               className={`flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-semibold transition-all duration-300 border cursor-pointer ${
                 activeFilter === 'movie'
-                  ? 'bg-gradient-to-r from-[#E50914] to-[#b80710] text-white border-red-400/40 font-bold shadow-glow-red'
+                  ? 'bg-gradient-to-r from-[#0284C7] to-[#4F46E5] text-white border-cyan-400/40 font-bold shadow-glow-red'
                   : 'bg-white/[0.04] text-slate-300 border-white/[0.08] hover:bg-white/10 hover:text-white'
               }`}
             >
@@ -861,7 +861,7 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
               onClick={() => handleSelectFilter('tv')}
               className={`flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-semibold transition-all duration-300 border cursor-pointer ${
                 activeFilter === 'tv'
-                  ? 'bg-gradient-to-r from-[#E50914] to-[#b80710] text-white border-red-400/40 font-bold shadow-glow-red'
+                  ? 'bg-gradient-to-r from-[#0284C7] to-[#4F46E5] text-white border-cyan-400/40 font-bold shadow-glow-red'
                   : 'bg-white/[0.04] text-slate-300 border-white/[0.08] hover:bg-white/10 hover:text-white'
               }`}
             >
@@ -884,8 +884,8 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
 
           {/* Trending suggestions tags */}
           <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 mt-3.5 sm:mt-4 w-full">
-            <span className="text-[10px] sm:text-[11px] text-red-200 font-mono uppercase tracking-wider flex items-center gap-1 mr-1 shrink-0">
-              <Sparkles className="w-3 h-3 text-[#ff4d57] shrink-0" />
+            <span className="text-[10px] sm:text-[11px] text-cyan-200 font-mono uppercase tracking-wider flex items-center gap-1 mr-1 shrink-0">
+              <Sparkles className="w-3 h-3 text-cyan-400 shrink-0" />
               <span>{language === 'en' ? 'Curated:' : 'Populer:'}</span>
             </span>
             {POPULAR_SUGGESTIONS.map((tag) => (
@@ -893,7 +893,7 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
                 key={tag}
                 onClick={() => handleSuggestionClick(tag)}
                 onMouseEnter={playHover}
-                className="px-2.5 py-1 rounded-full bg-white/[0.03] hover:bg-[#E50914]/20 text-slate-300 hover:text-white border border-white/[0.08] hover:border-[#E50914]/55 text-[10.5px] sm:text-[11px] font-sans transition-all cursor-pointer shrink-0 whitespace-nowrap"
+                className="px-2.5 py-1 rounded-full bg-white/[0.03] hover:bg-cyan-500/20 text-slate-300 hover:text-white border border-white/[0.08] hover:border-cyan-400/55 text-[10.5px] sm:text-[11px] font-sans transition-all cursor-pointer shrink-0 whitespace-nowrap"
               >
                 {tag}
               </button>
@@ -914,13 +914,13 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
           <div className="flex items-center gap-3">
             {query.trim() ? (
               <>
-                <div className="p-2 rounded-xl bg-[#E50914]/15 border border-[#E50914]/35 text-[#E50914]">
+                <div className="p-2 rounded-xl bg-cyan-500/15 border border-cyan-400/35 text-cyan-400">
                   <Search className="w-4 h-4" />
                 </div>
                 <div>
                   <h2 className="text-base sm:text-xl font-display font-black text-white tracking-wider uppercase">
                     {language === 'en' ? 'Search Results for' : 'Hasil Pencarian untuk'}{' '}
-                    <span className="text-[#ff4d57] font-bold">&ldquo;{query}&rdquo;</span>
+                    <span className="text-cyan-400 font-bold">&ldquo;{query}&rdquo;</span>
                   </h2>
                 </div>
               </>
@@ -940,11 +940,11 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
               </>
             ) : (
               <>
-                <div className="p-2.5 rounded-xl bg-[#E50914]/15 border border-[#E50914]/45 text-[#ff4d57] group-hover:scale-105 transition-transform shadow-[0_0_20px_rgba(229,9,20,0.25)]">
-                  <Flame className="w-4 h-4 text-[#E50914]" />
+                <div className="p-2.5 rounded-xl bg-cyan-500/15 border border-cyan-400/45 text-cyan-300 group-hover:scale-105 transition-transform shadow-[0_0_20px_rgba(14,165,233,0.25)]">
+                  <Flame className="w-4 h-4 text-cyan-400" />
                 </div>
                 <div>
-                  <h2 className="text-base sm:text-xl font-display font-black text-white group-hover:text-[#ff4d57] tracking-wider uppercase transition-colors leading-none">
+                  <h2 className="text-base sm:text-xl font-display font-black text-white group-hover:text-cyan-300 tracking-wider uppercase transition-colors leading-none">
                     {language === 'en' ? 'Trending on TMDB Today' : 'Karya Tren Populer TMDB Hari Ini'}
                   </h2>
                   <p className="editorial-serif italic text-xs text-slate-400 mt-0.5">
@@ -957,8 +957,8 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
 
           <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap justify-end">
             {query.trim() && (
-              <div className="flex items-center gap-1.5 bg-[#0a0c13] hover:bg-[#111420] border border-white/15 focus-within:border-[#E50914] px-2.5 sm:px-3 py-1 rounded-full text-xs transition-colors shadow-sm">
-                <Calendar className="w-3.5 h-3.5 text-[#ff4d57] shrink-0" />
+              <div className="flex items-center gap-1.5 bg-[#0a0c13] hover:bg-[#111420] border border-white/15 focus-within:border-cyan-400 px-2.5 sm:px-3 py-1 rounded-full text-xs transition-colors shadow-sm">
+                <Calendar className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
                 <label htmlFor="search-sort-select" className="text-[11px] text-neutral-400 font-sans hidden sm:inline shrink-0 select-none">
                   {t('sortByLabel')}:
                 </label>
@@ -985,7 +985,7 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
               </div>
             )}
 
-            <span className="text-[11px] font-mono font-bold text-red-100 bg-[#E50914]/20 border border-[#E50914]/45 px-3 py-1 rounded-full">
+            <span className="text-[11px] font-mono font-bold text-cyan-100 bg-cyan-500/20 border border-cyan-400/45 px-3 py-1 rounded-full">
               {displayItems.length} {language === 'en' ? 'Titles' : 'Judul'}
             </span>
 
@@ -997,13 +997,13 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
                   toggleTrendingDropdown();
                 }}
                 onMouseEnter={playHover}
-                className="flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white/[0.05] hover:bg-white/[0.12] border border-white/15 hover:border-[#E50914]/55 text-xs font-semibold text-slate-200 hover:text-white transition-all cursor-pointer select-none"
+                className="flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white/[0.05] hover:bg-white/[0.12] border border-white/15 hover:border-cyan-400/55 text-xs font-semibold text-slate-200 hover:text-white transition-all cursor-pointer select-none"
                 title={language === 'en' ? 'Collapse trending section' : 'Sembunyikan bagian trending'}
               >
                 <span className="hidden sm:inline">
                   {language === 'en' ? 'Collapse' : 'Sembunyikan'}
                 </span>
-                <ChevronDown className="w-3.5 h-3.5 rotate-180 text-[#ff4d57]" />
+                <ChevronDown className="w-3.5 h-3.5 rotate-180 text-cyan-400" />
               </button>
             )}
           </div>
@@ -1014,14 +1014,14 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
           <div
             onClick={toggleTrendingDropdown}
             onMouseEnter={playHover}
-            className="w-full py-4 px-5 sm:px-6 rounded-2xl obsidian-dock hover:border-[#E50914]/55 flex items-center justify-between cursor-pointer transition-all duration-300 shadow-lg group select-none animate-fadeIn"
+            className="w-full py-4 px-5 sm:px-6 rounded-2xl obsidian-dock hover:border-cyan-400/55 flex items-center justify-between cursor-pointer transition-all duration-300 shadow-lg group select-none animate-fadeIn"
           >
             <div className="flex items-center gap-3.5">
-              <div className="w-9 h-9 rounded-xl bg-[#E50914]/15 border border-[#E50914]/40 text-[#ff4d57] flex items-center justify-center group-hover:scale-110 transition-transform">
+              <div className="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-400/40 text-cyan-300 flex items-center justify-center group-hover:scale-110 transition-transform">
                 <Flame className="w-4 h-4" />
               </div>
               <div>
-                <p className="text-xs sm:text-sm font-semibold text-white group-hover:text-[#ff4d57] transition-colors">
+                <p className="text-xs sm:text-sm font-semibold text-white group-hover:text-cyan-300 transition-colors">
                   {language === 'en'
                     ? `Click to view ${displayItems.length} trending titles`
                     : `Klik untuk menampilkan ${displayItems.length} karya tren populer`}
@@ -1034,7 +1034,7 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 group-hover:bg-[#E50914] text-xs font-semibold text-neutral-300 group-hover:text-white transition-colors">
+            <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 group-hover:bg-[#0284C7] text-xs font-semibold text-neutral-300 group-hover:text-white transition-colors">
               <span>{language === 'en' ? 'Expand' : 'Tampilkan'}</span>
               <ChevronDown className="w-3.5 h-3.5 group-hover:translate-y-0.5 transition-transform" />
             </div>
@@ -1106,7 +1106,7 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
                   const isLeadBookmarked = isInWatchlist(lead.id);
 
                   return (
-                    <div className="relative w-full rounded-2xl sm:rounded-3xl overflow-hidden border border-[#E50914]/35 bg-[#080a11] shadow-[0_30px_80px_-15px_rgba(0,0,0,0.95),0_0_45px_-10px_rgba(229,9,20,0.18),inset_0_1px_0_rgba(255,150,155,0.22)] grid grid-cols-1 xl:grid-cols-12">
+                    <div className="relative w-full rounded-2xl sm:rounded-3xl overflow-hidden border border-[#0284C7]/35 bg-[#080a11] shadow-[0_30px_80px_-15px_rgba(0,0,0,0.95),0_0_45px_-10px_rgba(14, 165, 233,0.18),inset_0_1px_0_rgba(255,150,155,0.22)] grid grid-cols-1 xl:grid-cols-12">
                       {/* LEFT & CENTER ZONE (8/12): GRAND IMAX STAGE */}
                       <div className="xl:col-span-8 relative min-h-0 sm:min-h-[420px] p-4 sm:p-8 lg:p-10 flex items-center overflow-hidden">
                         {/* Stage Widescreen Backdrop (Positioned center-top 20% so characters are never decapitated) */}
@@ -1135,7 +1135,7 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
                           <div
                             className="absolute -left-16 -top-20 w-96 h-96 rounded-full opacity-35"
                             style={{
-                              background: 'radial-gradient(circle, rgba(229,9,20,0.42) 0%, transparent 70%)',
+                              background: 'radial-gradient(circle, rgba(14, 165, 233,0.42) 0%, transparent 70%)',
                               filter: 'blur(65px)',
                             }}
                           />
@@ -1151,7 +1151,7 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
                           {/* Physical 3D Framed Movie Poster with Explicit Dimensions */}
                           <div
                             onClick={() => !isLeadLoading && handleSelectMedia(lead, 'details')}
-                            className="hidden sm:block relative w-[170px] h-[255px] md:w-[196px] md:h-[294px] lg:w-[216px] lg:h-[324px] rounded-2xl overflow-hidden shrink-0 border border-[#E50914]/55 shadow-[0_24px_55px_rgba(0,0,0,0.95),0_0_28px_rgba(229,9,20,0.25)] cursor-pointer group/poster"
+                            className="hidden sm:block relative w-[170px] h-[255px] md:w-[196px] md:h-[294px] lg:w-[216px] lg:h-[324px] rounded-2xl overflow-hidden shrink-0 border border-[#0284C7]/55 shadow-[0_24px_55px_rgba(0,0,0,0.95),0_0_28px_rgba(14, 165, 233,0.25)] cursor-pointer group/poster"
                           >
                             <img
                               key={`stage-poster-${lead.id}`}
@@ -1160,7 +1160,7 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
                               className="w-full h-full object-cover transition-transform duration-700 group-hover/poster:scale-105"
                             />
                             <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
-                            <div className="absolute bottom-2.5 inset-x-2.5 flex items-center justify-between text-[9.5px] font-mono font-bold text-red-100 bg-black/80 backdrop-blur-md px-2.5 py-1 rounded-lg border border-[#E50914]/45">
+                            <div className="absolute bottom-2.5 inset-x-2.5 flex items-center justify-between text-[9.5px] font-mono font-bold text-red-100 bg-black/80 backdrop-blur-md px-2.5 py-1 rounded-lg border border-[#0284C7]/45">
                               <span>CRITERION #0{leadRank}</span>
                               <span>★ {(lead.rating || 8.0).toFixed(1)}</span>
                             </div>
@@ -1185,8 +1185,8 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
                               </span>
 
                               {lead.rating > 0 && (
-                                <span className="px-2.5 py-1 rounded-full bg-black/80 border border-[#E50914]/50 text-white text-[11px] font-mono font-bold backdrop-blur-md flex items-center gap-1 shrink-0">
-                                  <Star className="w-3 h-3 fill-[#E50914] text-[#E50914]" />
+                                <span className="px-2.5 py-1 rounded-full bg-black/80 border border-[#0284C7]/50 text-white text-[11px] font-mono font-bold backdrop-blur-md flex items-center gap-1 shrink-0">
+                                  <Star className="w-3 h-3 fill-[#0284C7] text-[#0284C7]" />
                                   <span>{lead.rating.toFixed(1)}</span>
                                 </span>
                               )}
@@ -1213,7 +1213,7 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
                             {/* Monumental Title */}
                             <h3
                               onClick={() => !isLeadLoading && handleSelectMedia(lead, 'details')}
-                              className="text-2xl sm:text-4xl lg:text-5xl xl:text-[54px] font-display font-black text-white hover:text-[#ff4d57] transition-colors uppercase tracking-[0.02em] leading-[0.98] sm:leading-[0.96] drop-shadow-[0_6px_24px_rgba(0,0,0,0.95)] cursor-pointer line-clamp-2"
+                              className="text-2xl sm:text-4xl lg:text-5xl xl:text-[54px] font-display font-black text-white hover:text-[#38BDF8] transition-colors uppercase tracking-[0.02em] leading-[0.98] sm:leading-[0.96] drop-shadow-[0_6px_24px_rgba(0,0,0,0.95)] cursor-pointer line-clamp-2"
                             >
                               {leadTitle}
                             </h3>
@@ -1230,19 +1230,19 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
                               <span className="text-white/30 shrink-0">•</span>
                               <span className="text-emerald-400 font-bold shrink-0">1080P HD</span>
                               <span className="text-white/30 shrink-0">•</span>
-                              <span className="text-[#ff4d57] font-bold shrink-0">
+                              <span className="text-cyan-400 font-bold shrink-0">
                                 {language === 'en' ? 'Ad-Free' : 'Bebas Iklan'}
                               </span>
                             </div>
 
                             {/* Editorial Serif Synopsis Quote */}
-                            <p className="editorial-serif italic text-xs sm:text-sm md:text-base text-[#fbf9f5]/95 leading-relaxed line-clamp-2 sm:line-clamp-3 border-l-2 border-[#E50914] pl-3 sm:pl-4 max-w-2xl drop-shadow">
+                            <p className="editorial-serif italic text-xs sm:text-sm md:text-base text-[#fbf9f5]/95 leading-relaxed line-clamp-2 sm:line-clamp-3 border-l-2 border-cyan-400 pl-3 sm:pl-4 max-w-2xl drop-shadow">
                               &ldquo;{leadSynopsis || (language === 'en' ? 'An extraordinary cinematic achievement streaming in full high-definition with synchronized multi-language subtitles.' : 'Mahakarya sinematik pilihan yang hadir dalam resolusi definisi tinggi dengan dukungan takarir multi-bahasa tersinkronisasi.')}&rdquo;
                             </p>
 
                             {/* Technical Telemetry Strip (Desktop/Tablet sm+ only to keep mobile clean & unstacked) */}
                             <div className="hidden sm:flex flex-wrap items-center gap-2 pt-0.5 text-[10px] font-mono text-slate-200">
-                              <span className="px-2.5 py-1 rounded-md bg-[#E50914]/15 border border-[#E50914]/45 text-red-200 font-semibold">
+                              <span className="px-2.5 py-1 rounded-md bg-cyan-500/15 border border-cyan-400/45 text-cyan-200 font-semibold">
                                 {language === 'en' ? 'SERVER 0 • AD-FREE DIRECT HLS' : 'SERVER 0 • BEBAS IKLAN'}
                               </span>
                               <span className="px-2.5 py-1 rounded-md bg-white/[0.06] border border-white/12">
@@ -1259,7 +1259,7 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
                                 type="button"
                                 onClick={() => !isLeadLoading && handleSelectMedia(lead, 'play')}
                                 onMouseEnter={playHover}
-                                className="flex-1 sm:flex-initial px-3.5 sm:px-8 py-2.5 sm:py-3 rounded-full bg-gradient-to-r from-[#ff1f2c] via-[#E50914] to-[#b80710] hover:from-[#ff333e] hover:to-[#E50914] text-white font-extrabold text-xs sm:text-sm tracking-wide flex items-center justify-center gap-1.5 sm:gap-2 shadow-[0_10px_28px_rgba(229,9,20,0.45)] hover:scale-[1.02] active:scale-95 transition-all cursor-pointer min-w-0"
+                                className="flex-1 sm:flex-initial px-3.5 sm:px-8 py-2.5 sm:py-3 rounded-full bg-gradient-to-r from-[#06B6D4] via-[#0284C7] to-[#4F46E5] hover:from-[#22D3EE] hover:via-[#0EA5E9] hover:to-[#6366F1] text-white font-extrabold text-xs sm:text-sm tracking-wide flex items-center justify-center gap-1.5 sm:gap-2 shadow-[0_10px_28px_rgba(14,165,233,0.42)] hover:scale-[1.02] active:scale-95 transition-all cursor-pointer min-w-0"
                               >
                                 {isLeadLoading && loadingAction === 'play' ? (
                                   <Loader2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 animate-spin text-white shrink-0" />
@@ -1273,9 +1273,9 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
                                 type="button"
                                 onClick={() => !isLeadLoading && handleSelectMedia(lead, 'details')}
                                 onMouseEnter={playHover}
-                                className="flex-1 sm:flex-initial px-3 sm:px-6 py-2.5 sm:py-3 rounded-full bg-white/[0.1] hover:bg-white/[0.18] border border-white/20 hover:border-[#E50914]/60 text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 sm:gap-2 backdrop-blur-xl transition-all cursor-pointer active:scale-95 min-w-0"
+                                className="flex-1 sm:flex-initial px-3 sm:px-6 py-2.5 sm:py-3 rounded-full bg-white/[0.1] hover:bg-white/[0.18] border border-white/20 hover:border-cyan-400/60 text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 sm:gap-2 backdrop-blur-xl transition-all cursor-pointer active:scale-95 min-w-0"
                               >
-                                <Info className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#ff4d57] shrink-0" />
+                                <Info className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-cyan-400 shrink-0" />
                                 <span className="truncate">{t('viewDetails')}</span>
                               </button>
 
@@ -1285,8 +1285,8 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
                                 onMouseEnter={playHover}
                                 className={`w-10 h-10 sm:w-11 sm:h-11 rounded-full border flex items-center justify-center transition-all cursor-pointer active:scale-95 backdrop-blur-xl shrink-0 ${
                                   isLeadBookmarked
-                                    ? 'bg-[#E50914] border-[#E50914] text-white shadow-glow-red'
-                                    : 'bg-black/50 border-white/20 text-white hover:border-[#E50914]/60 hover:bg-white/15'
+                                    ? 'bg-gradient-to-r from-[#0284C7] to-[#4F46E5] border-cyan-400 text-white shadow-glow-red'
+                                    : 'bg-black/50 border-white/20 text-white hover:border-cyan-400/60 hover:bg-white/15'
                                 }`}
                                 title={isLeadBookmarked ? t('removeWatchlistTooltip') : t('addWatchlistTooltip')}
                               >
@@ -1299,7 +1299,7 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
                                 rel="noopener noreferrer"
                                 onClick={() => playClick()}
                                 onMouseEnter={playHover}
-                                className="w-10 h-10 sm:w-11 sm:h-11 rounded-full border border-white/20 bg-black/50 hover:border-[#E50914]/60 hover:bg-white/15 text-white flex items-center justify-center transition-all cursor-pointer active:scale-95 backdrop-blur-xl no-underline shrink-0"
+                                className="w-10 h-10 sm:w-11 sm:h-11 rounded-full border border-white/20 bg-black/50 hover:border-cyan-400/60 hover:bg-white/15 text-white flex items-center justify-center transition-all cursor-pointer active:scale-95 backdrop-blur-xl no-underline shrink-0"
                                 title={language === 'en' ? 'Open in new tab' : 'Buka di tab baru'}
                               >
                                 <ExternalLink className="w-4 h-4" />
@@ -1313,14 +1313,14 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
                       <div className="xl:col-span-4 relative z-10 border-t xl:border-t-0 xl:border-l border-white/[0.1] bg-[#07080c]/85 backdrop-blur-2xl p-3.5 sm:p-6 flex flex-col justify-between gap-2.5 sm:gap-3">
                         <div className="flex items-center justify-between border-b border-white/[0.08] pb-2">
                           <div className="flex items-center gap-2 min-w-0">
-                            <span className="w-2 h-2 rounded-full bg-[#E50914] animate-pulse shrink-0" />
-                            <span className="text-[10px] sm:text-[10.5px] font-mono font-bold uppercase tracking-[0.15em] sm:tracking-[0.2em] text-red-100 truncate">
+                            <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse shrink-0" />
+                            <span className="text-[10px] sm:text-[10.5px] font-mono font-bold uppercase tracking-[0.15em] sm:tracking-[0.2em] text-cyan-100 truncate">
                               {language === 'en' ? "CRITICS' CHOICE VAULT (★ 8.0+)" : '5 MAHAKARYA KRITIKUS (★ 8.0+)'}
                             </span>
                           </div>
 
                           <div className="flex items-center gap-2 shrink-0">
-                            <span className="text-[10.5px] font-mono font-bold text-[#ff4d57]">
+                            <span className="text-[10.5px] font-mono font-bold text-cyan-400">
                               0{leadRank} / 0{topFive.length}
                             </span>
                             {/* Mobile / Tablet Quick Prev/Next Controls for the 5 Critics' Choice Items */}
@@ -1365,10 +1365,10 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
                               <div className="space-y-2.5">
                                 <div
                                   onClick={() => handleSelectMedia(activeMobileItem, 'details')}
-                                  className="relative flex items-center gap-3 p-2.5 rounded-xl border bg-gradient-to-r from-[#E50914]/25 via-white/[0.07] to-white/[0.02] border-[#E50914]/65 shadow-[0_8px_24px_rgba(0,0,0,0.65)] cursor-pointer select-none"
+                                  className="relative flex items-center gap-3 p-2.5 rounded-xl border bg-gradient-to-r from-cyan-500/20 via-white/[0.07] to-white/[0.02] border-cyan-400/65 shadow-[0_8px_24px_rgba(0,0,0,0.65)] cursor-pointer select-none"
                                 >
-                                  <span className="absolute left-0 inset-y-2 w-1 rounded-r-full bg-[#E50914] shadow-[0_0_10px_#E50914]" />
-                                  <span className="text-sm font-mono font-black pl-1.5 text-[#ff4d57] shrink-0">
+                                  <span className="absolute left-0 inset-y-2 w-1 rounded-r-full bg-cyan-400 shadow-[0_0_10px_#22D3EE]" />
+                                  <span className="text-sm font-mono font-black pl-1.5 text-cyan-300 shrink-0">
                                     0{safeIdx + 1}
                                   </span>
                                   <div className="relative w-20 h-12 rounded-lg overflow-hidden shrink-0 border border-white/15">
@@ -1390,7 +1390,7 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
                                       {activeMobileItem.rating > 0 && (
                                         <>
                                           <span className="shrink-0">•</span>
-                                          <span className="text-[#ff4d57] font-bold shrink-0">★ {activeMobileItem.rating.toFixed(1)}</span>
+                                          <span className="text-cyan-300 font-bold shrink-0">★ {activeMobileItem.rating.toFixed(1)}</span>
                                         </>
                                       )}
                                     </div>
@@ -1422,7 +1422,7 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
                                         }}
                                         className={`py-1 rounded-lg text-[10px] font-mono font-bold transition-all cursor-pointer border ${
                                           isDotActive
-                                            ? 'bg-[#E50914] border-[#ff4d57] text-white shadow-[0_0_12px_rgba(229,9,20,0.5)]'
+                                            ? 'bg-gradient-to-r from-[#0284C7] to-[#4F46E5] border-cyan-400 text-white shadow-[0_0_12px_rgba(34,211,238,0.45)]'
                                             : 'bg-white/[0.04] border-white/10 text-slate-400 hover:text-white'
                                         }`}
                                       >
@@ -1459,19 +1459,19 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
                                 }}
                                 className={`group/row relative flex items-center gap-3 p-2.5 rounded-xl border transition-all duration-300 shrink-0 w-full sm:w-[270px] xl:w-full snap-center sm:snap-start cursor-pointer select-none ${
                                   isSelected
-                                    ? 'bg-gradient-to-r from-[#E50914]/25 via-white/[0.07] to-white/[0.02] border-[#E50914]/65 shadow-[0_8px_24px_rgba(0,0,0,0.65)]'
+                                    ? 'bg-gradient-to-r from-cyan-500/20 via-white/[0.07] to-white/[0.02] border-cyan-400/65 shadow-[0_8px_24px_rgba(0,0,0,0.65)]'
                                     : 'bg-white/[0.02] hover:bg-white/[0.06] border-white/[0.07] opacity-70 hover:opacity-100'
                                 }`}
                               >
-                                {/* Left Crimson Indicator Bar when Active */}
+                                {/* Left Nova Indicator Bar when Active */}
                                 {isSelected && (
-                                  <span className="absolute left-0 inset-y-2 w-1 rounded-r-full bg-[#E50914] shadow-[0_0_10px_#E50914]" />
+                                  <span className="absolute left-0 inset-y-2 w-1 rounded-r-full bg-cyan-400 shadow-[0_0_10px_#22D3EE]" />
                                 )}
 
                                 {/* Rank Numeral */}
                                 <span
                                   className={`text-sm sm:text-base font-mono font-black pl-1 shrink-0 ${
-                                    isSelected ? 'text-[#ff4d57]' : 'text-slate-500 group-hover/row:text-slate-300'
+                                    isSelected ? 'text-cyan-300' : 'text-slate-500 group-hover/row:text-slate-300'
                                   }`}
                                 >
                                   0{sIdx + 1}
@@ -1503,7 +1503,7 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
                                     {sItem.rating > 0 && (
                                       <>
                                         <span className="shrink-0">•</span>
-                                        <span className="text-[#ff4d57] font-bold shrink-0">★ {sItem.rating.toFixed(1)}</span>
+                                        <span className="text-cyan-300 font-bold shrink-0">★ {sItem.rating.toFixed(1)}</span>
                                       </>
                                     )}
                                   </div>
@@ -1519,7 +1519,7 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
                                   className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-all cursor-pointer ${
                                     isSelected
                                       ? 'gold-foil-badge scale-105'
-                                      : 'bg-white/10 hover:bg-[#E50914] text-white'
+                                      : 'bg-white/10 hover:bg-[#0284C7] text-white'
                                   }`}
                                   title={t('playNow')}
                                 >
@@ -1540,8 +1540,8 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
                     <div className="flex items-end justify-between border-b border-white/[0.08] pb-3.5">
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="w-2.5 h-2.5 rounded-full bg-[#E50914] shadow-[0_0_12px_rgba(229,9,20,0.85)]" />
-                          <span className="text-[11px] sm:text-xs font-mono font-bold uppercase tracking-[0.28em] text-[#ff4d57]">
+                          <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 shadow-[0_0_12px_rgba(34,211,238,0.85)]" />
+                          <span className="text-[11px] sm:text-xs font-mono font-bold uppercase tracking-[0.28em] text-cyan-300">
                             {language === 'en' ? 'OFFICIAL BOX OFFICE RANKING' : 'PERINGKAT RESMI HARI INI'}
                           </span>
                         </div>
@@ -1560,7 +1560,7 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
                           onClick={() => scrollPodium('left')}
                           onMouseEnter={playHover}
                           aria-label="Scroll Podium Left"
-                          className="w-10 h-10 sm:w-11 sm:h-11 rounded-full obsidian-dock hover:border-[#E50914] text-slate-200 hover:text-[#ff4d57] flex items-center justify-center transition-all active:scale-95 cursor-pointer"
+                          className="w-10 h-10 sm:w-11 sm:h-11 rounded-full obsidian-dock hover:border-cyan-400 text-slate-200 hover:text-cyan-300 flex items-center justify-center transition-all active:scale-95 cursor-pointer"
                         >
                           <ChevronLeft className="w-5 h-5" />
                         </button>
@@ -1569,7 +1569,7 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
                           onClick={() => scrollPodium('right')}
                           onMouseEnter={playHover}
                           aria-label="Scroll Podium Right"
-                          className="w-10 h-10 sm:w-11 sm:h-11 rounded-full obsidian-dock hover:border-[#E50914] text-slate-200 hover:text-[#ff4d57] flex items-center justify-center transition-all active:scale-95 cursor-pointer"
+                          className="w-10 h-10 sm:w-11 sm:h-11 rounded-full obsidian-dock hover:border-cyan-400 text-slate-200 hover:text-cyan-300 flex items-center justify-center transition-all active:scale-95 cursor-pointer"
                         >
                           <ChevronRight className="w-5 h-5" />
                         </button>
@@ -1643,10 +1643,10 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
                                 TOP #{rank < 10 ? `0${rank}` : rank}
                               </div>
 
-                              {/* Top Right Crimson Rating */}
+                              {/* Top Right Nova Rating */}
                               {item.rating > 0 && (
-                                <div className="absolute top-3.5 right-3.5 px-2.5 py-1 rounded-full bg-black/80 backdrop-blur-md border border-[#E50914]/50 text-[10.5px] sm:text-xs font-mono font-bold text-white flex items-center gap-1 shadow-md">
-                                  <Star className="w-3 h-3 fill-[#E50914] text-[#E50914]" />
+                                <div className="absolute top-3.5 right-3.5 px-2.5 py-1 rounded-full bg-black/80 backdrop-blur-md border border-cyan-400/50 text-[10.5px] sm:text-xs font-mono font-bold text-white flex items-center gap-1 shadow-md">
+                                  <Star className="w-3 h-3 fill-cyan-400 text-cyan-400" />
                                   <span>{item.rating.toFixed(1)}</span>
                                 </div>
                               )}
@@ -1683,16 +1683,16 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
 
                               {/* Clean Bottom Title & Genre Metadata */}
                               <div className="absolute bottom-0 inset-x-0 p-4 sm:p-5 pt-12 bg-gradient-to-t from-[#07080c] via-[#07080c]/90 to-transparent z-10">
-                                <h4 className="text-sm sm:text-base lg:text-lg font-extrabold text-white group-hover:text-[#ff4d57] transition-colors truncate leading-snug drop-shadow">
+                                <h4 className="text-sm sm:text-base lg:text-lg font-extrabold text-white group-hover:text-cyan-300 transition-colors truncate leading-snug drop-shadow">
                                   {pTitle}
                                 </h4>
                                 <div className="flex items-center justify-between gap-2 text-[11px] sm:text-xs text-slate-300 font-mono mt-1">
                                   <div className="flex items-center gap-1.5 min-w-0">
-                                    <span className="text-red-200 font-semibold">{item.year || '2025'}</span>
+                                    <span className="text-cyan-200 font-semibold">{item.year || '2025'}</span>
                                     <span className="text-slate-500">•</span>
                                     <span className="truncate font-sans text-slate-300">{pGenres[0] || (item.mediaType === 'series' ? 'Series' : 'Film')}</span>
                                   </div>
-                                  <span className="px-1.5 py-0.5 rounded bg-[#E50914]/20 border border-[#E50914]/45 text-red-200 text-[9px] font-bold shrink-0">
+                                  <span className="px-1.5 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/45 text-cyan-200 text-[9px] font-bold shrink-0">
                                     4K
                                   </span>
                                 </div>
@@ -1731,8 +1731,8 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
                         <div className="flex items-end justify-between border-b border-white/[0.08] pb-3">
                           <div>
                             <div className="flex items-center gap-2">
-                              <span className="w-2 h-2 rounded-full bg-[#E50914] shadow-[0_0_10px_rgba(229,9,20,0.85)]" />
-                              <span className="text-[10.5px] sm:text-[11px] font-mono font-bold uppercase tracking-[0.24em] text-[#ff4d57]">
+                              <span className="w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.85)]" />
+                              <span className="text-[10.5px] sm:text-[11px] font-mono font-bold uppercase tracking-[0.24em] text-cyan-300">
                                 {language === 'en'
                                   ? 'MORE TRENDING & POPULAR RELEASES'
                                   : 'EKSPLORASI TREN & RILISAN POPULER LAINNYA'}
@@ -1744,7 +1744,7 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
                                 : 'Koleksi Pilihan Di Luar Top 10'}
                             </h3>
                           </div>
-                          <span className="px-3 py-1 rounded-full bg-[#E50914]/15 border border-[#E50914]/40 text-[10.5px] font-mono font-bold text-red-200">
+                          <span className="px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/40 text-[10.5px] font-mono font-bold text-cyan-200">
                             {archiveItems.length} {language === 'en' ? 'CURATED TITLES' : 'KARYA PILIHAN'}
                           </span>
                         </div>
@@ -1779,9 +1779,9 @@ export const HomeLiveSearch: React.FC<HomeLiveSearchProps> = ({
                         toggleTrendingDropdown();
                       }}
                       onMouseEnter={playHover}
-                      className="flex items-center gap-2 px-5 py-2 rounded-full obsidian-dock hover:border-[#E50914]/60 text-xs font-semibold text-slate-300 hover:text-white transition-all duration-200 cursor-pointer shadow-lg group select-none"
+                      className="flex items-center gap-2 px-5 py-2 rounded-full obsidian-dock hover:border-cyan-400/60 text-xs font-semibold text-slate-300 hover:text-white transition-all duration-200 cursor-pointer shadow-lg group select-none"
                     >
-                      <ChevronDown className="w-3.5 h-3.5 rotate-180 group-hover:-translate-y-0.5 transition-transform text-[#E50914]" />
+                      <ChevronDown className="w-3.5 h-3.5 rotate-180 group-hover:-translate-y-0.5 transition-transform text-cyan-400" />
                       <span>{language === 'en' ? 'Collapse Trending' : 'Tutup Bagian Tren'}</span>
                     </button>
                   </div>
@@ -1917,7 +1917,7 @@ const HomeLiveSearchCard: React.FC<HomeLiveSearchCardProps> = ({
                 item.source === 'anime' || item.mediaType === 'anime'
                   ? 'bg-fuchsia-600/90 text-white border border-fuchsia-400/30'
                   : item.mediaType === 'movie'
-                  ? 'bg-[#E50914]/90 text-white border border-red-400/30'
+                  ? 'bg-[#0284C7]/90 text-white border border-cyan-400/35'
                   : 'bg-black/75 text-white border border-white/20'
               }`}
             >
@@ -1929,10 +1929,10 @@ const HomeLiveSearchCard: React.FC<HomeLiveSearchCardProps> = ({
             </span>
           )}
 
-          {/* Crimson Rating */}
+          {/* Nova Rating */}
           {item.rating > 0 && (
-            <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/75 backdrop-blur-md border border-[#E50914]/45 text-[9.5px] font-mono font-bold text-white shadow-sm">
-              <Star className="w-2.5 h-2.5 fill-[#E50914] text-[#E50914]" />
+            <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/75 backdrop-blur-md border border-cyan-400/45 text-[9.5px] font-mono font-bold text-white shadow-sm">
+              <Star className="w-2.5 h-2.5 fill-cyan-400 text-cyan-400" />
               <span>{item.rating.toFixed(1)}</span>
             </div>
           )}
@@ -2003,7 +2003,7 @@ const HomeLiveSearchCard: React.FC<HomeLiveSearchCardProps> = ({
               e.stopPropagation();
               playClick();
             }}
-            className="w-full py-2 px-3 rounded-md bg-white/10 hover:bg-[#E50914] text-white font-medium text-xs flex items-center justify-center gap-1.5 transition-all duration-150 hover:scale-105 cursor-pointer no-underline"
+            className="w-full py-2 px-3 rounded-md bg-white/10 hover:bg-[#0284C7] text-white font-medium text-xs flex items-center justify-center gap-1.5 transition-all duration-150 hover:scale-105 cursor-pointer no-underline"
             title={t('openInNewTabTooltip') || (language === 'en' ? 'Open in new tab' : 'Buka di tab baru')}
           >
             <ExternalLink className="w-3.5 h-3.5" />
@@ -2019,7 +2019,7 @@ const HomeLiveSearchCard: React.FC<HomeLiveSearchCardProps> = ({
             }}
             className={`w-full py-2 px-3 rounded-md font-medium text-xs flex items-center justify-center gap-1.5 transition-all duration-150 hover:scale-105 cursor-pointer ${
               isInWatchlist(item.id)
-                ? 'bg-[#E50914] text-white shadow-glow-red'
+                ? 'bg-gradient-to-r from-[#0284C7] to-[#4F46E5] text-white shadow-glow-red'
                 : 'bg-white/10 hover:bg-white/20 text-white'
             }`}
           >
@@ -2049,7 +2049,7 @@ const HomeLiveSearchCard: React.FC<HomeLiveSearchCardProps> = ({
             }}
             className={`w-7 h-7 rounded-full flex items-center justify-center shadow-md backdrop-blur-md transition-all active:scale-90 ${
               isInWatchlist(item.id)
-                ? 'bg-[#E50914] text-white shadow-glow-red'
+                ? 'bg-gradient-to-r from-[#0284C7] to-[#4F46E5] text-white shadow-glow-red'
                 : 'bg-black/60 border border-white/25 text-white/90 active:bg-white/20'
             }`}
             title={isInWatchlist(item.id) ? t('removeWatchlistTooltip') : t('addWatchlistTooltip')}
@@ -2086,7 +2086,7 @@ const HomeLiveSearchCard: React.FC<HomeLiveSearchCardProps> = ({
 
       {/* Card Info Footer */}
       <div className="p-3 sm:p-3.5 flex flex-col justify-between gap-1 bg-gradient-to-b from-[#0f121d] to-[#0a0c13] flex-1">
-        <h4 className="font-sans font-bold text-white text-xs sm:text-sm line-clamp-1 group-hover:text-[#ff4d57] transition-colors tracking-tight leading-snug">
+        <h4 className="font-sans font-bold text-white text-xs sm:text-sm line-clamp-1 group-hover:text-cyan-300 transition-colors tracking-tight leading-snug">
           <a
             href={getAbsoluteWatchUrl(item.id)}
             target="_blank"
@@ -2121,7 +2121,7 @@ const HomeLiveSearchCard: React.FC<HomeLiveSearchCardProps> = ({
                 {durationLabel}
               </span>
             ) : null}
-            <span className="border border-[#E50914]/40 bg-[#E50914]/15 text-[9px] font-mono font-bold text-red-200 px-1.5 py-0.5 rounded leading-none">
+            <span className="border border-cyan-400/40 bg-cyan-500/15 text-[9px] font-mono font-bold text-cyan-200 px-1.5 py-0.5 rounded leading-none">
               HD
             </span>
           </div>

@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  Play,
   Menu,
   X,
   Globe,
@@ -12,6 +11,7 @@ import {
   ChevronDown,
   Tv,
 } from 'lucide-react';
+import { NovaEmblem, BrandWordmark } from '../common/BrandLogo';
 import { useWatchlist } from '../../context/WatchlistContext';
 import { useUserProfile } from '../../context/UserProfileContext';
 import { useAuth } from '../../context/AuthContext';
@@ -196,18 +196,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             onMouseEnter={playHover}
             className="flex items-center gap-2.5 sm:gap-3 cursor-pointer select-none group no-underline text-inherit shrink-0"
           >
-            <div className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-[#ff1f2c] via-[#E50914] to-[#8f040b] flex items-center justify-center shadow-[0_0_24px_rgba(229,9,20,0.55),inset_0_1px_0_rgba(255,255,255,0.35)] border border-white/15 group-hover:scale-105 transition-transform duration-300 shrink-0">
-              <Play className="w-4 h-4 text-white fill-white ml-0.5 drop-shadow" />
-            </div>
-
-            <div className="flex flex-col">
-              <span className="font-display font-black text-lg sm:text-xl xl:text-2xl 2xl:text-[28px] tracking-[0.04em] text-white leading-none uppercase drop-shadow-[0_2px_12px_rgba(0,0,0,0.8)] whitespace-nowrap">
-                CINE<span className="text-[#E50914]">STREAM</span>
-              </span>
-              <span className="hidden xl:inline-block text-[8px] font-mono font-semibold tracking-[0.28em] text-[#ff4d57] uppercase mt-0.5">
-                IMAX • CRIMSON EDITION
-              </span>
-            </div>
+            <NovaEmblem className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl shadow-[0_0_22px_rgba(34,211,238,0.4)] group-hover:scale-105 transition-transform duration-300 shrink-0" />
+            <BrandWordmark variant="navbar" subtitle="IMAX • AURORA NOVA" />
           </a>
         </div>
 
@@ -235,15 +225,15 @@ export const Navbar: React.FC<NavbarProps> = ({
                 onMouseEnter={playHover}
                 className={`relative px-3 xl:px-3.5 2xl:px-4 py-1.5 rounded-full text-[11.5px] xl:text-xs 2xl:text-[13px] tracking-wide transition-all duration-300 flex items-center gap-1.5 no-underline cursor-pointer whitespace-nowrap shrink-0 ${
                   isActive
-                    ? 'text-white font-bold bg-gradient-to-r from-[#E50914] to-[#b80710] shadow-[0_4px_16px_rgba(229,9,20,0.45),inset_0_1px_0_rgba(255,255,255,0.25)]'
+                    ? 'text-white font-bold bg-gradient-to-r from-[#0284C7] via-[#0EA5E9] to-[#4F46E5] shadow-[0_4px_16px_rgba(14,165,233,0.42),inset_0_1px_0_rgba(255,255,255,0.28)]'
                     : 'text-slate-300 hover:text-white font-medium hover:bg-white/[0.06]'
                 }`}
               >
                 {link.id === 'advanced-search' && (
-                  <SlidersHorizontal className={`w-3 h-3 xl:w-3.5 xl:h-3.5 ${isActive ? 'text-white' : 'text-[#ff4d57]'}`} />
+                  <SlidersHorizontal className={`w-3 h-3 xl:w-3.5 xl:h-3.5 ${isActive ? 'text-white' : 'text-cyan-400'}`} />
                 )}
                 {link.id === 'networks' && (
-                  <Tv className={`w-3 h-3 xl:w-3.5 xl:h-3.5 ${isActive ? 'text-white' : 'text-[#ff4d57]'}`} />
+                  <Tv className={`w-3 h-3 xl:w-3.5 xl:h-3.5 ${isActive ? 'text-white' : 'text-cyan-400'}`} />
                 )}
                 <span className="hidden 3xl:inline">{link.fullLabel || link.label}</span>
                 <span className="3xl:hidden">{link.label}</span>
@@ -280,12 +270,12 @@ export const Navbar: React.FC<NavbarProps> = ({
                   onMouseEnter={playHover}
                   className={`relative px-3 xl:px-3.5 2xl:px-4 py-1.5 rounded-full text-[11.5px] xl:text-xs 2xl:text-[13px] tracking-wide transition-all duration-300 flex items-center gap-1.5 no-underline cursor-pointer whitespace-nowrap shrink-0 ${
                     isActive
-                      ? 'text-white font-bold bg-gradient-to-r from-[#E50914] to-[#b80710] shadow-[0_4px_16px_rgba(229,9,20,0.45),inset_0_1px_0_rgba(255,255,255,0.25)]'
+                      ? 'text-white font-bold bg-gradient-to-r from-[#0284C7] via-[#0EA5E9] to-[#4F46E5] shadow-[0_4px_16px_rgba(14,165,233,0.42),inset_0_1px_0_rgba(255,255,255,0.28)]'
                       : 'text-slate-300 hover:text-white font-medium hover:bg-white/[0.06]'
                   }`}
                 >
                   {link.id === 'schedule' && (
-                    <Calendar className={`w-3 h-3 xl:w-3.5 xl:h-3.5 ${isActive ? 'text-white' : 'text-[#ff4d57]'}`} />
+                    <Calendar className={`w-3 h-3 xl:w-3.5 xl:h-3.5 ${isActive ? 'text-white' : 'text-cyan-400'}`} />
                   )}
                   {link.id === 'watch-party' && (
                     <Users className={`w-3 h-3 xl:w-3.5 xl:h-3.5 ${isActive ? 'text-white' : liveRoomsCount > 0 ? 'text-emerald-400' : 'text-slate-400'}`} />
@@ -335,16 +325,16 @@ export const Navbar: React.FC<NavbarProps> = ({
 
               {/* Dot badge if active or secondary items have counts */}
               {secondaryBadgeCount > 0 && (
-                <span className="w-1.5 h-1.5 rounded-full bg-[#E50914] animate-pulse" />
+                <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
               )}
               {isSecondaryActive && (
-                <span className="absolute bottom-0 inset-x-2 h-[2px] bg-[#E50914] rounded-full" />
+                <span className="absolute bottom-0 inset-x-2 h-[2px] bg-gradient-to-r from-cyan-400 to-indigo-400 rounded-full" />
               )}
             </button>
 
             {/* Dropdown Menu */}
             {isMoreOpen && (
-              <div className="absolute top-full left-0 mt-2 min-w-[200px] rounded-xl bg-[#141414]/95 backdrop-blur-2xl border border-white/10 shadow-2xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-150">
+              <div className="absolute top-full left-0 mt-2 min-w-[200px] rounded-xl bg-[#0c0e16]/95 backdrop-blur-2xl border border-white/10 shadow-2xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-150">
                 {secondaryNavLinks.map((link) => {
                   const isActive = activeTab === link.id;
                   const targetUrl = getTabUrl(link.id);
@@ -361,7 +351,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       }}
                       className={`flex items-center justify-between px-3 py-2 rounded-lg text-xs transition-all no-underline cursor-pointer ${
                         isActive
-                          ? 'bg-[#E50914] text-white font-bold shadow-md'
+                          ? 'bg-gradient-to-r from-[#0284C7] to-[#4F46E5] text-white font-bold shadow-md'
                           : 'text-slate-300 hover:bg-white/10 hover:text-white'
                       }`}
                     >
@@ -400,9 +390,9 @@ export const Navbar: React.FC<NavbarProps> = ({
             onMouseEnter={playHover}
             aria-label={language === 'en' ? 'Surprise Me — Mood Picker' : 'Kejutkan Aku — Mood Picker'}
             title={language === 'en' ? 'Surprise Me — Mood Picker' : 'Kejutkan Aku — Mood Picker'}
-            className="hidden sm:flex items-center justify-center gap-1.5 h-8.5 w-8.5 3xl:w-auto px-0 3xl:px-3.5 rounded-full bg-white/[0.04] hover:bg-[#E50914]/20 border border-white/10 hover:border-[#E50914]/50 text-red-100 transition-all text-xs font-semibold shadow-sm cursor-pointer active:scale-95 shrink-0"
+            className="hidden sm:flex items-center justify-center gap-1.5 h-8.5 w-8.5 3xl:w-auto px-0 3xl:px-3.5 rounded-full bg-white/[0.04] hover:bg-cyan-500/20 border border-white/10 hover:border-cyan-400/50 text-cyan-100 transition-all text-xs font-semibold shadow-sm cursor-pointer active:scale-95 shrink-0"
           >
-            <Dices className="w-3.5 h-3.5 text-[#ff4d57] shrink-0" />
+            <Dices className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
             <span className="hidden 3xl:inline font-bold whitespace-nowrap">
               {language === 'en' ? 'Surprise Me' : 'Kejutkan Aku'}
             </span>
@@ -416,10 +406,10 @@ export const Navbar: React.FC<NavbarProps> = ({
             }}
             onMouseEnter={playHover}
             aria-label={t('switchLang')}
-            className="flex items-center justify-center gap-1 h-8.5 px-2.5 rounded-full bg-white/[0.05] hover:bg-white/[0.12] border border-white/15 hover:border-[#E50914]/55 text-xs transition-all text-white group shrink-0 cursor-pointer"
+            className="flex items-center justify-center gap-1 h-8.5 px-2.5 rounded-full bg-white/[0.05] hover:bg-white/[0.12] border border-white/15 hover:border-cyan-400/55 text-xs transition-all text-white group shrink-0 cursor-pointer"
             title={language === 'id' ? 'Switch to English' : 'Ganti ke Bahasa Indonesia'}
           >
-            <Globe className="w-3.5 h-3.5 text-[#ff4d57] group-hover:rotate-12 transition-transform duration-300 shrink-0" />
+            <Globe className="w-3.5 h-3.5 text-cyan-400 group-hover:rotate-12 transition-transform duration-300 shrink-0" />
             <span className="font-mono text-[11px] font-black tracking-wider text-white">
               {language.toUpperCase()}
             </span>
@@ -435,8 +425,8 @@ export const Navbar: React.FC<NavbarProps> = ({
               onMouseEnter={playHover}
               className={`hidden sm:flex items-center justify-center gap-1.5 h-8 w-8 2xl:w-auto px-0 2xl:px-2.5 rounded-full text-xs font-bold transition-all border cursor-pointer shrink-0 ${
                 activeTab === 'admin'
-                  ? 'bg-[#E50914] text-white border-[#E50914] shadow-lg shadow-red-950/40'
-                  : 'bg-red-950/40 hover:bg-red-900/60 text-red-200 border-red-500/40 hover:border-red-500/70'
+                  ? 'bg-gradient-to-r from-[#0284C7] to-[#4F46E5] text-white border-cyan-400 shadow-lg shadow-cyan-950/50'
+                  : 'bg-sky-950/40 hover:bg-sky-900/60 text-cyan-200 border-cyan-500/40 hover:border-cyan-400/70'
               }`}
               title="Admin Command Center"
             >
@@ -554,7 +544,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 }}
                 className={`w-full flex items-center justify-between px-4 py-3 rounded-md text-sm transition-all no-underline cursor-pointer ${
                   activeTab === link.id
-                    ? 'bg-[#E50914] text-white font-bold shadow-md'
+                    ? 'bg-gradient-to-r from-[#0284C7] to-[#4F46E5] text-white font-bold shadow-md'
                     : 'text-slate-300 hover:bg-white/10'
                 }`}
               >
@@ -563,7 +553,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     <SlidersHorizontal className="w-4 h-4 text-white" />
                   )}
                   {link.id === 'networks' && (
-                    <Tv className={`w-4 h-4 ${activeTab === link.id ? 'text-white' : 'text-[#ff4d57]'}`} />
+                    <Tv className={`w-4 h-4 ${activeTab === link.id ? 'text-white' : 'text-cyan-400'}`} />
                   )}
                   {link.id === 'schedule' && (
                     <Calendar className="w-4 h-4 text-violet-400" />
@@ -620,15 +610,15 @@ export const Navbar: React.FC<NavbarProps> = ({
               }}
               className={`w-full flex items-center justify-between px-4 py-3 rounded-md text-sm transition-all no-underline cursor-pointer border ${
                 activeTab === 'admin'
-                  ? 'bg-[#E50914] text-white font-bold shadow-md border-red-600'
-                  : 'bg-red-950/30 text-red-200 border-red-500/30 hover:bg-red-900/40'
+                  ? 'bg-gradient-to-r from-[#0284C7] to-[#4F46E5] text-white font-bold shadow-md border-cyan-500'
+                  : 'bg-sky-950/35 text-cyan-200 border-cyan-500/30 hover:bg-sky-900/40'
               }`}
             >
               <div className="flex items-center gap-2.5">
                 <Shield className="w-4 h-4 text-amber-400" />
                 <span className="font-bold">Admin Command Center</span>
               </div>
-              <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-red-500/20 text-red-300">
+              <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300">
                 PRO
               </span>
             </a>
