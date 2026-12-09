@@ -704,7 +704,6 @@ export async function fetchNetworkCatalog(params: NetworkFetchParams): Promise<N
 
     const mappedItems: Array<MediaItem & { _popularity?: number }> = [];
     const seenIds = new Set<string>();
-    const currentYear = new Date().getFullYear();
 
     for (const res of primaryResponses) {
       const isTv = res.kind === 'tv';
@@ -820,8 +819,8 @@ export async function fetchNetworkCatalog(params: NetworkFetchParams): Promise<N
               epDuration = `${h > 0 ? `${h}j ` : ''}${m}m / ep`;
             }
           } else {
-            isOngoing = itemYear >= currentYear;
-            tvStatus = isOngoing ? 'Returning Series' : 'Ended';
+            isOngoing = false;
+            tvStatus = 'Ended';
             totalSeasons = 1;
           }
 

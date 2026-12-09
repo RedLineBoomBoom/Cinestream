@@ -167,7 +167,20 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
           propMedia.seasons[0].episodes?.length === 1 &&
           propMedia.seasons[0].episodes[0].title === 'Episode 1'));
 
-    if (needsCastOrCredits || needsSeriesEpisodes) {
+    const hasIncompleteSeriesMetadata =
+      propMedia.type !== 'movie' &&
+      (Boolean(propMedia.isOngoing) ||
+        Boolean(
+          propMedia.seasons?.some((s) =>
+            s.episodes?.some(
+              (ep) =>
+                /^episode\s+\d+$/i.test((ep.title || '').trim()) ||
+                !((ep.synopsis || ep.synopsisEn || ep.synopsisId || '').trim())
+            )
+          )
+        ));
+
+    if (needsCastOrCredits || needsSeriesEpisodes || hasIncompleteSeriesMetadata) {
       if (needsCastOrCredits) setIsHydratingCast(true);
       const tmdbMediaType = propMedia.type === 'movie' ? 'movie' : 'tv';
 
@@ -1897,7 +1910,7 @@ export const WatchSection: React.FC<WatchSectionProps> = ({
                           <span className="text-[10px] opacity-80 font-mono">({seriesStatus.progressText})</span>
                         )}
                       </span>
-                      {seriesStatus.isOngoing && (
+                      {(seriesStatus.isOngoing || Boolean(media.nextEpisodeToAir)) && (
                         <EpisodeCountdownBadge
                           airDate={media.nextEpisodeToAir}
                           episodeInfo={media.nextEpisodeInfo}

@@ -104,11 +104,21 @@ export interface TmdbSearchResult {
 
 export function calculateSeriesStatusFromTmdb(tvData: any) {
   const airOpts = extractAirTimeOptions(tvData);
+  const lastEp = tvData.last_episode_to_air;
+  const lastEpSeasonNum = Number(lastEp?.season_number || 0);
   const allRegularSeasons = (tvData.seasons || []).filter((s: any) => s.season_number > 0);
   const activeRegularSeasons = allRegularSeasons.filter((s: any) => {
     const epCount = Number(s.episode_count || 0);
+    const sNum = Number(s.season_number || 0);
     if (epCount === 0 && (!s.air_date || isAirDateUnreleased(s.air_date, airOpts))) {
       return false;
+    }
+    // Exclude future announced seasons that have not started airing yet when earlier seasons already aired
+    if (lastEpSeasonNum > 0 && sNum > lastEpSeasonNum) {
+      const hasSeasonStarted = Boolean(s.air_date && isAirDateReleased(s.air_date, airOpts));
+      if (!hasSeasonStarted) {
+        return false;
+      }
     }
     return true;
   });
@@ -117,7 +127,6 @@ export function calculateSeriesStatusFromTmdb(tvData: any) {
   const latestSeason = regularSeasons[regularSeasons.length - 1];
   const currentSeasonTotalEpisodes = latestSeason?.episode_count || tvData.number_of_episodes;
 
-  const lastEp = tvData.last_episode_to_air;
   const isLastEpActuallyUnreleased = Boolean(lastEp?.air_date && isAirDateUnreleased(lastEp.air_date, airOpts));
   const attachedSeasonEps = latestSeason?.season_number
     ? tvData[`season/${latestSeason.season_number}`]?.episodes
@@ -166,10 +175,26 @@ export function calculateSeriesStatusFromTmdb(tvData: any) {
   const nextEpSeason = hasNextEp ? (nextEp?.season_number ?? lastEp?.season_number) : undefined;
   const isEnded = tvData.status === 'Ended' || tvData.status === 'Canceled';
 
+  const lastAirDateStr = lastEp?.air_date || tvData.last_air_date;
+  const lastAirTs = lastAirDateStr ? new Date(lastAirDateStr).getTime() : NaN;
+  // If >28 days elapsed since last aired episode with no next_episode_to_air, the current season finished airing
+  const isLastAirStale =
+    !hasNextEp &&
+    !isNaN(lastAirTs) &&
+    Date.now() - lastAirTs > 28 * 24 * 60 * 60 * 1000;
+  const isFinaleAired =
+    !hasNextEp &&
+    lastEp?.episode_type === 'finale' &&
+    (!lastEp?.air_date || isAirDateReleased(lastEp.air_date, airOpts));
+
   const isLatestSeasonComplete =
     (currentSeasonReleasedEpisodes ?? 0) > 0 &&
-    (currentSeasonTotalEpisodes ?? 0) > 0 &&
-    (currentSeasonReleasedEpisodes ?? 0) >= (currentSeasonTotalEpisodes ?? 0) &&
+    (
+      ((currentSeasonTotalEpisodes ?? 0) > 0 &&
+        (currentSeasonReleasedEpisodes ?? 0) >= (currentSeasonTotalEpisodes ?? 0)) ||
+      isFinaleAired ||
+      isLastAirStale
+    ) &&
     (!hasNextEp || (Boolean(nextEpSeason) && nextEpSeason! > (latestSeason?.season_number || 1)));
 
   let isOngoing = false;
@@ -178,13 +203,14 @@ export function calculateSeriesStatusFromTmdb(tvData: any) {
   let completedSeasons: number[] = [];
 
   if (hasNextEp && nextEpSeason && nextEpSeason > (latestSeason?.season_number || 1)) {
-    isOngoing = true;
-    ongoingSeason = nextEpSeason;
-    currentSeason = ongoingSeason;
+    // Current aired seasons (e.g. S1-S4) are complete; future season (e.g. S5 in 2027) has 0 aired eps so not actively ongoing
+    isOngoing = false;
+    ongoingSeason = undefined;
+    currentSeason = undefined;
     completedSeasons = regularSeasons
       .map((s: any) => s.season_number)
       .filter((n: number) => typeof n === 'number' && n > 0);
-  } else if (!isEnded && !isLatestSeasonComplete) {
+  } else if (!isEnded && !isLatestSeasonComplete && (currentSeasonReleasedEpisodes > 0 || (hasNextEp && regularSeasons.length <= 1))) {
     isOngoing = true;
     ongoingSeason = latestSeason?.season_number || totalSeasons;
     currentSeason = ongoingSeason;
@@ -476,13 +502,8 @@ export async function searchTMDB(query: string, page = 1, lang: 'id' | 'en' = 'i
               episodeCount: s.episode_count,
               airDate: s.air_date,
             }));
-          } else if (year >= new Date().getFullYear()) {
-            isOngoing = true;
-            tvStatus = 'Returning Series';
-            currentSeason = 1;
-            ongoingSeason = 1;
-            totalSeasons = 1;
-            seasonBreakdown = 'S1 ON GOING';
+          } else {
+            isOngoing = false;
           }
         }
 
@@ -778,8 +799,10 @@ export async function fetchTmdbTrending(
 
             tvStatus = tvData.status;
             totalEpisodes = tvData.number_of_episodes;
-            nextEpisodeToAir = tvData.next_episode_to_air?.air_date;
-            if (tvData.next_episode_to_air?.air_date) {
+            const tvAirOpts = extractAirTimeOptions(tvData);
+            const isNextEpFuture = Boolean(tvData.next_episode_to_air?.air_date && isAirDateUnreleased(tvData.next_episode_to_air.air_date, tvAirOpts));
+            nextEpisodeToAir = isNextEpFuture ? tvData.next_episode_to_air?.air_date : undefined;
+            if (isNextEpFuture && tvData.next_episode_to_air?.air_date) {
               const nEp = tvData.next_episode_to_air;
               nextEpisodeInfo = {
                 airDate: nEp.air_date,
@@ -789,6 +812,8 @@ export async function fetchTmdbTrending(
                 overview: nEp.overview || undefined,
                 stillPath: nEp.still_path ? `${IMAGE_BASE_W500}${nEp.still_path}` : undefined,
               };
+            } else {
+              nextEpisodeInfo = undefined;
             }
 
             const statusCalc = calculateSeriesStatusFromTmdb(tvData);
@@ -809,13 +834,8 @@ export async function fetchTmdbTrending(
               episodeCount: s.episode_count,
               airDate: s.air_date,
             }));
-          } else if (year >= new Date().getFullYear()) {
-            isOngoing = true;
-            tvStatus = 'Returning Series';
-            currentSeason = 1;
-            ongoingSeason = 1;
-            totalSeasons = 1;
-            seasonBreakdown = 'S1 ON GOING';
+          } else {
+            isOngoing = false;
           }
         }
 
@@ -1476,25 +1496,52 @@ export async function fetchFullMediaItem(
       completedSeasons = statusCalc.completedSeasons;
       seasonBreakdown = statusCalc.seasonBreakdown;
 
-      // Ground truth: If seasons contains actual episodes with future air dates, it is definitely on-going!
+      // Ground truth: Verify against fetched episode air dates (mark ongoing if future eps exist, or complete if all eps released)
       if (seasons && seasons.length > 0) {
         const seasonWithFutureEps = seasons.find((s) =>
           Array.isArray(s.episodes) && s.episodes.some((e) => Boolean(e.airDate && isAirDateUnreleased(e.airDate, detailAirOpts)))
         );
         if (seasonWithFutureEps) {
-          isOngoing = true;
-          ongoingSeason = seasonWithFutureEps.seasonNumber;
-          currentSeason = ongoingSeason;
           const eps = seasonWithFutureEps.episodes || [];
           const relEpsInSeason = eps.filter((e) => Boolean(e.airDate && isAirDateReleased(e.airDate, detailAirOpts))).length;
-          currentSeasonReleasedEpisodes = relEpsInSeason;
-          currentSeasonTotalEpisodes = eps.length;
-          completedSeasons = seasons
-            .map((s) => s.seasonNumber)
-            .filter((n) => typeof n === 'number' && n > 0 && n < ongoingSeason!);
-          const completedLabel = completedSeasons.length > 0 ? `${formatSeasonRange(completedSeasons)} COMPLETE` : undefined;
-          const ongoingLabel = ongoingSeason ? `S${ongoingSeason} ON GOING` : undefined;
-          seasonBreakdown = completedLabel && ongoingLabel ? `${completedLabel} • ${ongoingLabel}` : (ongoingLabel || completedLabel);
+          if (relEpsInSeason === 0 && seasons.length > 1 && Number(seasonWithFutureEps.seasonNumber) > 1) {
+            isOngoing = false;
+            ongoingSeason = undefined;
+            currentSeason = undefined;
+            completedSeasons = seasons
+              .map((s) => s.seasonNumber)
+              .filter((n) => typeof n === 'number' && n > 0 && n < Number(seasonWithFutureEps.seasonNumber));
+            seasonBreakdown = completedSeasons.length > 0 ? `${formatSeasonRange(completedSeasons)} COMPLETE` : undefined;
+          } else {
+            isOngoing = true;
+            ongoingSeason = seasonWithFutureEps.seasonNumber;
+            currentSeason = ongoingSeason;
+            currentSeasonReleasedEpisodes = relEpsInSeason;
+            currentSeasonTotalEpisodes = eps.length;
+            completedSeasons = seasons
+              .map((s) => s.seasonNumber)
+              .filter((n) => typeof n === 'number' && n > 0 && n < ongoingSeason!);
+            const completedLabel = completedSeasons.length > 0 ? `${formatSeasonRange(completedSeasons)} COMPLETE` : undefined;
+            const ongoingLabel = ongoingSeason ? `S${ongoingSeason} ON GOING` : undefined;
+            seasonBreakdown = completedLabel && ongoingLabel ? `${completedLabel} • ${ongoingLabel}` : (ongoingLabel || completedLabel);
+          }
+        } else if (!isNextEpFuture) {
+          const lastFetchedSeason = seasons[seasons.length - 1];
+          const lastEps = lastFetchedSeason?.episodes || [];
+          const allLastSeasonReleased =
+            lastEps.length > 0 &&
+            lastEps.every((e) => Boolean(e.airDate && isAirDateReleased(e.airDate, detailAirOpts)));
+          if (allLastSeasonReleased) {
+            isOngoing = false;
+            ongoingSeason = undefined;
+            currentSeason = undefined;
+            currentSeasonReleasedEpisodes = lastEps.length;
+            currentSeasonTotalEpisodes = lastEps.length;
+            completedSeasons = seasons
+              .map((s) => s.seasonNumber)
+              .filter((n) => typeof n === 'number' && n > 0);
+            seasonBreakdown = completedSeasons.length > 0 ? `${formatSeasonRange(completedSeasons)} COMPLETE` : 'COMPLETE';
+          }
         }
       }
     }

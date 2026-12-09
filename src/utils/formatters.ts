@@ -222,7 +222,11 @@ export function getSeriesStatus(
       ? `S${ongoingSeason} ON GOING`
       : undefined;
 
-    let seasonBreakdown = item.seasonBreakdown;
+    // Discard stale cached seasonBreakdown if it contradicts resolved isOngoing state
+    const cachedBreakdownValid =
+      Boolean(item.seasonBreakdown) &&
+      (isOngoing ? /ON\s*GOING/i.test(item.seasonBreakdown!) : !/ON\s*GOING/i.test(item.seasonBreakdown!));
+    let seasonBreakdown = cachedBreakdownValid ? item.seasonBreakdown : undefined;
     if (!seasonBreakdown) {
       if (completedSeasonsLabel && ongoingSeasonLabel) {
         seasonBreakdown = `${completedSeasonsLabel} • ${ongoingSeasonLabel}`;
@@ -291,8 +295,31 @@ export function getSeriesStatus(
       const eps = seasonWithFutureEps.episodes || [];
       const relEpsInSeason = eps.filter((e) => Boolean(e.airDate && isAirDateReleased(e.airDate, airOpts))).length;
       const totEpsInSeason = eps.length || seasonWithFutureEps.episodeCount || 10;
+
+      // If previous seasons exist and this future season has 0 released episodes yet, completed seasons are COMPLETE
+      if (relEpsInSeason === 0 && regularSeasons.length > 1 && ongoingSNum > 1) {
+        const doneSeasons = regularSeasons
+          .map((s) => Number(s.seasonNumber || 0))
+          .filter((n) => n > 0 && n < ongoingSNum);
+        return buildResult(false, undefined, undefined, undefined, doneSeasons.length > 0 ? doneSeasons[doneSeasons.length - 1] : undefined);
+      }
+
       const progressText = relEpsInSeason > 0 && totEpsInSeason > 0 ? `Ep ${relEpsInSeason}/${totEpsInSeason}` : undefined;
       return buildResult(true, relEpsInSeason, totEpsInSeason, progressText, ongoingSNum);
+    }
+
+    // Also detect ground-truth completion: if all episodes in latest season have airDates that already passed
+    // and there is no future next episode, override any stale cached isOngoing/releasedEpisodes snapshot!
+    const latestRegularSeason = regularSeasons[regularSeasons.length - 1];
+    if (
+      !hasNextEpInFuture &&
+      latestRegularSeason &&
+      Array.isArray(latestRegularSeason.episodes) &&
+      latestRegularSeason.episodes.length > 0 &&
+      latestRegularSeason.episodes.every((e) => Boolean(e.airDate && isAirDateReleased(e.airDate, airOpts)))
+    ) {
+      const tot = latestRegularSeason.episodes.length;
+      return buildResult(false, tot, tot, undefined, undefined);
     }
   }
 
@@ -306,6 +333,7 @@ export function getSeriesStatus(
       isOngoing = false;
     } else if (
       isOngoing &&
+      !hasNextEpInFuture &&
       item.year &&
       item.year < currentYear - 1 &&
       !item.nextEpisodeToAir &&
@@ -328,6 +356,11 @@ export function getSeriesStatus(
       relEp >= totEp &&
       !hasNextEpInFuture
     ) {
+      isOngoing = false;
+    }
+
+    // If an explicit ongoing/returning series has 0 released episodes in a multi-season list and no future next ep, mark completed
+    if (isOngoing && relEp === 0 && detectedTotalSeasons > 1 && !hasNextEpInFuture) {
       isOngoing = false;
     }
 
@@ -370,9 +403,7 @@ export function getSeriesStatus(
       // All scheduled episodes of active season are out
       isOngoing = false;
     } else if (isStatusOngoing && !totEp) {
-      isOngoing = true;
-    } else if (item.year && item.year >= currentYear && !isStatusEnded) {
-      isOngoing = true;
+      isOngoing = false;
     }
 
     const progressText = isOngoing && seasonEpCount > 0 && totEp && seasonEpCount < totEp ? `Ep ${seasonEpCount}/${totEp}` : undefined;
@@ -384,17 +415,13 @@ export function getSeriesStatus(
   if (item.status) {
     const lower = item.status.toLowerCase();
     const isEnded = lower.includes('ended') || lower.includes('finished') || lower.includes('complete') || lower.includes('tamat') || lower.includes('canceled');
-    const isOngoing = !isEnded && (lower.includes('returning') || lower.includes('production') || lower.includes('airing') || lower.includes('current') || lower.includes('running') || lower.includes('ongoing') || lower.includes('planned'));
+    const isOngoing = !isEnded && hasNextEpInFuture && (lower.includes('returning') || lower.includes('production') || lower.includes('airing') || lower.includes('current') || lower.includes('running') || lower.includes('ongoing') || lower.includes('planned'));
 
-    return buildResult(isOngoing, relEp, totEp, relEp ? `Ep ${relEp}` : undefined, isOngoing ? derivedSeasonNumber : undefined);
+    return buildResult(isOngoing, relEp, totEp, isOngoing && relEp ? `Ep ${relEp}` : undefined, isOngoing ? derivedSeasonNumber : undefined);
   }
 
-  // 5. Fallback based on release year
-  if (item.year && item.year >= currentYear) {
-    return buildResult(true, undefined, undefined, undefined, derivedSeasonNumber);
-  }
-
-  return buildResult(false, undefined, undefined, undefined, undefined);
+  // 5. Fallback: default completed unless an explicit future episode is known
+  return buildResult(hasNextEpInFuture, undefined, undefined, undefined, hasNextEpInFuture ? derivedSeasonNumber : undefined);
 }
 
 export interface ServerBadgeInfo {

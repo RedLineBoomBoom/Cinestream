@@ -340,7 +340,7 @@ export const DetailModal: React.FC<DetailModalProps> = ({
                           <span className="text-[9px] opacity-80 font-mono">({seriesStatus.progressText})</span>
                         )}
                       </span>
-                      {seriesStatus.isOngoing && (
+                      {(seriesStatus.isOngoing || Boolean(media.nextEpisodeToAir)) && (
                         <EpisodeCountdownBadge
                           airDate={media.nextEpisodeToAir}
                           episodeInfo={media.nextEpisodeInfo}

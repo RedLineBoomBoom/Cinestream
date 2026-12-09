@@ -724,7 +724,6 @@ export async function searchAdvanced(
       );
     }
 
-    const currentYear = new Date().getFullYear();
     let totalRawFetched = 0;
     for (const res of primaryResponses) {
       const results = res.results || [];
@@ -856,9 +855,8 @@ export async function searchAdvanced(
               isOngoing = false;
               tvStatus = 'Ended';
             } else {
-              // Historical/older shows (e.g. 2007, 2014, earlier than current year) are COMPLETED
-              isOngoing = year >= currentYear;
-              tvStatus = isOngoing ? 'Returning Series' : 'Ended';
+              isOngoing = false;
+              tvStatus = 'Ended';
             }
             totalSeasons = 1;
             completedSeasons = [1];
