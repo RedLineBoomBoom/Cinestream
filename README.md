@@ -1,8 +1,8 @@
-# 🎬 CINESTREAM NOVA • [OFFICIAL FULL RELEASE v1.6.5]
+# 🌌 CINESTREAM NOVA • [OFFICIAL FULL RELEASE v1.6.6]
 
 <div align="center">
 
-![CINESTREAM NOVA](https://img.shields.io/badge/CINESTREAM-FULL_RELEASE_v1.6.5-E50914?style=for-the-badge&logo=netflix&logoColor=white)
+![CINESTREAM NOVA](https://img.shields.io/badge/CINESTREAM_NOVA-FULL_RELEASE_v1.6.6-0EA5E9?style=for-the-badge&logo=vercel&logoColor=white)
 ![React 19](https://img.shields.io/badge/React-19.2.8-61DAFB?style=for-the-badge&logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-8.2.2-646CFF?style=for-the-badge&logo=vite&logoColor=white)
@@ -20,11 +20,32 @@
 
 ---
 
-## 🌟 Major Release: v1.6.5 (Latest Full Release — December 2, 2026)
+## 🌟 Major Release: v1.6.6 (Latest Full Release — December 9, 2026)
 
-> **Cinestream v1.6.5** introduces the brand-new **Networks Discovery Tab** featuring **32 official streaming platforms & broadcasters**, dedicated **Boys Love (BL)** and **Girls Love (GL)** strict discovery categories inside Advanced Search, **immutable original titles & posters** across UI language switches, and **APK v1.6.5** binary synchronization.
+> **Cinestream Nova v1.6.6** unveils a complete visual **Rebranding to Cinestream Nova**—replacing the legacy red-white identity with a signature **Aurora Cyan → Electric Azure → Cosmic Indigo** design system, custom **Play-Prism & Nova Star** logo, synchronized **installed PWA & Android APK launcher/splash icons**, and critical playback reliability fixes across **Server 7 VidCore**, **Continue Watching**, **Fullscreen Auto-Next**, and **Open in Full Tab**.
 
-### 🚀 What's New in v1.6.5
+### ✨ What's New & Fixed in v1.6.6
+
+#### 1. 🌌 Official Cinestream Nova Rebranding (`AURORA • STREAMING`)
+- **Distinct Brand Identity & Logo**: Rebranded across the entire app as **Cinestream Nova** featuring a bespoke **Play-Prism & Nova Star** SVG emblem (`#67E8F9` → `#0EA5E9` → `#818CF8`) with zero visual resemblance to generic red streaming clones.
+- **Aurora Cyan-Indigo Palette Overhaul**: Replaced legacy Crimson/Red theme tokens, glowing badges, player ambient auras, navigation highlights, Top 10 podium accents, buttons, and modals with the cohesive `#070B14` Cosmic Obsidian canvas and `#22D3EE` / `#0EA5E9` / `#6366F1` Aurora spectrum.
+
+#### 2. 📱 Synchronized Installed App Icons (PWA + Android APK + Splash Screens)
+- **Cache-Busted PWA App Icons**: Updated `index.html` and the Web App Manifest (`vite.config.ts`) to serve fresh Cinestream Nova icon paths (`nova-favicon.svg`, `nova-icon-192.png`, `nova-icon-512.png`, `nova-icon-maskable-512.png`, `nova-apple-touch-icon.png`) so newly installed Desktop, iOS, and Android PWAs immediately display the Nova emblem.
+- **Native Android APK Launcher & Splash Injection**: Upgraded `scripts/update-apk-assets.ps1` to replace all `mipmap-*-v4` adaptive/legacy launcher icons (`ic_launcher`, `ic_launcher_round`, `ic_launcher_foreground`) and 11 density/orientation Cosmic Nova `splash.png` screens directly inside `Cinestream.apk` and `Cinestream-v1.6.6.apk`.
+
+#### 3. 🛠️ Critical Playback, Resume & Catalog Fixes
+- **Server 7 (VidCore) ISO-639 Subtitle Fix**: Normalized VidCore subtitle query parameters (`defaultSub` / `sub`) to standard 2-letter ISO-639-1 codes (`id`, `en`) matching the `vidcore.io` API specification so subtitles load reliably on movies and series.
+- **Accurate "Continue Watching" Episode Resume**: Fixed history resolution when resuming a series so clicking **Continue Watching** opens the exact last-watched **Season, Episode, and Timestamp** instead of reverting to Episode 1.
+- **Persistent Fullscreen Across Auto-Next**: Preserved active Fullscreen state across automatic next-episode transitions so binge sessions never drop out of fullscreen between episodes.
+- **Fixed "Open in Full Tab" Button**: Resolved broken external player launch handling on *"Buka Episode di Tab Penuh"* so it reliably opens the active server embed cleanly in a new tab.
+- **Canonical Original Titles Guard**: Prevented TMDB/localized metadata overrides from replacing original titles and posters across detail cards and watch views.
+
+---
+
+## 🚀 Previous Release: v1.6.5 (December 2, 2026) — Networks Hub & BL/GL Discovery
+
+> **Cinestream v1.6.5** introduced the **Networks Discovery Tab** featuring **32 official streaming platforms & broadcasters**, dedicated **Boys Love (BL)** and **Girls Love (GL)** strict discovery categories inside Advanced Search, **immutable original titles & posters** across UI language switches, and **Server 7 VidCore**.
 
 #### 1. 📺 Dedicated `Networks` Discovery Tab (32 Official Platforms)
 - **Complete 32-Platform Directory**: Browse curated tiles using **genuine official TMDB brand logos** for:
@@ -106,7 +127,7 @@
 | **S4** | **MultiStream HD** | Flexible multi-source streaming routes tailored for serialized TV broadcasts | Active |
 | **S5** | **VidLink Pro (ID Cinema)** | Optimized route dedicated to Indonesian cinema, Asian drama, and local subtitles | Active |
 | **S6** | **Vidora Anime Hub** | Dedicated Anime hub with **Original Japanese Audio (Authentic Dub)** & rich subtitles | **Primary (Anime)** |
-| **S7** | **VidCore Ultra (`vidcore.io`)** | Next-gen adaptive HLS mirror (`4K / 1080p HDR`) with Crimson UI theme & multi-language subtitles | Active |
+| **S7** | **VidCore Ultra (`vidcore.io`)** | Next-gen adaptive HLS mirror (`4K / 1080p HDR`) with Aurora Cyan UI theme & ISO-639 multi-subtitles | Active |
 
 ---
 
@@ -137,7 +158,7 @@ Enjoy full playback navigation directly from your physical keyboard:
 - **Frontend Core**: [React 19](https://react.dev/) + [TypeScript 6](https://www.typescriptlang.org/)
 - **Streaming Engine**: [Hls.js](https://github.com/video-dev/hls.js/) with Custom Buffer Watchdog & ABR
 - **Build Engine & Tooling**: [Vite 8](https://vitejs.dev/) + [Rolldown](https://rolldown.rs/)
-- **Styling & Theme**: [Tailwind CSS v3](https://tailwindcss.com/) with custom *Obsidian Noir* & *Crimson Red* palettes
+- **Styling & Theme**: [Tailwind CSS v3](https://tailwindcss.com/) with custom *Cosmic Obsidian* & *Aurora Cyan-Indigo* palettes
 - **Animation Engine**: [Framer Motion 13](https://www.framer.com/motion/)
 - **Audio Processing**: Web Audio API (*DynamicsCompressorNode*, *GainNode*)
 - **Iconography**: [Lucide React](https://lucide.dev/)
@@ -154,7 +175,7 @@ Enjoy full playback navigation directly from your physical keyboard:
 
 The official Cinestream Nova standalone application for Android smartphones, tablets, and Smart TVs is available at:
 - **Download Hub**: [cinestream-nova.vercel.app/app](https://cinestream-nova.vercel.app/app)
-- **Direct Download v1.6.5**: [Cinestream-v1.6.5.apk](https://cinestream-nova.vercel.app/Cinestream-v1.6.5.apk)
+- **Direct Download v1.6.6**: [Cinestream-v1.6.6.apk](https://cinestream-nova.vercel.app/Cinestream-v1.6.6.apk)
 - **Canonical Download**: [Cinestream.apk](https://cinestream-nova.vercel.app/Cinestream.apk)
 
 ---

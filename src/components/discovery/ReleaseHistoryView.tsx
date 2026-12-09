@@ -23,8 +23,66 @@ interface ReleaseVersionEntry {
 
 const RELEASE_HISTORY_DATA: ReleaseVersionEntry[] = [
   {
-    version: 'v1.6.5',
+    version: 'v1.6.6',
     isLatest: true,
+    dateId: '9 Desember 2026',
+    dateEn: 'December 9, 2026',
+    sections: [
+      {
+        category: 'NEW',
+        items: [
+          {
+            titleId: 'Rebranding Resmi Cinestream Nova & Palet Warna Aurora Cyan-Indigo',
+            titleEn: 'Official Cinestream Nova Rebranding & Aurora Cyan-Indigo Palette',
+            descId:
+              'Memperkenalkan identitas visual baru Cinestream Nova (AURORA • STREAMING) dengan emblem SVG kustom Play-Prism & Bintang Nova, beralih dari aksen merah-putih lama ke gradasi Aurora Cyan -> Electric Azure -> Cosmic Indigo di seluruh tombol, badge, glow pemutar, bilah navigasi, dan tema antarmuka.',
+            descEn:
+              'Introduced the new Cinestream Nova visual identity (AURORA • STREAMING) with a custom Play-Prism & Nova Star SVG emblem, transitioning from the legacy red-white scheme to a cohesive Aurora Cyan -> Electric Azure -> Cosmic Indigo gradient across UI controls, badges, player accents, navigation bar, and modals.',
+          },
+          {
+            titleId: 'Ikon Aplikasi Terinstall Baru untuk PWA & Android APK (Adaptive + Splash Screen)',
+            titleEn: 'Refreshed Installed App Icons for PWA & Android APK (Adaptive + Splash Screen)',
+            descId:
+              'Memperbarui seluruh aset ikon terinstall: path ikon PWA non-cached baru (`nova-favicon.svg`, `nova-icon-192.png`, `nova-icon-512.png`, `nova-icon-maskable-512.png`, `nova-apple-touch-icon.png`) serta injeksi ikon launcher Android (`ic_launcher*`) dan 11 ukuran splash screen gelap kosmik langsung ke dalam `Cinestream.apk` & `Cinestream-v1.6.6.apk`.',
+            descEn:
+              'Updated all installed app icon assets: fresh cache-busted PWA icon paths (`nova-favicon.svg`, `nova-icon-192.png`, `nova-icon-512.png`, `nova-icon-maskable-512.png`, `nova-apple-touch-icon.png`) plus direct injection of Android adaptive launcher icons (`ic_launcher*`) and 11 cosmic dark splash screens into `Cinestream.apk` & `Cinestream-v1.6.6.apk`.',
+          },
+        ],
+      },
+      {
+        category: 'FIXED',
+        items: [
+          {
+            titleId: 'Normalisasi Kode Subtitle ISO-639 pada Server 7 (VidCore)',
+            titleEn: 'ISO-639 Subtitle Language Code Normalization on Server 7 (VidCore)',
+            descId:
+              'Memperbaiki bug parameter subtitle VidCore agar menggunakan kode bahasa ISO-639-1 standar (`id` dan `en`) sesuai spesifikasi API vidcore.io sehingga subtitle otomatis langsung muncul saat diputar.',
+            descEn:
+              'Fixed VidCore subtitle query parameters to use standard ISO-639-1 language codes (`id` and `en`) matching the vidcore.io specification so default subtitles appear reliably during playback.',
+          },
+          {
+            titleId: 'Perbaikan Tombol "Buka di Tab Penuh" & Navigasi Fullscreen Auto-Next',
+            titleEn: 'Fixed "Open in Full Tab" Button & Persistent Fullscreen Auto-Next',
+            descId:
+              'Memperbaiki tombol "Buka di Tab Penuh" agar meneruskan URL embed server aktif dengan tepat ke tab baru tanpa terblokir pop-up, serta menjaga mode layar penuh (Fullscreen) tetap aktif saat Auto-Next berpindah ke episode berikutnya.',
+            descEn:
+              'Fixed the "Open in Full Tab" button so it reliably opens the active server embed URL in a clean new tab, and preserved fullscreen mode across automatic next-episode transitions.',
+          },
+          {
+            titleId: 'Akurasi "Lanjutkan Menonton" & Konsistensi Judul Kanonis',
+            titleEn: 'Continue Watching Episode Resume Accuracy & Canonical Titles',
+            descId:
+              'Memperbaiki fitur Lanjutkan Menonton agar benar-benar melanjutkan season, episode, dan stempel waktu terakhir yang ditonton (bukan reset ke S1E1), serta menyelaraskan judul & poster kanonis asli di seluruh halaman.',
+            descEn:
+              'Fixed Continue Watching so resuming jumps straight back to the exact last-watched season, episode, and timestamp rather than resetting to S1E1, while enforcing canonical native titles and posters.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    version: 'v1.6.5',
+    isLatest: false,
     dateId: '2 Desember 2026',
     dateEn: 'December 2, 2026',
     sections: [

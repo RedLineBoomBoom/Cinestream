@@ -10,6 +10,7 @@ $distPath = Join-Path $rootPath "dist"
 $publicDir = Join-Path $rootPath "public"
 $apkPath = Join-Path $publicDir "Cinestream.apk"
 $androidPublicAssets = Join-Path $rootPath "android\app\src\main\assets\public"
+$androidResDir = Join-Path $rootPath "android\app\src\main\res"
 
 if (-not $Version) {
     $pwaPath = Join-Path $rootPath "src\utils\pwaUpdate.ts"
@@ -62,6 +63,55 @@ foreach ($file in $distFiles) {
     $fileStream.CopyTo($entryStream)
     $fileStream.Dispose()
     $entryStream.Dispose()
+}
+
+# 2b. Replace Android launcher icons and splash screens with latest Cinestream Nova branding
+if (Test-Path $androidResDir) {
+    $resReplacements = @{}
+    $dpis = @("mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi")
+    $launcherFiles = @("ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png")
+
+    foreach ($dpi in $dpis) {
+        foreach ($img in $launcherFiles) {
+            $localFile = Join-Path $androidResDir "mipmap-$dpi\$img"
+            if (Test-Path $localFile) {
+                $resReplacements["res/mipmap-$dpi-v4/$img"] = $localFile
+            }
+        }
+        foreach ($orient in @("land", "port")) {
+            $localSplash = Join-Path $androidResDir "drawable-$orient-$dpi\splash.png"
+            if (Test-Path $localSplash) {
+                $resReplacements["res/drawable-$orient-$dpi-v4/splash.png"] = $localSplash
+            }
+        }
+    }
+
+    $baseSplash = Join-Path $androidResDir "drawable\splash.png"
+    if (Test-Path $baseSplash) {
+        $resReplacements["res/drawable/splash.png"] = $baseSplash
+    }
+
+    if ($resReplacements.Count -gt 0) {
+        $resToRemove = @()
+        foreach ($entry in $archive.Entries) {
+            if ($resReplacements.ContainsKey($entry.FullName)) {
+                $resToRemove += $entry
+            }
+        }
+        Write-Host "Updating $($resReplacements.Count) Android branding resources (icons & splash) inside APK..."
+        foreach ($entry in $resToRemove) {
+            $entry.Delete()
+        }
+        foreach ($zipEntryName in $resReplacements.Keys) {
+            $localPath = $resReplacements[$zipEntryName]
+            $newEntry = $archive.CreateEntry($zipEntryName, [System.IO.Compression.CompressionLevel]::Optimal)
+            $entryStream = $newEntry.Open()
+            $fileStream = [System.IO.File]::OpenRead($localPath)
+            $fileStream.CopyTo($entryStream)
+            $fileStream.Dispose()
+            $entryStream.Dispose()
+        }
+    }
 }
 
 $archive.Dispose()
